@@ -7,6 +7,13 @@ documented there) for the platform-side design.
 
 ## Status
 
+**Raspberry Control Node, 2026-11-28** - built and flashed (ST-Link,
+"Verified OK") on the hand-wired prototype: start-up LED test (2 s), fan
+PWM on PA8 with failsafe (`fan.cpp`), INA226 power monitors
+(`power_monitor.cpp`, #2 detected at start), CAN IDs 0x306-0x30B (see
+`../docs/README.md`), DS18B20 support removed. Not yet checked on the
+bus: the new frames and the fan's PWM frequency / minimum duty.
+
 **Builds and flashes clean on real hardware as of 2026-08-11** (ST-Link
 V2 clone, `st-info --probe` confirms `STM32F1xx_MD`/chipid `0x410` -
 this specific board's flash reports 128KB, not the nominal 64KB C8T6

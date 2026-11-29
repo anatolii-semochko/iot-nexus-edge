@@ -1,5 +1,9 @@
 # Control Node - wiring (text schematic)
 
+> The node now lives on the Raspberry Control Board (`README.md`): its pinout
+> there (fan PWM on PA8, INA226 ALERTs on PB5 / PB12, transistor drivers for
+> the buzzer and the Pi reset) supersedes the bring-up wiring below.
+
 STM32F103C8T6 ("Blue Pill") + WCMCU-230 (VP230 chip, a pin-compatible
 SN65HVD230 clone) CAN transceiver, mounted in the same enclosure as the
 Raspberry Pi it watches (AGENTS_TO_DO.md, 2026-08-09/11 "НОДА

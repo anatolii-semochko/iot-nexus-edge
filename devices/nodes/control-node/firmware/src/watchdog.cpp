@@ -87,3 +87,4 @@ void watchdogUpdate(unsigned long now, bool pulseReceived, bool muteJustPressed)
 WatchdogState watchdogLedState() { return currentLedState; }
 BuzzerStage watchdogBuzzerStage() { return currentBuzzerStage; }
 bool watchdogIsMuted() { return muted; }
+bool watchdogPulseOk() { return currentLedState == WatchdogState::PulseOk; }

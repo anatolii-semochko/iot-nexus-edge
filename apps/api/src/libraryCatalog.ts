@@ -356,6 +356,23 @@ async function rewriteDocLinks(text: string, baseDir: string): Promise<string> {
   return result;
 }
 
+// A package's own pictures / files linked from its docs with a plain
+// relative path (`![Top](images/board-top.webp)`, `[PDF](schematic.pdf)` -
+// the form that also reads right on GitHub): served from the package
+// folder through /library-assets. Never a path out of the folder.
+const RELATIVE_ASSET_RE = /(!?\[[^\]]*\])\((?!https?:|\/|#|\.\.)([^)\s]+\.(?:png|jpe?g|webp|svg|gif|pdf))\)/gi;
+
+/** Rewrites `text`'s relative asset links (resolved against `relDir`, the
+ * folder of the file inside the package: "docs" for a README) into their
+ * /library-assets URLs. */
+export function rewriteDocAssets(text: string, folderPath: string, relDir: string): string {
+  return text.replace(RELATIVE_ASSET_RE, (full, label: string, rel: string) => {
+    const inPkg = path.posix.normalize(path.posix.join(relDir, rel));
+    if (inPkg.startsWith("..")) return full;
+    return `${label}(${assetUrlOf(folderPath, inPkg)})`;
+  });
+}
+
 /** On-demand detail read for one Library item's expanded row (AGENTS_TO_DO.md,
  * 2026-08-27 "розгортки елементів бібліотеки") - deliberately NOT synced
  * into Postgres alongside the rest of the catalog: this content
@@ -381,8 +398,8 @@ export async function getLibraryItemDetail(
     readYamlIfExists<SafetyFile>(path.join(absDir, "safety.yaml")),
   ]);
   const [readme, changelog] = await Promise.all([
-    readmeRaw ? rewriteDocLinks(readmeRaw, path.join(absDir, "docs")) : Promise.resolve(null),
-    changelogRaw ? rewriteDocLinks(changelogRaw, absDir) : Promise.resolve(null),
+    readmeRaw ? rewriteDocLinks(rewriteDocAssets(readmeRaw, folderPath, "docs"), path.join(absDir, "docs")) : Promise.resolve(null),
+    changelogRaw ? rewriteDocLinks(rewriteDocAssets(changelogRaw, folderPath, "."), absDir) : Promise.resolve(null),
   ]);
   const forbidden = safety?.forbidden && safety.forbidden.length > 0 ? safety.forbidden : null;
 

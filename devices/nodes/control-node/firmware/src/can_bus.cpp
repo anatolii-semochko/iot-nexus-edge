@@ -31,24 +31,23 @@ void canBusInit() {
   can1.setBaudRate(CAN_BITRATE);
 }
 
-bool canBusReceive(uint32_t id, uint8_t *outData, uint8_t *outLen) {
-  CAN_message_t msg;
+void canBusPoll(bool *pulseReceived, bool *fanCommandReceived, uint8_t *fanPercent) {
   // STM32_CAN buffers received frames internally - drain everything
-  // pending this call, keeping only the one matching `id` (frames we
-  // don't care about are simply discarded, this node has no other
-  // receiver). If several PULSE frames queued up between loop()
-  // iterations, the most recent one wins - fine, only arrival timing
-  // matters, not which exact frame.
-  bool found = false;
+  // pending; if several frames of one id queued up, the latest wins.
+  *pulseReceived = false;
+  *fanCommandReceived = false;
+  CAN_message_t msg;
   while (can1.read(msg)) {
-    if (msg.id == id) {
-      uint8_t len = msg.len > 8 ? 8 : msg.len;
-      for (uint8_t i = 0; i < len; i++) outData[i] = msg.buf[i];
-      *outLen = len;
-      found = true;
+    if (msg.id == CAN_ID_PULSE) {
+      *pulseReceived = true;
+    } else if (msg.id == CAN_ID_FAN_COMMAND && msg.len >= 1) {
+      // Uint32 little-endian; anything above 255 is "100 %+" anyway
+      uint32_t v = msg.buf[0];
+      if (msg.len >= 4) v |= ((uint32_t)msg.buf[1] << 8) | ((uint32_t)msg.buf[2] << 16) | ((uint32_t)msg.buf[3] << 24);
+      *fanPercent = v > 255 ? 255 : (uint8_t)v;
+      *fanCommandReceived = true;
     }
   }
-  return found;
 }
 
 static void sendFrame(uint32_t id, const uint8_t *data, uint8_t len) {
@@ -97,4 +96,31 @@ void canSendEnv(float temperatureC, float humidityPercent, bool hasHumidity) {
 void canSendLeds(bool green, bool yellow, bool red) {
   uint8_t buf[3] = {(uint8_t)(green ? 1 : 0), (uint8_t)(yellow ? 1 : 0), (uint8_t)(red ? 1 : 0)};
   sendFrame(CAN_ID_LEDS, buf, 3);
+}
+
+static void putFloat(uint8_t *buf, float value) {
+  uint32_t bits;
+  memcpy(&bits, &value, 4);
+  buf[0] = (uint8_t)(bits);
+  buf[1] = (uint8_t)(bits >> 8);
+  buf[2] = (uint8_t)(bits >> 16);
+  buf[3] = (uint8_t)(bits >> 24);
+}
+
+void canSendFloatPair(uint32_t id, float first, float second) {
+  uint8_t buf[8];
+  putFloat(buf, first);
+  putFloat(buf + 4, second);
+  sendFrame(id, buf, 8);
+}
+
+void canSendFloat(uint32_t id, float value) {
+  uint8_t buf[4];
+  putFloat(buf, value);
+  sendFrame(id, buf, 4);
+}
+
+void canSendFanState(uint8_t dutyPercent, bool failsafe) {
+  uint8_t buf[5] = {dutyPercent, 0, 0, 0, (uint8_t)(failsafe ? 1 : 0)};
+  sendFrame(CAN_ID_FAN_STATE, buf, 5);
 }

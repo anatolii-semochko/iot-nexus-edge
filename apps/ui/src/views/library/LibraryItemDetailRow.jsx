@@ -57,8 +57,14 @@ const LIBRARY_ITEM_LINK_PREFIX = 'library-item://'
 // fixed safe list of URL schemes (http/https/mailto/tel/relative) and
 // silently blanks anything else - `library-item://` would otherwise be
 // stripped to an empty href before the `a` component below ever sees it.
-const urlTransform = (url) =>
-  url.startsWith(LIBRARY_ITEM_LINK_PREFIX) ? url : defaultUrlTransform(url)
+// A package's own pictures / files (libraryCatalog.ts rewriteDocAssets()
+// turns their relative links into /library-assets URLs) go through the
+// API's /api prefix, like the items' icons.
+const urlTransform = (url) => {
+  if (url.startsWith(LIBRARY_ITEM_LINK_PREFIX)) return url
+  if (url.startsWith('/library-assets/')) return `/api${url}`
+  return defaultUrlTransform(url)
+}
 
 // GFM tables (remark-gfm) render as bare <table>/<th>/<td> by default -
 // these two mappings are the only styling needed to match the rest of
@@ -67,6 +73,9 @@ const urlTransform = (url) =>
 // dropped rather than spread - it isn't a valid DOM attribute.
 const markdownComponents = (onNavigateToItem) => ({
   table: ({ node, ...props }) => <table className="table table-sm" {...props} />,
+  img: ({ node, alt, ...props }) => (
+    <img alt={alt ?? ''} loading="lazy" style={{ maxWidth: '100%', height: 'auto' }} {...props} />
+  ),
   a: ({ node, href, children, ...props }) => {
     if (href?.startsWith(LIBRARY_ITEM_LINK_PREFIX)) {
       const id = href.slice(LIBRARY_ITEM_LINK_PREFIX.length)
