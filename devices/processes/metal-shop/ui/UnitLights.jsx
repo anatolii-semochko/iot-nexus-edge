@@ -3,8 +3,8 @@ import { packageT } from 'src/i18n'
 // the package's words (its own locales/, then the core's)
 const tr = packageT('metal-shop')
 
-// The units' status lights (2026-11-20, the user): a small LED on the compressor's, the chiller's and the oven's
-// panel - green blinking while the unit works, yellow while it stands by, red blinking on a fault, dark when off.
+// The units' status lights (2026-11-20, the user): a small LED on the compressor's and the chiller's panel
+// (the oven's - its lamp on a pole, OvenUnit.jsx, 2026-11-26) - green blinking while the unit works, yellow while it stands by, red blinking on a fault, dark when off.
 // Placed in each unit's hot spot (factory-<view>.json `items`) at a share of its box (LED_AT); only the LED's
 // opacity is animated (compositor-only, iot memory).
 
@@ -20,13 +20,17 @@ export const LIGHTS_CSS = `
 `
 
 // the LED's place in each unit's box (shares of its width and height): the compressor's pump head, the chiller's
-// panel by its display, the oven's control panel under its display
+// panel by its display
 const LED_AT = {
   compressor: [0.78, 0.3],
-  chiller: [0.92, 0.3],
-  oven: [0.84, 0.75],
+  chiller: [0.75, 0.38],
 }
-const WORDS = { run: 'running', idle: 'standing by', fault: 'fault', off: 'off' }
+const WORDS = {
+  run: 'running',
+  idle: 'standing by',
+  fault: 'fault',
+  off: 'off',
+}
 
 /** The utilities' units' states from their metrics. */
 export const utilityLights = (m) => ({
@@ -48,13 +52,6 @@ export const utilityLights = (m) => ({
         ? 'run'
         : 'idle',
 })
-
-/** The oven's state from its metrics and config (`tolC` - its band). */
-export const ovenLight = (m, cfg) => {
-  const tol = cfg?.oven?.tolC ?? 4
-  if ((m.drying?.length ?? 0) > 0 && m.tempC < m.setC - 2 * tol) return { oven: 'fault' }
-  return { oven: m.heating || (m.drying?.length ?? 0) > 0 ? 'run' : 'idle' }
-}
 
 /** The LEDs over a picture: `spots` - its hot spots, `states` - { kind: 'run' | 'idle' | 'fault' | 'off' }. */
 const UnitLights = ({ spots, states }) =>

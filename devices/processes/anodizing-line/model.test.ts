@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bathStep, coatingUm, doneAt, emptyLine, hoistPlan, lineStep, priceMode, thermostat, type BathSpec, type LineSpec } from "./model.ts";
+import { admits, bathStep, coatingUm, doneAt, emptyLine, hang, hoistPlan, lineStep, priceMode, takeOff, thermostat, unloadBar, type BathSpec, type LineSpec } from "./model.ts";
+import { CREW, applyCrew, newCrew, planCrew } from "./crew.ts";
 
 const bath = (role: BathSpec["role"], setpointC: number | null, heaterKw = 6, coolerKw = 0): BathSpec => ({
   nodeId: 1,
@@ -70,6 +71,9 @@ describe("the anodizing line's model", () => {
     // six hours - a bar every 12 min at most, each ~85 min through
     expect(finished).toBeGreaterThan(5);
     expect(line.done.parts).toBe(finished * 40);
+    // the last unloading's moment - within the run (the panel's cart)
+    expect(line.lastUnload).toBeGreaterThan(1_000_000_000_000);
+    expect(line.lastUnload).toBeLessThanOrEqual(now);
     // never two bars in one bath
     const stations = line.bars.filter((b) => b.id !== line.hoist.carrying && b.step >= 0).map((b) => spec.recipe[b.step].bath);
     expect(new Set(stations).size).toBe(stations.length);
@@ -123,5 +127,69 @@ describe("the anodizing line's model", () => {
       if (mode === "cheap") expect(max).toBeGreaterThan(60.6);
       if (mode === "dear") expect(max).toBeLessThan(59.6);
     }
+  });
+
+  it("no bar waits in a bath past its time: a new one starts only when the schedule keeps them all", () => {
+    const line = emptyLine();
+    let now = 1_000_000_000_000;
+    let worst = 0;
+    for (let k = 0; k < 6 * 360; k++) {
+      now += 10_000;
+      lineStep(spec, line, now, 10, () => {}, (bar, at) => {
+        if (bar.step < 0) return;
+        const role = spec.baths[spec.recipe[bar.step].bath].role;
+        if (role !== "rinse") worst = Math.max(worst, (at - spec.liftS * 1000 - doneAt(spec, bar)) / 1000);
+      });
+    }
+    // the step's clock (10 s) at most
+    expect(worst).toBeLessThanOrEqual(10);
+    // a bar in the anodize bath - another one waits (the anodize bath is the line's pace)
+    const busy = emptyLine();
+    const t0 = 1_000_000_000_000;
+    busy.bars.push({ id: "L-0001", step: 2, inSince: t0, coatingUm: 0, ah: 0 });
+    expect(admits(spec, busy, t0 + 60_000)).toBe(false);
+    expect(admits(spec, busy, t0 + 43 * 60_000)).toBe(true);
+  });
+
+  it("a manned line: the bar the worker hung goes in, a finished one waits in the unload tray for him", () => {
+    const manned: LineSpec = { ...spec, manned: true, recipe: spec.recipe.map((r) => ({ ...r, minutes: 0.5 })) };
+    const line = emptyLine();
+    let now = 1_000_000_000_000;
+    lineStep(manned, line, now, 10, () => {});
+    expect(line.hoist.state).toBe("idle");
+    hang(line, now);
+    for (let k = 0; k < 120 && !unloadBar(manned, line); k++) {
+      now += 5_000;
+      lineStep(manned, line, now, 5, () => {});
+    }
+    expect(unloadBar(manned, line)).not.toBeNull();
+    expect(line.done.bars).toBe(0);
+    expect(takeOff(manned, line, now)?.id).toBe("L-0001");
+    expect(line.done.bars).toBe(1);
+  });
+
+  it("the line's worker: a load from the CNC's tray, the unload into the oven", () => {
+    const manned: LineSpec = { ...spec, manned: true, loadEveryMin: 0 };
+    const line = emptyLine();
+    const crew = newCrew();
+    const now = 1_000_000_000_000;
+    // no parts in the CNC's tray - nothing
+    planCrew(manned, CREW, crew, line, now, 3, true);
+    expect(crew.worker.plan.length).toBe(0);
+    planCrew(manned, CREW, crew, line, now, 40, true);
+    // the parts leave the cart only after he looked at it - the bar hung after his turn
+    const moves = crew.cart.plan.filter((x) => x.from !== x.to);
+    expect(moves.map((x) => x.to)).toEqual(["load", "unload"]);
+    applyCrew(manned, crew, line, crew.worker.until);
+    expect(crew.lastFillAt).toBe(now);
+    expect(line.bars[0].step).toBe(-1);
+    // a finished bar in the unload tray: off onto the cart, into the oven
+    line.bars = [{ id: "L-0009", step: manned.recipe.length, inSince: now, coatingUm: 0, ah: 0 }];
+    const t = Math.max(crew.worker.until, crew.cart.until) + 1;
+    planCrew(manned, CREW, crew, line, t, 0, true);
+    applyCrew(manned, crew, line, crew.worker.until);
+    expect(line.done.bars).toBe(1);
+    expect(crew.ovenIn.map((x) => x.id)).toEqual(["L-0009"]);
+    expect(crew.worker.at).toBe("oven");
   });
 });

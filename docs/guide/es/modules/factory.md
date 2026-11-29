@@ -10,9 +10,12 @@ El módulo de fábrica gestiona un pequeño taller de metal que fabrica piezas d
 aluminio de la barra al palé: las piezas en bruto se cortan, se mecanizan en
 CNC, se anodizan en una línea con carro automático, se secan, se controlan y
 se embalan. Su panel (Panel -> Fábrica -> Taller de metal) es el plano del
-taller con siete zonas. Las cifras principales de cada zona están sobre su
-suelo como indicadores circulares: la temperatura del baño de anodizado y la
-del horno, la presión del aire comprimido, la reserva de barras, el OEE, la
+taller: ocho salas siguen el camino de las piezas - el almacén con las
+barras, la sierra, las máquinas CNC, la línea de anodizado, el horno de secado
+y el embalaje, y detrás de la línea las instalaciones y la química. Las cifras
+principales de cada zona están sobre su suelo como indicadores circulares: las
+piezas en bruto que esperan junto al CNC, la temperatura del baño de
+anodizado y la del horno, la presión del aire comprimido, la reserva de barras, el OEE, la
 parte de piezas aceptadas, los niveles de química y de aguas residuales. Un
 indicador está en verde dentro de su rango y en amarillo fuera de él. Al
 pasar el puntero sobre una zona se ilumina su contorno, y un clic abre su
@@ -23,7 +26,10 @@ ventana. Por qué un taller se automatiza así y cuánto vale: la sección
 [Fábrica](/es/solutions/factory/) del sitio.
 
 Las imágenes se mueven con el taller. El carro traslada los bastidores y
-sobre cada bastidor un anillo cuenta su paso. Las puertas del CNC se levantan
+sobre cada bastidor un anillo cuenta su paso. El carrito de la línea lleva las
+piezas de un bastidor nuevo a la estación de carga y se lleva las anodizadas
+por la puerta hasta el horno; las tandas secas que esperan el embalaje quedan
+como cajas en la estantería junto a la puerta del horno. Las puertas del CNC se levantan
 para la preparación, el cabezal trabaja tras el cristal y la baliza muestra
 el estado. La sierra avanza la barra y corta, y del corte saltan chispas. En
 la química unos puntos recorren las tuberías mientras trabajan las bombas. En

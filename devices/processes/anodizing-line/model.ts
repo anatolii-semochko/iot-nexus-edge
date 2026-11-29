@@ -8,7 +8,15 @@
  *  - the hoist and the bars: the bars run through the recipe one bath after another, one bar a bath; the
  *    hoist carries the bar that has waited longest for its next bath (its time there done, the next bath
  *    free), loads a new one when the first bath is free and the load interval is over, unloads the
- *    finished ones; its travel and its lift take their time.
+ *    finished ones; its travel and its lift take their time;
+ *  - a manned line (`manned`, 2026-11-26 - the automation waits for a person): a new bar only once the line's
+ *    worker hung its parts in the load tray (`hang` - it stands there, step -1), a finished one stays in the
+ *    unload tray till he takes its parts off (`takeOff` - counted finished then); the hoist never lowers a bar
+ *    into an occupied tray;
+ *  - the start's permission (2026-11-26, step A6): a new bar goes in only if the line's whole schedule with it
+ *    (the same rules played ahead on a copy) keeps every bar's time in each bath - none waits there longer than
+ *    its role allows (`overS` - the rinses some, the process baths about none) beyond what it would wait anyway;
+ *    else it waits in the load tray.
  */
 
 export type BathRole = "degrease" | "etch" | "desmut" | "anodize" | "dye" | "seal" | "rinse";
@@ -41,6 +49,11 @@ export interface LineSpec {
   barAreaDm2: number; // the parts' surface of one bar
   partsPerBar: number;
   densityAdm2: number; // the anodize current density
+  manned?: boolean; // the line's worker loads and unloads the bars (the trays wait for him)
+  // a new bar starts only if the whole line's schedule with it keeps every bar's time in its bath - no bar
+  // waits in a bath longer than its role allows (s; `default` - the roles not named); false - not checked
+  overS?: Partial<Record<BathRole | "default", number>> | false;
+  unloadS?: number; // the worker's unload, s (the schedule's estimate - the unload tray busy this long)
   ambientC: number;
 }
 
@@ -122,6 +135,8 @@ export interface Line {
   bars: Bar[];
   hoist: Hoist;
   lastLoad: number;
+  // the last finished bar's lowering at the unload station (ms; the panel's cart takes its parts to the oven)
+  lastUnload: number;
   serial: number;
   done: { bars: number; parts: number };
 }
@@ -133,12 +148,45 @@ export const emptyLine = (): Line => ({
   bars: [],
   hoist: { posMm: 0, state: "idle", move: null, phaseLeftS: 0, carrying: null },
   lastLoad: 0,
+  lastUnload: 0,
   serial: 0,
   done: { bars: 0, parts: 0 },
 });
 
-/** The bar's bath now (the station), or null while it is carried. */
-const stationOfBar = (spec: LineSpec, b: Bar) => stationOf(spec.recipe[b.step].bath);
+/** The bar's station now: its bath, the load tray (hung, not taken yet - step -1), the unload tray (done - step =
+ * the recipe's length). */
+const stationOfBar = (spec: LineSpec, b: Bar) =>
+  b.step < 0 ? 0 : b.step >= spec.recipe.length ? spec.baths.length + 1 : stationOf(spec.recipe[b.step].bath);
+
+/** A bar in a bath (not in a tray). */
+export const inBath = (spec: LineSpec, b: Bar) => b.step >= 0 && b.step < spec.recipe.length;
+
+/** The bar hung in the load tray (the worker's), waiting for the hoist. */
+export const hungBar = (line: Line) => line.bars.find((b) => b.step < 0 && b.id !== line.hoist.carrying) ?? null;
+
+/** The bar waiting in the unload tray for the worker. */
+export const unloadBar = (spec: LineSpec, line: Line) =>
+  line.bars.find((b) => b.step >= spec.recipe.length && b.id !== line.hoist.carrying) ?? null;
+
+/** The worker put a new bar's parts in the load tray, hung by `readyAt` (the hoist takes it from then). */
+export function hang(line: Line, readyAt: number): Bar {
+  line.serial += 1;
+  const bar: Bar = { id: `L-${String(line.serial).padStart(4, "0")}`, step: -1, inSince: readyAt, coatingUm: 0, ah: 0 };
+  line.bars.push(bar);
+  line.lastLoad = readyAt;
+  return bar;
+}
+
+/** The worker took the finished bar's parts off in the unload tray at `t` - it is done. */
+export function takeOff(spec: LineSpec, line: Line, t: number): Bar | null {
+  const bar = unloadBar(spec, line);
+  if (!bar) return null;
+  line.bars = line.bars.filter((b) => b.id !== bar.id);
+  line.done.bars += 1;
+  line.done.parts += spec.partsPerBar;
+  line.lastUnload = t;
+  return bar;
+}
 
 /** When the bar's time in its bath ends (ms). */
 export const doneAt = (spec: LineSpec, b: Bar) => b.inSince + spec.recipe[b.step].minutes * 60_000;
@@ -153,17 +201,23 @@ export function nextMove(spec: LineSpec, line: Line, now: number): Hoist["move"]
   const unload = spec.baths.length + 1;
   const ahead = (b: Bar) => (travelS(spec, line.hoist.posMm, stationOfBar(spec, b) * spec.pitchMm) + spec.leadS) * 1000;
   const waiting = line.bars
-    .filter((b) => b.id !== line.hoist.carrying)
+    .filter((b) => b.id !== line.hoist.carrying && inBath(spec, b))
     .map((b) => ({ b, overMs: now - doneAt(spec, b) }))
     .filter((x) => x.overMs >= -ahead(x.b))
     .sort((a, z) => z.overMs - a.overMs);
   for (const { b } of waiting) {
     const from = stationOfBar(spec, b);
     const to = b.step + 1 < spec.recipe.length ? stationOf(spec.recipe[b.step + 1].bath) : unload;
-    if (to === unload || !occupied.has(to)) return { bar: b.id, from, to };
+    if (!occupied.has(to) || (to === unload && !spec.manned)) return { bar: b.id, from, to };
   }
   const first = stationOf(spec.recipe[0].bath);
-  if (!occupied.has(first) && now - line.lastLoad >= spec.loadEveryMin * 60_000) return { bar: null, from: 0, to: first };
+  if (occupied.has(first)) return null;
+  // manned - the bar the worker hung; else a new one every `loadEveryMin`
+  if (spec.manned) {
+    const hung = hungBar(line);
+    return hung && now >= hung.inSince && admits(spec, line, now) ? { bar: hung.id, from: 0, to: first } : null;
+  }
+  if (now - line.lastLoad >= spec.loadEveryMin * 60_000 && admits(spec, line, now)) return { bar: null, from: 0, to: first };
   return null;
 }
 
@@ -174,7 +228,14 @@ const travelS = (spec: LineSpec, fromMm: number, toMm: number) => Math.abs(toMm 
  * down), a bar lowered into its bath starts its time there; `onBarOut(station)` - a bar lifted out of a bath
  * (its drag-out). Returns the finished bars.
  */
-export function lineStep(spec: LineSpec, line: Line, now: number, seconds: number, onBarOut: (station: number) => void): Bar[] {
+export function lineStep(
+  spec: LineSpec,
+  line: Line,
+  now: number,
+  seconds: number,
+  onBarOut: (station: number) => void,
+  onLift?: (bar: Bar, t: number) => void,
+): Bar[] {
   const finished: Bar[] = [];
   const h = line.hoist;
   let left = seconds;
@@ -202,7 +263,7 @@ export function lineStep(spec: LineSpec, line: Line, now: number, seconds: numbe
       case "to-pick": {
         // came ahead - waits over the bath for the bar's time to end
         const bar = m.bar === null ? undefined : line.bars.find((b) => b.id === m.bar);
-        const waitS = bar ? (doneAt(spec, bar) - t) / 1000 : 0;
+        const waitS = bar && inBath(spec, bar) ? (doneAt(spec, bar) - t) / 1000 : 0;
         h.state = waitS > 1e-3 ? "wait" : "lift-up";
         h.phaseLeftS = waitS > 1e-3 ? waitS : spec.liftS;
         break;
@@ -218,7 +279,11 @@ export function lineStep(spec: LineSpec, line: Line, now: number, seconds: numbe
           line.bars.push(bar);
           m.bar = bar.id;
           line.lastLoad = t;
-        } else onBarOut(m.from);
+        } else {
+          onBarOut(m.from);
+          const lifted = line.bars.find((b) => b.id === m.bar);
+          if (lifted && onLift) onLift(lifted, t);
+        }
         h.carrying = m.bar;
         h.state = m.from === 0 ? "carry" : "drip";
         h.phaseLeftS = m.from === 0 ? travelS(spec, h.posMm, m.to * spec.pitchMm) : spec.dripS;
@@ -233,10 +298,15 @@ export function lineStep(spec: LineSpec, line: Line, now: number, seconds: numbe
         break;
       case "lift-down": {
         const bar = line.bars.find((b) => b.id === h.carrying)!;
-        if (m.to === spec.baths.length + 1) {
+        if (m.to === spec.baths.length + 1 && spec.manned) {
+          // in the unload tray - the worker takes its parts off
+          bar.step = spec.recipe.length;
+          bar.inSince = t;
+        } else if (m.to === spec.baths.length + 1) {
           line.bars = line.bars.filter((b) => b.id !== bar.id);
           line.done.bars += 1;
           line.done.parts += spec.partsPerBar;
+          line.lastUnload = t;
           finished.push(bar);
         } else {
           bar.step += 1;
@@ -285,7 +355,7 @@ export function hoistPlan(spec: LineSpec, line: Line, now: number): HoistPhase[]
       secs = h.phaseLeftS;
       end = fromMm;
     } else if (state === "wait") {
-      secs = current ? h.phaseLeftS : bar ? Math.max(0, (doneAt(spec, bar) - t) / 1000) : 0;
+      secs = current ? h.phaseLeftS : bar && inBath(spec, bar) ? Math.max(0, (doneAt(spec, bar) - t) / 1000) : 0;
     } else if (state === "drip") {
       secs = m.from === 0 ? 0 : current ? h.phaseLeftS : spec.dripS;
     } else if (state === "carry") {
@@ -304,5 +374,65 @@ export function hoistPlan(spec: LineSpec, line: Line, now: number): HoistPhase[]
 export function barInAnodize(spec: LineSpec, line: Line): Bar | null {
   const idx = spec.baths.findIndex((b) => b.role === "anodize");
   if (idx < 0) return null;
-  return line.bars.find((b) => b.id !== line.hoist.carrying && b.step >= 0 && spec.recipe[b.step].bath === idx) ?? null;
+  return line.bars.find((b) => b.id !== line.hoist.carrying && inBath(spec, b) && spec.recipe[b.step].bath === idx) ?? null;
+}
+
+// the allowed waits in a bath past its time, s (a rinse - some; a process bath - about none: the step's clock)
+const OVER_S: Record<BathRole | "default", number> = { rinse: 30, default: 3, degrease: 3, etch: 3, desmut: 3, anodize: 3, dye: 3, seal: 3 };
+// the schedule's look-ahead step, s: the hoist's phases are timed exactly within it, its next move is chosen at
+// a step's end - a step under its lead keeps it in time for a bar
+const simStepS = (spec: LineSpec) => Math.max(1, Math.min(15, spec.leadS - 1));
+
+/** Each bar's wait past its time in each bath (s, by `<bar id>:<step>`) over the line's schedule played ahead on a
+ * copy from `now` (as manned - a new bar is the one in the load tray) till `untilId` leaves the baths (null - all
+ * of them) or the horizon; the unload tray emptied `unloadS` after a bar comes (an unmanned line's - at once). */
+function overstays(spec: LineSpec, line: Line, now: number, untilId: string | null, horizonS: number): Map<string, number> {
+  const sim: Line = structuredClone(line);
+  const s: LineSpec = { ...spec, manned: true, overS: false };
+  const over = new Map<string, number>();
+  const unloadMs = spec.manned ? (spec.unloadS ?? 20) * 1000 : 0;
+  const left = () => sim.bars.filter((b) => b.step < spec.recipe.length && (untilId === null || b.id === untilId)).length;
+  let t = now;
+  const end = now + horizonS * 1000;
+  const step = simStepS(spec);
+  while (t < end && left()) {
+    t += step * 1000;
+    lineStep(s, sim, t, step, () => {}, (bar, at) => {
+      if (!inBath(spec, bar)) return;
+      // the lift starts as its time ends (`at` - the lift's end)
+      over.set(`${bar.id}:${bar.step}`, Math.max(0, (at - spec.liftS * 1000 - doneAt(spec, bar)) / 1000));
+    });
+    const u = unloadBar(s, sim);
+    if (u && t - u.inSince >= unloadMs) takeOff(s, sim, t);
+  }
+  return over;
+}
+
+/** May a new bar start now (`nextMove`'s permission): with it, no bar waits in a bath past its time longer than
+ * the bath's role allows, beyond what it would wait without it. */
+export function admits(spec: LineSpec, line: Line, now: number): boolean {
+  if (spec.overS === false) return true;
+  const allow: Record<string, number> = { ...OVER_S, ...(spec.overS ?? {}) };
+  const travel = ((spec.baths.length + 1) * spec.pitchMm) / spec.speedMmS;
+  const horizonS =
+    spec.recipe.reduce((a, r) => a + r.minutes * 60, 0) + (spec.recipe.length + 2) * (2 * spec.liftS + spec.dripS + 2 * travel);
+  // the new bar: the one hung (manned) or a fresh one in the load tray
+  const sim: Line = structuredClone(line);
+  let id = hungBar(sim)?.id ?? null;
+  if (!id) {
+    const bar: Bar = { id: "L-next", step: -1, inSince: now, coatingUm: 0, ah: 0 };
+    sim.bars.push(bar);
+    id = bar.id;
+  }
+  const without: Line = structuredClone(sim);
+  without.bars = without.bars.filter((b) => b.id !== id);
+  const base = overstays(spec, without, now, null, horizonS);
+  const withIt = overstays(spec, sim, now, id, horizonS);
+  for (const [key, w] of withIt) {
+    const step = Number(key.slice(key.lastIndexOf(":") + 1));
+    const role = spec.baths[spec.recipe[step]?.bath]?.role;
+    const lim = allow[role] ?? allow.default ?? 0;
+    if (w > lim && w > (base.get(key) ?? 0) + 1) return false;
+  }
+  return true;
 }

@@ -1,5 +1,6 @@
 import React from 'react'
 import StepTimer, { TIMER_CSS, useClock } from './StepTimer'
+import CncWorker from './CncWorker'
 import cncSpots from './factory-cnc.json'
 import shopSpots from './factory-shop.json'
 
@@ -10,22 +11,34 @@ import shopSpots from './factory-shop.json'
 // the head's travel as vectors, the window's corners, the status light, the timer's place - in the picture's
 // shares). By the machine's state (the machining process's metrics):
 //  - run: the door closed, the head working behind the glass (a loop along x with plunges);
-//  - setup, alarm: the door raised, the head still;
-//  - idle, off: the door closed, the head still.
-// The status light glows the state's colour (an alarm blinks); over the window - the state's timer (the cycle,
+//  - any other state (waiting for the operator, his swap, a setup, a tool's change, idle, off the shift): the door
+//    raised, the head still (the user, 2026-11-26 - the door closed only while it works).
+// The status light (2026-11-26, the user - a light for the people): green - fine; yellow blinking - waiting for
+// the operator or his operation going on; red blinking - an alarm nobody attends. Over the window - the state's
+// timer (the cycle,
 // the setup, the tool's change), counted to the metrics' `endAt` on the panel's clock. Two views: the CNC zone's
-// popup ("cnc") and the shop's plan ("shop"). The operator in front of the first machine - his own sprite
-// (factory-<view>-cnc-front-0.webp) over the doors (the user, 2026-11-19: his head went under the door).
+// popup ("cnc") and the shop's plan ("shop"). The worker in front of the machines - CncWorker.jsx, over the doors
+// (the user, 2026-11-19: his head went under the door), the timers on the machines' tops (2026-11-24).
 
-const SPRITES = import.meta.glob('./factory-*-cnc-{door,head,front}-*.webp', {
+const SPRITES = import.meta.glob('./factory-*-cnc-{door,head}-*.webp', {
   eager: true,
   import: 'default',
 })
 const SPOTS = { cnc: cncSpots.cnc ?? [], shop: shopSpots.cnc ?? [] }
 // a client clock further off the server's than this is corrected by the update's own time (`at`)
 const SKEW_MS = 60_000
-// the status light's colour by the state (none - not lit)
-const LIGHT = { run: '#22c55e', setup: '#f0a500', alarm: '#e5484d' }
+// the status light: its colour, blinking
+const GREEN = '#22c55e'
+const YELLOW = '#f0a500'
+const RED = '#e5484d'
+const light = (x) =>
+  x.state === 'off'
+    ? null
+    : x.stopped || (x.state === 'alarm' && !x.attended)
+      ? { c: RED, blink: true }
+      : x.state === 'wait' || x.state === 'load' || x.state === 'setup' || x.state === 'alarm'
+        ? { c: YELLOW, blink: true }
+        : { c: GREEN, blink: false }
 // by the view: the status light's width (% of the picture) and the timer's (of the window's width) - the
 // plan is far smaller than the zone's picture
 const SIZES = { cnc: { light: 1.4, timer: 0.42 }, shop: { light: 0.7, timer: 0.55 } }
@@ -116,30 +129,29 @@ const CncMachines = ({ m, view = 'cnc' }) => {
             className="ms-cnc-door"
             style={{
               transform:
-                x.state === 'setup' || x.state === 'alarm'
-                  ? `translate(${pct(sp.door[0])}, ${pct(sp.door[1])})`
-                  : 'none',
+                x.state !== 'run' ? `translate(${pct(sp.door[0])}, ${pct(sp.door[1])})` : 'none',
             }}
           />
         ) : null,
       )}
-      {/* what stands in front of the machines (the operator) - over the doors */}
-      {sprite('front', 0) && <img src={sprite('front', 0)} alt="" />}
-      {placed.map(({ sp, k, x }) =>
-        LIGHT[x.state] ? (
+      {/* the worker in front of the machines - over the doors, under the lights and the timers */}
+      <CncWorker m={m} view={view} />
+      {placed.map(({ sp, k, x }) => {
+        const l = light(x)
+        return l ? (
           <div
             key={`l${k}`}
-            className={`ms-cnc-light${x.state === 'alarm' ? ' ms-cnc-blink' : ''}`}
+            className={`ms-cnc-light${l.blink ? ' ms-cnc-blink' : ''}`}
             style={{
               left: pct(sp.light[0]),
               width: `${SIZES[view].light}%`,
               top: pct(sp.light[1]),
-              background: LIGHT[x.state],
-              boxShadow: `0 0 0.6em 0.25em ${LIGHT[x.state]}`,
+              background: l.c,
+              boxShadow: `0 0 0.6em 0.25em ${l.c}`,
             }}
           />
-        ) : null,
-      )}
+        ) : null
+      })}
       {placed.map(({ sp, k, x }) => {
         if (!Number.isFinite(x.endAt) || !(x.spanS > 0)) return null
         const size = Math.abs(sp.window[1][0] - sp.window[0][0]) * SIZES[view].timer

@@ -38,10 +38,12 @@ export const useShopProcesses = () => {
   )
 }
 
-/** Today's points of the line's series (`keys` - the value keys), reloaded every `reloadMs`. */
-export const useLineSeries = (processId, keys, now) => {
-  const [series, setSeries] = useState({})
+/** Today's points of the process's series (`keys` - the value keys) and whether they are the ones asked for
+ * (`ready` - loaded for these keys: a panel switching its charts keeps the old ones till then). */
+export const useSeriesLoad = (processId, keys, now) => {
+  const [state, setState] = useState({ id: null, series: {} })
   const joined = keys.join(',')
+  const id = processId && joined ? `${processId}|${joined}` : null
   useEffect(() => {
     if (!processId || !joined) return undefined
     let cancelled = false
@@ -53,23 +55,30 @@ export const useLineSeries = (processId, keys, now) => {
     )
       .then((d) => {
         if (cancelled) return
-        setSeries(
-          Object.fromEntries(joined.split(',').map((k, i) => [k, d.series?.[full[i]] ?? []])),
-        )
+        setState({
+          id: `${processId}|${joined}`,
+          series: Object.fromEntries(
+            joined.split(',').map((k, i) => [k, d.series?.[full[i]] ?? []]),
+          ),
+        })
       })
-      .catch(() => !cancelled && setSeries({}))
+      .catch(() => !cancelled && setState({ id: `${processId}|${joined}`, series: {} }))
     return () => {
       cancelled = true
     }
   }, [processId, joined, now])
-  return series
+  return { series: state.series, ready: id === null || state.id === id }
 }
+
+/** Today's points of the process's series (`keys` - the value keys). */
+export const useLineSeries = (processId, keys, now) => useSeriesLoad(processId, keys, now).series
 
 /** The bar's step as "3 / 8" (a bar loaded, not yet in a bath - 0). */
 export const barStep = (b) => `${Math.max(0, b.step + 1)} / ${b.steps}`
 
-/** The zone card's lines and state from the line's metrics; `cfg` - the line's config (the baths' bands). */
-export const lineZone = (m, tr, cfg) => {
+/** The zone card's lines and state from the line's metrics - the line and the oven, one zone (2026-11-28): `oven` -
+ * the oven's metrics, `ovenCfg` - its config (its band). */
+export const lineZone = (m, tr, oven, ovenCfg) => {
   const anodize = m.baths.find((b) => b.role === 'anodize')
   const h = m.hoist ?? {}
   const carried = m.bars?.find((b) => b.carried)
@@ -87,27 +96,24 @@ export const lineZone = (m, tr, cfg) => {
         ? `${tr(target)} - ${carried.id}`
         : `${tr('to')} ${tr(target)}`
   const r = m.rectifier ?? {}
-  const tol = cfg?.baths?.find((b) => b.role === 'anodize')?.tolC ?? 1
-  const set = anodize?.setC
+  const tol = ovenCfg?.oven?.tolC ?? 4
   return {
     key: 'line',
     state: 'run',
-    // the plan's gauges (2026-11-20): the anodize bath's temperature in its band
-    gauges:
-      anodize && set != null
-        ? [
-            {
-              name: tr('Anodize'),
-              value: anodize.tempC,
-              min: set - 5 * tol,
-              max: set + 5 * tol,
-              lo: set - tol,
-              hi: set + tol,
-              unit: '°C',
-              digits: 1,
-            },
-          ]
-        : [],
+    // the plan's gauges: the oven's temperature in its band (the baths' - on their fronts, BathFronts.jsx)
+    gauges: oven
+      ? [
+          {
+            name: tr('Oven'),
+            value: oven.tempC,
+            min: 0,
+            max: Math.max(120, Math.ceil((oven.setC * 1.4) / 10) * 10),
+            lo: oven.setC - tol,
+            hi: oven.setC + tol,
+            unit: '°C',
+          },
+        ]
+      : [],
     lines: [
       ['Hoist', hoist],
       [
@@ -116,51 +122,42 @@ export const lineZone = (m, tr, cfg) => {
       ],
       ['Rectifier', r.on ? `${r.voltageV.toFixed(1)} V - ${r.currentA} A` : tr('off')],
       ['Bars today', `${m.today?.bars ?? 0} - ${m.today?.parts ?? 0} ${tr('parts')}`],
+      ...(oven
+        ? [
+            ['Oven', `${oven.tempC.toFixed(1)} °C${oven.heating ? ' ▲' : ''}`],
+            ['Dried today', String(oven.today?.batches ?? 0)],
+          ]
+        : []),
     ],
   }
 }
-
-/** The oven's zone card from its metrics. */
-export const ovenZone = (m, tr, cfg) => ({
-  key: 'oven',
-  state: 'run',
-  gauges: [
-    {
-      name: tr('Oven'),
-      value: m.tempC,
-      min: 0,
-      max: Math.max(120, Math.ceil((m.setC * 1.4) / 10) * 10),
-      lo: m.setC - (cfg?.oven?.tolC ?? 4),
-      hi: m.setC + (cfg?.oven?.tolC ?? 4),
-      unit: '°C',
-    },
-  ],
-  lines: [
-    ['Oven', `${m.tempC.toFixed(1)} °C${m.heating ? ' ▲' : ''}`],
-    ...(m.drying ?? []).map((b) => [b.id, `${tr('left')} ${Math.ceil(b.leftMin)} ${tr('min')}`]),
-    ['Waiting', String(m.queue?.length ?? 0)],
-    ['Dried today', String(m.today?.batches ?? 0)],
-  ],
-})
 
 /** QC and packing's zone card from its metrics. */
 export const qcZone = (m, tr) => ({
   key: 'qc',
   state: m.results?.at(-1)?.verdict === 'check' ? 'warn' : 'run',
-  // the day's passed share - yellow on any rejected
-  gauges: [
-    {
-      name: tr('Passed'),
-      value:
-        m.today.passed + m.today.rejected > 0
-          ? (100 * m.today.passed) / (m.today.passed + m.today.rejected)
-          : NaN,
-      min: 0,
-      max: 100,
-      state: m.today.rejected > 0 ? 'warn' : 'ok',
-      unit: '%',
-    },
-  ],
+  // the packing room (the user, 2026-11-26): the dried parts on the shelf over it, the packs on the pallets - their
+  // count and their parts under it (no packing's timer - a person packs)
+  gauges: m.packer
+    ? [
+        {
+          name: tr('Parts'),
+          value: (m.shelf?.length ?? 0) * (m.spec?.partsPerBar ?? 0),
+          min: 0,
+          max: 6 * (m.spec?.partsPerBar || 1),
+          unit: tr('pcs'),
+          state: 'ok',
+        },
+        {
+          name: tr('Packs'),
+          value: m.packs?.packs ?? 0,
+          min: 0,
+          max: 2 * (m.spec?.carryPacks || 4),
+          unit: `${m.packs?.parts ?? 0} ${tr('pcs')}`,
+          state: 'ok',
+        },
+      ]
+    : [],
   lines: [
     [
       'In QC',
@@ -262,41 +259,92 @@ export const chemZone = (m, tr) => {
   }
 }
 
-const STATE_OF = { run: 'run', setup: 'warn', idle: 'warn', alarm: 'stop', off: 'stop' }
+// wait / load - the operator awaited / at it (2026-11-26, the machines wait for him)
+const STATE_OF = {
+  run: 'run',
+  setup: 'warn',
+  idle: 'warn',
+  alarm: 'stop',
+  off: 'stop',
+  wait: 'warn',
+  load: 'warn',
+}
 const MACHINE_STATE = {
   run: 'running',
   setup: 'setup',
   idle: 'waiting',
   alarm: 'tool change',
   off: 'off',
+  wait: 'waiting for the operator',
+  load: 'operator at it',
 }
 
 /** A machine's line: "running - 14 / 40", "setup - 12 min". */
 export const machineLine = (x, tr) =>
-  x.state === 'run'
-    ? `${tr('running')} - ${x.done} / ${x.qty}`
-    : x.state === 'setup'
-      ? `${tr('setup')} - ${Math.ceil(x.setupLeftMin)} ${tr('min')}`
-      : tr(MACHINE_STATE[x.state])
+  x.stopped
+    ? tr('alarm stop')
+    : x.state === 'run'
+      ? `${tr('running')} - ${x.done} / ${x.qty}`
+      : x.state === 'setup'
+        ? `${tr('setup')} - ${Math.ceil(x.setupLeftMin)} ${tr('min')}`
+        : tr(MACHINE_STATE[x.state])
 
-/** The blanks' zone card from the machining's metrics. */
-export const blanksZone = (m, tr) => {
-  const low = m.stock.filter((s) => s.stockM < s.minM)
+/** The bars' scales (2026-11-27 - the gauges and the plan's racks fill the same): the warehouse's stock - the
+ * materials' minimums and a delivery over each (`lotM`; without it - twice the minimums), the saw's rack - each
+ * material's packer's trip over his minimum there (QC's `spec`; without it - its own metres to the next 12 m). */
+export const barScales = (m, qc) => {
   const total = m.stock.reduce((a, s) => a + s.stockM, 0)
   const min = m.stock.reduce((a, s) => a + s.minM, 0)
+  const lots = m.stock.every((s) => s.lotM > 0)
+    ? m.stock.reduce((a, s) => a + s.minM + s.lotM, 0)
+    : 2 * min
+  const saw = (m.sawStock ?? []).reduce((a, x) => a + x.stockM, 0)
+  const trip =
+    qc?.spec?.tripM > 0 ? (qc.spec.tripM + (qc.spec.rackMinM ?? 0)) * (m.sawStock?.length ?? 0) : 0
+  return {
+    total,
+    stockMax: Math.max(lots, total),
+    saw,
+    sawMax: Math.max(trip || Math.max(24, Math.ceil(saw / 12) * 12), saw),
+  }
+}
+
+/** The blanks' zone card from the machining's metrics (`qc` - QC's, may be missing). */
+export const blanksZone = (m, tr, qc) => {
+  const low = m.stock.filter((s) => s.stockM < s.minM)
+  // the blanks waiting in the CNC's tray against its machines' buffers (the conveyor plan, 2026-11-23 - the bar
+  // stock's gauge went to the warehouse)
+  const blanks = m.machines.reduce((a, x) => a + (x.blanks ?? 0), 0)
+  const buffer = (m.saw.bufferMax ?? 0) * m.machines.length
   return {
     key: 'blanks',
     state: low.length ? 'warn' : 'run',
-    // the bar stock's metres against twice the materials' minimums - yellow while any one is under its own
     gauges: [
-      {
-        name: tr('Bar stock'),
-        value: total,
-        min: 0,
-        max: Math.max(2 * min, Math.ceil(total / 10) * 10),
-        state: low.length ? 'warn' : 'ok',
-        unit: 'm',
-      },
+      ...(buffer
+        ? [
+            {
+              name: tr('Blanks'),
+              value: blanks,
+              min: 0,
+              max: buffer,
+              lo: buffer / 4,
+              unit: tr('pcs'),
+            },
+          ]
+        : []),
+      // the bars at the saw (a manned saw's rack - the packer brings them; the user, 2026-11-26)
+      ...(m.sawStock
+        ? [
+            {
+              name: tr('Bars'),
+              value: barScales(m, qc).saw,
+              min: 0,
+              max: barScales(m, qc).sawMax,
+              unit: 'm',
+              state: 'ok',
+            },
+          ]
+        : []),
     ],
     lines: [
       [
@@ -313,10 +361,64 @@ export const blanksZone = (m, tr) => {
   }
 }
 
+/** The warehouse's zone card (the conveyor plan, 2026-11-23): the bar stock (the machining's) and the packed
+ * pallets (QC's) - `qc` may be missing. */
+export const warehouseZone = (m, qc, tr) => {
+  const low = m.stock.filter((s) => s.stockM < s.minM)
+  const total = m.stock.reduce((a, s) => a + s.stockM, 0)
+  return {
+    key: 'warehouse',
+    state: low.length ? 'warn' : 'run',
+    // the packs stored (QC's, the user 2026-11-26 - in the bar stock's gauge's place), the bar stock's metres against
+    // its scale (barScales) - yellow while any one is under its own
+    gauges: [
+      ...(qc?.store
+        ? [
+            {
+              name: tr('Packs'),
+              value: qc.store.packs,
+              min: 0,
+              max: 32,
+              unit: `${qc.store.parts} ${tr('pcs')}`,
+              state: 'ok',
+            },
+          ]
+        : []),
+      {
+        name: tr('Bar stock'),
+        value: total,
+        min: 0,
+        max: barScales(m, qc).stockMax,
+        state: low.length ? 'warn' : 'ok',
+        unit: 'm',
+      },
+    ],
+    lines: [
+      ['Stock in metres', `${Math.round(total)} m`],
+      ...low.map((s) => [s.name, `${s.stockM.toFixed(1)} / ${s.minM} m`]),
+      ...(qc ? [['Pallets packed', String(qc.today.pallets)]] : []),
+    ],
+  }
+}
+
 /** The CNC zone's card from the machining's metrics. */
 export const cncZone = (m, tr) => ({
   key: 'cnc',
-  gauges: [{ name: 'OEE', value: m.today.oeePct, min: 0, max: 100, unit: '%', state: 'ok' }],
+  gauges: [
+    // the finished parts' tray (2026-11-24): two bars' parts its scale (the line's own default without `perBar`)
+    ...(m.tray
+      ? [
+          {
+            name: tr('Parts'),
+            value: m.tray.parts,
+            min: 0,
+            max: 2 * (m.tray.perBar || 40),
+            unit: tr('pcs'),
+            state: 'ok',
+          },
+        ]
+      : []),
+  ],
   state: m.machines.some((x) => x.state === 'alarm')
     ? 'stop'
     : m.machines.every((x) => x.state === 'run')

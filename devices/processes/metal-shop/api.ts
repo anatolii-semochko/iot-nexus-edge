@@ -3,7 +3,7 @@
  * the factory's stage 5, the AI): the AI Assistant's tools over the whole shop - its processes' metrics (the
  * summary's own config names them: machining, the anodizing line, the oven, QC, the utilities; the chemistry by
  * its kind) and their open warnings:
- *  - `metalShop.shift` - the shop now and the shift ahead (setups, tool changes, the stock, the chemicals, the
+ *  - `metalShop.shift` - the shop now and the shift ahead (the orders and their risk, setups, tool changes, the stock, the chemicals, the
  *    collection tank) - a shift's plan or report;
  *  - `metalShop.batch` - one bar's (batch's) whole way: the line's steps and coating, the oven, QC's readings;
  *  - `metalShop.anomalies` - what is off now, with its figures (the baths out of band, a machine in alarm, a tool
@@ -56,7 +56,7 @@ export default async function metalShopApi(_app: Any, ctx: Any): Promise<void> {
     processKind: "metal-shop",
     name: "metalShop.shift",
     description:
-      "The metal shop now and the shift ahead (the demo's factory: blanks and saw, CNC machining, the anodizing line, the drying oven, QC and packing, chemistry and wastewater, utilities). Now: the shop's power, today's kWh / € and the 15-minute peak, the batches in work (where, how far, ready at); each zone's state - the line's baths (temperature vs set point, the bar in each, its step's time left), the hoist, the rectifier, the baths' heat by the electricity's price (cheap - storing heat, dear - saving); the CNC machines (state, job, parts done of the quantity, tool life, OEE), the saw and the bar stock; the oven; QC (passed / rejected, pallets, the last readings); the chemicals' tanks (level, the days they last), the dosing, the wastewater; the utilities. Ahead: each machine's job end and next setup, tool changes due, the stock under its minimum, the tanks to order, the collection tank's time to full. With the open warnings. Use it for a shift's plan or report, or to answer how the shop is doing.",
+      "The metal shop now and the shift ahead (the demo's factory: blanks and saw, CNC machining, the anodizing line, the drying oven, QC and packing, chemistry and wastewater, utilities). Now: the shop's power, today's kWh / € and the 15-minute peak, the batches in work (where, how far, ready at); each zone's state - the line's baths (temperature vs set point, the bar in each, its step's time left), the hoist, the rectifier, the baths' heat by the electricity's price (cheap - storing heat, dear - saving); the CNC machines (state, job, parts done of the quantity, tool life, OEE), the saw and the bar stock; the oven; QC (passed / rejected, pallets, the last readings); the chemicals' tanks (level, the days they last), the dosing, the wastewater; the utilities. Ahead: the orders (made of the quantity, due, the forecast end, on time / at risk / late); each machine's job end and next setup, tool changes due, the stock under its minimum, the tanks to order, the collection tank's time to full. With the open warnings. Use it for a shift's plan or report, or to answer how the shop is doing.",
     input: { type: "object", properties: { processId: { type: "integer", description: "the metal-shop process; default - the only one" } }, additionalProperties: false },
     async run(input: Record<string, unknown>) {
       const { m, warnings } = await load(input);
@@ -81,6 +81,8 @@ export default async function metalShopApi(_app: Any, ctx: Any): Promise<void> {
       return {
         at: new Date(now).toISOString(),
         shop: { powerKw: m.shop.powerKw, today: m.shop.today, priceCtKwh: m.shop.priceCtKwh, inWork: m.shop.flow },
+        // the orders: made of the quantity, due, the forecast end, the risk (ok / risk / late / done / done late)
+        orders: (m.shop.orders ?? []).map((o: Any) => ({ id: o.id, customer: o.customer, part: o.part, made: o.made, qty: o.qty, due: at(o.dueAt), eta: at(o.etaAt), status: o.status })),
         line: {
           hoist: m.line.hoist && { state: m.line.hoist.state, bar: m.line.hoist.bar },
           rectifier: m.line.rectifier,

@@ -7,14 +7,29 @@ import picture from './factory-shop.webp'
 import spots from './factory-shop.json'
 import MockChart from './MockChart'
 import { daySeries, SERIES } from './mockSeries'
-import { barStep, daysText, MACHINE_STATE, machineLine, STATE_OF, useLineSeries } from './useLine'
+import {
+  barStep,
+  daysText,
+  MACHINE_STATE,
+  machineLine,
+  STATE_OF,
+  useLineSeries,
+  useSeriesLoad,
+} from './useLine'
 import ZoneScene, { zonePicture } from './ZoneScene'
 import BathFronts from './BathFronts'
-import UnitLights, { LIGHTS_CSS, ovenLight, utilityLights } from './UnitLights'
+import UnitLights, { LIGHTS_CSS, utilityLights } from './UnitLights'
 import LineHoist from './LineHoist'
+import LineCart from './LineCart'
 import CncMachines from './CncMachines'
 import BandSaw from './BandSaw'
 import ChemFlows from './ChemFlows'
+import OvenUnit from './OvenUnit'
+import PanelButtons from './PanelButtons'
+import PackerWorker from './PackerWorker'
+import ShopStock from './ShopStock'
+import DeviceStrip from './DeviceStrip'
+import { zoneDevices } from './devices'
 // the package's words (its own locales/, then the core's)
 const tr = packageT('metal-shop')
 
@@ -24,8 +39,9 @@ const tr = packageT('metal-shop')
 
 // the picture's size in px (written by the trim with the hot spots)
 const [PIC_W, PIC_H] = spots.size ?? [1425, 607]
-// "5 min" in the viewer's language
-const mins = (n) => `${n} ${tr('min')}`
+// "5 min" in the viewer's language; a part of a minute kept readable (the fast mode's steps take seconds)
+const minNum = (n) => +n.toFixed(n < 1 ? 2 : n < 10 ? 1 : 0)
+const mins = (n) => `${minNum(n)} ${tr('min')}`
 const C = {
   a: 'var(--cui-primary)',
   b: 'var(--cui-success)',
@@ -57,15 +73,20 @@ const ZonePicture = ({ index }) => {
 // the plan's wide middle zones - their picture across the popup; the narrow side ones (the user,
 // 2026-11-18) - a third of a wide screen beside the readings, above them on a narrow one
 const WIDE_ZONES = new Set(['line', 'utilities'])
+// the oven's series keys (its process's - the line's zone draws them, 2026-11-28)
+const OVEN_KEY = /^oven\./
 const SPLIT_CSS = `
 .ms-zone-split { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; align-items: start }
 @media (max-width: 991.98px) { .ms-zone-split { grid-template-columns: 1fr } }
 `
 
-const Stats = ({ items }) => (
+export const Stats = ({ items }) => (
   <div
     className="d-grid mb-3"
-    style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 12 }}
+    style={{
+      gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
+      gap: 12,
+    }}
   >
     {items.map(([label, value, unit, color]) => (
       <StatTile key={label} label={tr(label)}>
@@ -75,7 +96,7 @@ const Stats = ({ items }) => (
   </div>
 )
 
-const Table = ({ head, rows }) => (
+export const Table = ({ head, rows }) => (
   <div className="table-responsive mb-3">
     <table className="table table-sm mb-0 small">
       <thead>
@@ -106,7 +127,11 @@ const STATE = (s, text) => (
   <span>
     <span
       className="d-inline-block rounded-circle me-1"
-      style={{ width: 8, height: 8, background: s === 'run' ? C.b : s === 'warn' ? C.c : C.d }}
+      style={{
+        width: 8,
+        height: 8,
+        background: s === 'run' ? C.b : s === 'warn' ? C.c : C.d,
+      }}
     />
     {tr(text)}
   </span>
@@ -117,12 +142,12 @@ const ZONES = [
   {
     key: 'blanks',
     title: 'Blanks and saw',
-    labels: { saw: 'cutting', blanks: '214 m' },
+    labels: { saw: 'cutting', blanks: `18 ${tr('pcs')}` },
     stats: [
       ['Saw', tr('cutting')],
       ['Blade', 61, 'h'],
       ['Cuts today', 124],
-      ['Stock in metres', 214, 'm'],
+      ['Blanks', 18, tr('pcs')],
     ],
     table: {
       head: ['Material', 'Size', 'In stock', 'Minimum'],
@@ -133,7 +158,13 @@ const ZONES = [
         ['7075 bar', 'Ø30', '9 m', '12 m'],
       ],
     },
-    charts: [{ title: 'Cuts per hour', unit: '', lines: [['cuts', 'cutsPerHour', C.a]] }],
+    charts: [
+      {
+        title: 'Cuts per hour',
+        unit: '',
+        lines: [['cuts', 'cutsPerHour', C.a]],
+      },
+    ],
   },
   {
     key: 'cnc',
@@ -161,7 +192,11 @@ const ZONES = [
           ['CNC 2', 'cnc2Kw', C.b],
         ],
       },
-      { title: 'Parts per hour', unit: '', lines: [['parts', 'partsPerHour', C.c]] },
+      {
+        title: 'Parts per hour',
+        unit: '',
+        lines: [['parts', 'partsPerHour', C.c]],
+      },
     ],
   },
   {
@@ -197,28 +232,10 @@ const ZONES = [
           ['set', 'anodizeSetC', C.grey, true],
         ],
       },
-      { title: 'Rectifier, A', unit: 'A', lines: [['current', 'rectifierA', C.c]] },
-    ],
-  },
-  {
-    key: 'oven',
-    title: 'Drying oven',
-    labels: { oven: '82 °C - B-0412' },
-    stats: [
-      ['Temperature', 82, '°C'],
-      ['Set', 82, '°C'],
-      ['Batch', 'B-0412'],
-      ['Left', 12, 'min'],
-      ['Power', 18.5, 'kW'],
-    ],
-    charts: [
       {
-        title: 'The oven, °C',
-        unit: '°C',
-        lines: [
-          ['oven', 'ovenC', C.d],
-          ['set', 'ovenSetC', C.grey, true],
-        ],
+        title: 'Rectifier, A',
+        unit: 'A',
+        lines: [['current', 'rectifierA', C.c]],
       },
     ],
   },
@@ -240,7 +257,13 @@ const ZONES = [
         ['B-0410', '14.6 µm', '12.9', '15.9', STATE('warn', 'check')],
       ],
     },
-    charts: [{ title: 'Rejects, %', unit: '%', lines: [['rejects', 'rejectsPct', C.d]] }],
+    charts: [
+      {
+        title: 'Rejects, %',
+        unit: '%',
+        lines: [['rejects', 'rejectsPct', C.d]],
+      },
+    ],
   },
   {
     key: 'utilities',
@@ -256,7 +279,13 @@ const ZONES = [
       ['Chiller', 9.0, '°C'],
       ['DI water', 2.1, 'µS/cm'],
     ],
-    charts: [{ title: 'Compressed air, bar', unit: 'bar', lines: [['air', 'airBar', C.a]] }],
+    charts: [
+      {
+        title: 'Compressed air, bar',
+        unit: 'bar',
+        lines: [['air', 'airBar', C.a]],
+      },
+    ],
   },
   {
     key: 'chem',
@@ -277,22 +306,46 @@ const ZONES = [
       ['Wastewater', 7.4, 'pH'],
       ['Treated today', 6.2, 'm³'],
     ],
-    charts: [{ title: 'Wastewater, pH', unit: 'pH', lines: [['pH', 'wastewaterPh', C.b]] }],
+    charts: [
+      {
+        title: 'Wastewater, pH',
+        unit: 'pH',
+        lines: [['pH', 'wastewaterPh', C.b]],
+      },
+    ],
+  },
+  {
+    key: 'warehouse',
+    title: 'Warehouse',
+    labels: { stock: '214 m', pallets: '2' },
+    stats: [
+      ['Stock in metres', 214, 'm'],
+      ['Pallets packed', 2],
+    ],
+    table: {
+      head: ['Material', 'In stock', 'Minimum'],
+      rows: [
+        ['6061 bar Ø40', '38 m', '20 m'],
+        ['7075 bar Ø30', '9 m', '12 m'],
+      ],
+    },
+    charts: [],
   },
 ]
 
 // the baths' heat by the price: cheap - the heat stored to the band's top, dear - the band's bottom
 const PRICE_MODE = { cheap: 'storing heat', normal: 'as set', dear: 'saving' }
 
-/** The anodizing line's zone from its live metrics (step 3): the same parts, its series for the charts. */
-const liveLine = (m) => {
+/** The anodizing line's zone from its live metrics (step 3): the same parts, its series for the charts; the oven's
+ * with it (`oven` - its metrics; one hall, one zone - the user, 2026-11-28): its row in the table, its chart. */
+const liveLine = (m, oven) => {
   const anodize = m.baths.find((b) => b.role === 'anodize')
   const r = m.rectifier ?? {}
   const inAnodize = m.bars?.find((b) => b.id === r.barId)
   const bathOf = new Map((m.bars ?? []).filter((b) => !b.carried).map((b) => [b.bath, b]))
   return {
     key: 'line',
-    title: 'Anodizing line',
+    title: 'Anodizing line and oven',
     live: true,
     labels: Object.fromEntries(
       m.baths.map((b) => {
@@ -320,20 +373,42 @@ const liveLine = (m) => {
       ...(m.price?.rank != null
         ? [['Heat by the price', tr(PRICE_MODE[m.price.mode] ?? 'as set')]]
         : []),
+      ...(oven
+        ? [
+            ['Oven', oven.tempC, '°C'],
+            ['Drying', `${oven.drying?.length ?? 0} / ${oven.capacity}`],
+            ['Dried today', oven.today?.batches ?? 0],
+          ]
+        : []),
     ],
     table: {
       head: ['Bath', 'Temperature', 'Set', 'Level', 'Bar', 'Time'],
-      rows: m.baths.map((b) => {
-        const bar = bathOf.get(b.name)
-        return [
-          b.name,
-          `${b.tempC.toFixed(1)} °C${b.heating ? ' ▲' : b.cooling ? ' ▼' : ''}`,
-          b.setC === null ? '-' : `${b.setC} °C`,
-          `${Math.round(b.levelPct)} %`,
-          bar ? `${bar.id} (${barStep(bar)})` : '-',
-          bar ? `${Math.floor(bar.elapsedMin)} / ${mins(bar.needMin)}` : '-',
-        ]
-      }),
+      rows: [
+        ...m.baths.map((b) => {
+          const bar = bathOf.get(b.name)
+          return [
+            b.name,
+            `${b.tempC.toFixed(1)} °C${b.heating ? ' ▲' : b.cooling ? ' ▼' : ''}`,
+            b.setC === null ? '-' : `${b.setC} °C`,
+            `${Math.round(b.levelPct)} %`,
+            bar ? `${bar.id} (${barStep(bar)})` : '-',
+            bar ? `${minNum(Math.min(bar.elapsedMin, bar.needMin))} / ${mins(bar.needMin)}` : '-',
+          ]
+        }),
+        // the oven - its batches in the bar's column, the first one's drying left
+        ...(oven
+          ? [
+              [
+                'Drying oven',
+                `${oven.tempC.toFixed(1)} °C${oven.heating ? ' ▲' : ''}`,
+                `${oven.setC} °C`,
+                '-',
+                (oven.drying ?? []).map((b) => b.id).join(', ') || '-',
+                oven.drying?.length ? mins(Math.max(...oven.drying.map((b) => b.leftMin))) : '-',
+              ],
+            ]
+          : []),
+      ],
     },
     charts: [
       {
@@ -341,39 +416,29 @@ const liveLine = (m) => {
         unit: '°C',
         lines: anodize ? [['bath', `line.bath.${anodize.nodeId}.tempC`, C.a]] : [],
       },
-      { title: 'Rectifier, A', unit: 'A', lines: [['current', 'line.rectifierA', C.c]] },
-      { title: "The line's electricity, kW", unit: 'kW', lines: [['power', 'line.powerKw', C.b]] },
+      {
+        title: 'Rectifier, A',
+        unit: 'A',
+        lines: [['current', 'line.rectifierA', C.c]],
+      },
+      {
+        title: "The line's electricity, kW",
+        unit: 'kW',
+        lines: [['power', 'line.powerKw', C.b]],
+      },
+      // the oven's (its own process's series - OVEN_KEY)
+      ...(oven
+        ? [
+            {
+              title: 'The oven, °C',
+              unit: '°C',
+              lines: [['oven', 'oven.tempC', C.d]],
+            },
+          ]
+        : []),
     ],
   }
 }
-
-/** The drying oven's zone from its live metrics (step 4). */
-const liveOven = (m) => ({
-  key: 'oven',
-  title: 'Drying oven',
-  live: true,
-  labels: { oven: `${m.tempC.toFixed(1)} °C${m.heating ? ' ▲' : ''}` },
-  stats: [
-    ['Temperature', m.tempC, '°C'],
-    ['Set', m.setC, '°C'],
-    ['Power', m.powerKw, 'kW'],
-    ['Drying', `${m.drying?.length ?? 0} / ${m.capacity}`],
-    ['Waiting', m.queue?.length ?? 0],
-    ['Dried today', m.today?.batches ?? 0],
-    ['Energy today', m.today?.kwh ?? 0, 'kWh'],
-  ],
-  table: {
-    head: ['Bar', 'State', 'Left'],
-    rows: [
-      ...(m.drying ?? []).map((b) => [b.id, 'drying', mins(Math.ceil(b.leftMin))]),
-      ...(m.queue ?? []).map((id) => [id, 'waiting', '-']),
-    ],
-  },
-  charts: [
-    { title: 'The oven, °C', unit: '°C', lines: [['oven', 'oven.tempC', C.d]] },
-    { title: 'Power, kW', unit: 'kW', lines: [['power', 'oven.powerKw', C.a]] },
-  ],
-})
 
 /** QC and packing's zone from its live metrics (step 5). */
 const liveQc = (m) => ({
@@ -413,7 +478,11 @@ const liveQc = (m) => ({
   },
   charts: [
     { title: 'Passed today', unit: '', lines: [['passed', 'qc.passed', C.b]] },
-    { title: 'Rejects, %', unit: '%', lines: [['rejects', 'qc.rejectsPct', C.d]] },
+    {
+      title: 'Rejects, %',
+      unit: '%',
+      lines: [['rejects', 'qc.rejectsPct', C.d]],
+    },
   ],
 })
 
@@ -460,8 +529,16 @@ const liveUtilities = (m) => {
       ],
     },
     charts: [
-      { title: 'Compressed air, bar', unit: 'bar', lines: [['air', 'util.airBar', C.a]] },
-      { title: 'Utilities, kW', unit: 'kW', lines: [['power', 'util.powerKw', C.c]] },
+      {
+        title: 'Compressed air, bar',
+        unit: 'bar',
+        lines: [['air', 'util.airBar', C.a]],
+      },
+      {
+        title: 'Utilities, kW',
+        unit: 'kW',
+        lines: [['power', 'util.powerKw', C.c]],
+      },
     ],
   }
 }
@@ -470,7 +547,11 @@ const liveUtilities = (m) => {
 const liveChem = (m) => {
   const w = m.wastewater
   const TANK_STATE = { ok: 'run', reorder: 'warn', critical: 'stop' }
-  const TANK_TEXT = { ok: 'ok', reorder: 'order a delivery', critical: 'almost empty' }
+  const TANK_TEXT = {
+    ok: 'ok',
+    reorder: 'order a delivery',
+    critical: 'almost empty',
+  }
   const bathOf = new Map(m.dosing.map((d) => [d.tank, d]))
   return {
     key: 'chem',
@@ -513,6 +594,13 @@ const liveChem = (m) => {
       ['Treated today', m.today.treatedM3, 'm³'],
       ['Dosed today', m.today.dosedL, 'l'],
       ['Press cycles', m.today.pressCycles],
+      // the environment (item 6.5, 2026-11-29): the discharge today and its time within the pH limits
+      ['Discharged today', m.today.dischargedM3 ?? '-', 'm³'],
+      [
+        `${tr('Within pH')} ${m.wastewater.discharge?.minPh ?? ''}-${m.wastewater.discharge?.maxPh ?? ''}`,
+        m.today.withinPct ?? '-',
+        '%',
+      ],
     ],
     table: {
       head: ['Tank', 'Level', 'Lasts', 'Bath', 'Concentration', 'State'],
@@ -529,38 +617,88 @@ const liveChem = (m) => {
       }),
     },
     charts: [
-      { title: 'Wastewater, pH', unit: 'pH', lines: [['pH', 'chem.wastewaterPh', C.b]] },
-      { title: 'Collection tank, %', unit: '%', lines: [['level', 'chem.collectionPct', C.a]] },
+      {
+        title: 'Wastewater, pH',
+        unit: 'pH',
+        lines: [['pH', 'chem.wastewaterPh', C.b]],
+      },
+      {
+        title: 'Collection tank, %',
+        unit: '%',
+        lines: [['level', 'chem.collectionPct', C.a]],
+      },
     ],
   }
 }
 const r1 = (x) => Math.round(x * 10) / 10
 
 /** The blanks' zone from the machining's live metrics (step 7). */
-const liveBlanks = (m) => ({
-  key: 'blanks',
-  title: 'Blanks and saw',
-  live: true,
-  labels: {
-    saw: m.saw.cutting ? `${tr('cutting')} - ${tr(m.saw.cutting)}` : m.onShift ? 'waiting' : 'off',
-    blanks: `${Math.round(m.stock.reduce((a, s) => a + s.stockM, 0))} m`,
-  },
-  stats: [
-    ['Saw', tr(m.saw.cutting ? 'cutting' : m.onShift ? 'waiting' : 'off')],
-    ['Cuts today', m.saw.cuts],
-    ['Stock in metres', Math.round(m.stock.reduce((a, s) => a + s.stockM, 0)), 'm'],
-    ['Power', m.saw.powerKw, 'kW'],
-  ],
-  table: {
-    head: ['Material', 'In stock', 'Minimum'],
-    rows: m.stock.map((s) => [
-      s.name,
-      STATE(s.stockM < s.minM ? 'warn' : 'run', `${s.stockM.toFixed(1)} m`),
-      `${s.minM} m`,
-    ]),
-  },
-  charts: [{ title: 'Machining, kW', unit: 'kW', lines: [['power', 'mach.powerKw', C.a]] }],
-})
+const liveBlanks = (m) => {
+  // the blanks in the CNC's tray (the rack in the room; the bar stock - the warehouse's, 2026-11-23)
+  const blanks = m.machines.reduce((a, x) => a + (x.blanks ?? 0), 0)
+  return {
+    key: 'blanks',
+    title: 'Blanks and saw',
+    live: true,
+    labels: {
+      saw: m.saw.cutting
+        ? `${tr('cutting')} - ${tr(m.saw.cutting)}`
+        : m.onShift
+          ? 'waiting'
+          : 'off',
+      blanks: `${blanks} ${tr('pcs')}`,
+    },
+    stats: [
+      ['Saw', tr(m.saw.cutting ? 'cutting' : m.onShift ? 'waiting' : 'off')],
+      ['Cuts today', m.saw.cuts],
+      ['Blanks', blanks, tr('pcs')],
+      ['Power', m.saw.powerKw, 'kW'],
+    ],
+    table: {
+      head: ['Material', 'In stock', 'Minimum'],
+      rows: m.stock.map((s) => [
+        s.name,
+        STATE(s.stockM < s.minM ? 'warn' : 'run', `${s.stockM.toFixed(1)} m`),
+        `${s.minM} m`,
+      ]),
+    },
+    charts: [
+      {
+        title: 'Machining, kW',
+        unit: 'kW',
+        lines: [['power', 'mach.powerKw', C.a]],
+      },
+    ],
+  }
+}
+
+/** The warehouse from the machining's (the bar stock) and QC's (the packed pallets) live metrics (2026-11-23). */
+const liveWarehouse = (m, qc) => {
+  const total = Math.round(m.stock.reduce((a, s) => a + s.stockM, 0))
+  return {
+    key: 'warehouse',
+    title: 'Warehouse',
+    live: true,
+    labels: {
+      stock: `${total} m`,
+      ...(qc ? { pallets: `${qc.today.pallets} ${tr('pallets')}` } : {}),
+    },
+    stats: [
+      ['Stock in metres', total, 'm'],
+      ['Under the minimum', m.stock.filter((s) => s.stockM < s.minM).length],
+      ...(qc ? [['Pallets packed', qc.today.pallets]] : []),
+    ],
+    table: {
+      head: ['Material', 'In stock', 'Minimum'],
+      rows: m.stock.map((s) => [
+        s.name,
+        STATE(s.stockM < s.minM ? 'warn' : 'run', `${s.stockM.toFixed(1)} m`),
+        `${s.minM} m`,
+      ]),
+    },
+    charts: [],
+  }
+}
 
 /** The CNC zone from the machining's live metrics (step 7). */
 const liveCnc = (m) => ({
@@ -613,37 +751,56 @@ const ZonePopup = ({ index, live, onClose }) => {
       : index === 1 && live.machining
         ? liveCnc(live.machining.m)
         : index === 2 && live.line
-          ? liveLine(live.line.m)
-          : index === 3 && live.oven
-            ? liveOven(live.oven.m)
-            : index === 4 && live.qc
-              ? liveQc(live.qc.m)
-              : index === 5 && live.utilities
-                ? liveUtilities(live.utilities.m)
-                : index === 6 && live.chem
-                  ? liveChem(live.chem.m)
+          ? liveLine(live.line.m, live.oven?.m)
+          : index === 3 && live.qc
+            ? liveQc(live.qc.m)
+            : index === 4 && live.utilities
+              ? liveUtilities(live.utilities.m)
+              : index === 5 && live.chem
+                ? liveChem(live.chem.m)
+                : index === 6 && live.machining
+                  ? liveWarehouse(live.machining.m, live.qc?.m)
                   : ZONES[index]
   const source = [
     live.machining,
     live.machining,
     live.line,
-    live.oven,
     live.qc,
     live.utilities,
     live.chem,
+    live.machining,
   ][index]
+  // the line's zone has the oven's series too (its own process's - the keys `oven.*`)
   const keys = z?.live ? z.charts.flatMap((c) => c.lines.map((l) => l[1])) : []
-  const series = useLineSeries(z?.live ? source?.process.id : null, keys, now)
+  const ovenKeys = z?.key === 'line' ? keys.filter((k) => OVEN_KEY.test(k)) : []
+  const ownKeys = keys.filter((k) => !ovenKeys.includes(k))
+  const own = useLineSeries(z?.live ? source?.process.id : null, ownKeys, now)
+  const ovenSeries = useLineSeries(z?.live ? live.oven?.process.id : null, ovenKeys, now)
+  const series = { ...own, ...ovenSeries }
+  // the device picked (stage 2, 2026-11-28 - its hot spot's kind): its panel in place of the room's readings
+  const [dev, setDev] = useState(null)
+  const devices = z?.live ? zoneDevices(z.key, live) : []
+  const picked = devices.find((d) => d.kind === dev) ?? null
+  const devKeys = picked ? picked.charts.flatMap((c) => c.lines.map((l) => l[1])) : []
+  const load = useSeriesLoad(picked ? live[picked.source]?.process.id : null, devKeys, now)
+  // the panel shown: the picked device's once its series came (till then the one before stays - its block doesn't
+  // vanish for a moment and the scroll doesn't jump, 2026-11-29)
+  const [view, setView] = useState({ dev: null, series: {} })
+  if (load.ready && (view.dev !== dev || (dev && view.series !== load.series)))
+    setView({ dev, series: load.series })
+  const device = devices.find((d) => d.kind === view.dev) ?? null
+  const devSeries = view.series
   if (!z) return null
+  const shown = device ? device.charts : z.charts
   return (
     <UnitPopup
       title={z.live ? tr(z.title) : `${tr(z.title)} - ${tr('a mockup')}`}
       picture={zonePicture(z.key) ? null : <ZonePicture index={index} />}
       charts={
         <div className="d-grid gap-3">
-          {z.charts.map((c) => (
+          {shown.map((c) => (
             <MockChart
-              key={c.title}
+              key={`${dev ?? ''}${c.title}`}
               title={tr(c.title)}
               unit={c.unit}
               now={now}
@@ -651,7 +808,11 @@ const ZonePopup = ({ index, live, onClose }) => {
                 label: tr(label),
                 color,
                 dashed,
-                points: z.live ? (series[key] ?? []) : daySeries(now, SERIES[key]),
+                points: device
+                  ? (devSeries[key] ?? [])
+                  : z.live
+                    ? (series[key] ?? [])
+                    : daySeries(now, SERIES[key]),
               }))}
             />
           ))}
@@ -661,38 +822,107 @@ const ZonePopup = ({ index, live, onClose }) => {
     >
       <div className={WIDE_ZONES.has(z.key) ? undefined : 'ms-zone-split'}>
         <style>{SPLIT_CSS}</style>
-        <ZoneScene
-          zone={z.key}
-          title={z.title}
-          labels={Object.fromEntries(
-            Object.entries(z.labels ?? {}).map(([k, v]) => [k, typeof v === 'string' ? tr(v) : v]),
-          )}
-        >
-          {z.live && z.key === 'line' && (
-            <BathFronts m={live.line.m} cfg={live.line.process.config} chem={live.chem?.m} />
-          )}
-          {z.live && z.key === 'line' && <LineHoist m={live.line.m} />}
-          {z.live && z.key === 'cnc' && <CncMachines m={live.machining.m} />}
-          {z.live && z.key === 'blanks' && <BandSaw m={live.machining.m} />}
-          {z.live && z.key === 'chem' && <ChemFlows m={live.chem.m} />}
-          {z.live && (z.key === 'utilities' || z.key === 'oven') && (
-            <>
-              <style>{LIGHTS_CSS}</style>
-              <UnitLights
-                spots={zonePicture(z.key)?.spots}
-                states={
-                  z.key === 'oven'
-                    ? ovenLight(live.oven.m, live.oven.process.config)
-                    : utilityLights(live.utilities.m)
-                }
-              />
-            </>
-          )}
-        </ZoneScene>
         <div>
-          <Stats items={z.stats} />
-          {z.table?.rows.length > 0 && <Table head={z.table.head} rows={z.table.rows} />}
+          <ZoneScene
+            zone={z.key}
+            title={z.title}
+            picks={devices.length ? new Set(devices.map((d) => d.kind)) : null}
+            picked={dev}
+            onPick={setDev}
+            labels={Object.fromEntries(
+              Object.entries(z.labels ?? {}).map(([k, v]) => [
+                k,
+                typeof v === 'string' ? tr(v) : v,
+              ]),
+            )}
+          >
+            {z.live && z.key === 'line' && (
+              <BathFronts m={live.line.m} cfg={live.line.process.config} chem={live.chem?.m} />
+            )}
+            {z.live && z.key === 'line' && (
+              <LineHoist
+                m={live.line.m}
+                perBar={live.line.process.config?.line?.partsPerBar ?? 0}
+              />
+            )}
+            {/* the oven (one zone with the line since 2026-11-28): its door, parts, timer and lamp, the line's lamp -
+              under the cart and the line's worker (the plan's order) */}
+            {z.live && z.key === 'line' && (
+              <OvenUnit
+                m={live.oven?.m}
+                cfg={live.oven?.process.config}
+                perBar={live.line.process.config?.line?.partsPerBar ?? 0}
+                line={live.line.m}
+                lineCritical={live.line.process.critical}
+                view="line"
+                spots={zonePicture('line')?.spots}
+              />
+            )}
+            {z.live && z.key === 'line' && <LineCart m={live.line.m} />}
+            {z.live && z.key === 'line' && live.qc && (
+              <PackerWorker m={live.qc.m} view="line" spots={zonePicture('line')?.spots} />
+            )}
+            {z.live && z.key === 'cnc' && <CncMachines m={live.machining.m} />}
+            {/* the cutting room (2026-11-27): the rack's bars, the packer, the saw, its lamp */}
+            {z.live && z.key === 'blanks' && (
+              <>
+                <ShopStock
+                  qc={live.qc?.m}
+                  mach={live.machining.m}
+                  part="back"
+                  view="blanks"
+                  spots={zonePicture('blanks')?.spots}
+                />
+                {live.qc && (
+                  <PackerWorker m={live.qc.m} view="blanks" spots={zonePicture('blanks')?.spots} />
+                )}
+                <BandSaw m={live.machining.m} />
+                <OvenUnit
+                  mach={live.machining.m}
+                  view="blanks"
+                  spots={zonePicture('blanks')?.spots}
+                />
+              </>
+            )}
+            {z.live && z.key === 'chem' && <ChemFlows m={live.chem.m} />}
+            {/* the action panels' buttons (2026-11-29) - over the workers */}
+            {z.live && ['cnc', 'line', 'blanks'].includes(z.key) && (
+              <PanelButtons live={live} spots={zonePicture(z.key)?.spots} size={1.1} />
+            )}
+            {z.live && z.key === 'utilities' && (
+              <>
+                <style>{LIGHTS_CSS}</style>
+                <UnitLights
+                  spots={zonePicture(z.key)?.spots}
+                  states={utilityLights(live.utilities.m)}
+                />
+              </>
+            )}
+          </ZoneScene>
+          <DeviceStrip zone={z.key} devices={devices} picked={dev} onPick={setDev} />
         </div>
+        {device ? (
+          <div>
+            <div className="d-flex align-items-center gap-2 mb-2">
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary"
+                onClick={() => setDev(null)}
+              >
+                {`← ${tr('The whole room')}`}
+              </button>
+              <span className="fw-semibold">{tr(device.name)}</span>
+            </div>
+            <Stats
+              items={device.stats.map(([l, v, u]) => [l, typeof v === 'string' ? tr(v) : v, u])}
+            />
+          </div>
+        ) : (
+          <div>
+            <Stats items={z.stats} />
+            {z.table?.rows.length > 0 && <Table head={z.table.head} rows={z.table.rows} />}
+          </div>
+        )}
       </div>
     </UnitPopup>
   )

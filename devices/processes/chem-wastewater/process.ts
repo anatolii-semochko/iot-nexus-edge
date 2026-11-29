@@ -57,6 +57,7 @@ const WASTEWATER: WastewaterSpec = {
   causticLMin: 0.15,
 };
 // the discharge permit's pH band
+// the discharge's pH limits (the permit's - the config's `discharge` over these defaults)
 const DISCHARGE = { minPh: 6.5, maxPh: 9 };
 const DEMAND = { rinseShiftLMin: 20, rinseNightLMin: 2 };
 // the hour a delivery comes (a tank under its reorder level - the next morning)
@@ -76,6 +77,7 @@ interface ChemConfig {
   tanks?: (TankSpec & Unit & { startPct?: number })[];
   dosing?: (DosingSpec & Unit)[];
   wastewater?: Unit & Partial<WastewaterSpec>;
+  discharge?: Partial<typeof DISCHARGE>;
   simulation?: { intervalSeconds?: number };
 }
 
@@ -90,6 +92,8 @@ interface State {
   date: string;
   deliveries: string[]; // today's
   orders: Record<string, string>; // a tank's key - the date it was ordered (under its reorder level)
+  // the environment today (item 6.5, 2026-11-29): the discharge's seconds within / out of its pH limits, its litres
+  env: { inS: number; outS: number; dischargedL: number };
   declared: boolean;
 }
 
@@ -148,6 +152,7 @@ export default function registerChemWastewater(register: any, { apiClient, logge
         date: local.date,
         deliveries: today && Array.isArray(m.deliveries) ? m.deliveries : [],
         orders: m.orders && typeof m.orders === "object" ? { ...m.orders } : {},
+        env: today && m.env ? { inS: Number(m.env.inS) || 0, outS: Number(m.env.outS) || 0, dischargedL: Number(m.env.dischargedL) || 0 } : { inS: 0, outS: 0, dischargedL: 0 },
         declared: false,
       };
       if (!today) Object.assign(st.ww, { pressCycles: 0, treatedL: 0, causticL: 0, flocL: 0 });
@@ -165,6 +170,7 @@ export default function registerChemWastewater(register: any, { apiClient, logge
       st.date = local.date;
       st.deliveries = [];
       st.lineBars = 0;
+      st.env = { inS: 0, outS: 0, dischargedL: 0 };
     }
 
     // 1. the line's bars lifted out of their baths, the shift
@@ -191,6 +197,13 @@ export default function registerChemWastewater(register: any, { apiClient, logge
       dragOutL += out * d.dragOutL;
     }
     const dischargeLMin = wastewaterStep(wws, st.ww, inflowLMin, dragOutL, seconds);
+    const limits = { ...DISCHARGE, ...(config.discharge ?? {}) };
+    if (dischargeLMin > 0) {
+      const within = st.ww.ph >= limits.minPh && st.ww.ph <= limits.maxPh;
+      if (within) st.env.inS += seconds;
+      else st.env.outS += seconds;
+      st.env.dischargedL += (dischargeLMin * seconds) / 60;
+    }
     // a tank under its reorder level - ordered today, delivered the next morning
     for (const t of tanks) {
       const k = st.tanks.get(t.key)!;
@@ -246,7 +259,7 @@ export default function registerChemWastewater(register: any, { apiClient, logge
     const collectionPct = (st.ww.collectionL / wws.collectionL) * 100;
     if (collectionPct > wws.highPct)
       warnings.push({ code: "collection_high", level: 1, ...wem("The wastewater's collection tank at {{pct}} %", { pct: r(collectionPct, 0) }) });
-    if (st.ww.ph < DISCHARGE.minPh || st.ww.ph > DISCHARGE.maxPh)
+    if (st.ww.ph < limits.minPh || st.ww.ph > limits.maxPh)
       warnings.push({ code: "wastewater_ph", level: 1, ...wem("Wastewater at pH {{ph}} - out of the discharge limits", { ph: r(st.ww.ph, 1) }) });
     if (st.ww.dpBar > wws.dpLimitBar)
       warnings.push({ code: "press_cloth", level: 1, ...wem("The filter press's cloth at {{bar}} bar - change it", { bar: r(st.ww.dpBar, 1) }) });
@@ -310,7 +323,7 @@ export default function registerChemWastewater(register: any, { apiClient, logge
         naoh: st.ww.naoh,
         acid: st.ww.acid,
         dischargeLMin: r(dischargeLMin, 1),
-        discharge: DISCHARGE,
+        discharge: limits,
         sludgePct: r((st.ww.sludgeL / wws.settlerSludgeL) * 100, 1),
         press: st.ww.press,
         pressLeftMin: r(st.ww.pressLeftS / 60, 1),
@@ -330,7 +343,11 @@ export default function registerChemWastewater(register: any, { apiClient, logge
         flocL: r(st.ww.flocL, 3),
         pressCycles: st.ww.pressCycles,
         dosedL: r([...st.tanks.values()].reduce((a, t) => a + t.todayL, 0), 2),
+        dischargedM3: r(st.env.dischargedL / 1000, 2),
+        withinPct: st.env.inS + st.env.outS > 0 ? r((st.env.inS / (st.env.inS + st.env.outS)) * 100, 1) : null,
       },
+      // the environment's day account (restored after a restart)
+      env: { inS: Math.round(st.env.inS), outS: Math.round(st.env.outS), dischargedL: r(st.env.dischargedL, 1) },
       values,
     });
   });

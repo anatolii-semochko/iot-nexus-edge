@@ -17,8 +17,9 @@ const hourOf = (t) => {
   return d.getHours() + d.getMinutes() / 60
 }
 
-/** In the shift (06:00-22:00) - 1, else 0; a short break at 12:00. */
-const shift = (h) => (h >= 6 && h < 22 && !(h >= 12 && h < 12.5) ? 1 : 0)
+/** At work - 1, else 0: three shifts round the clock (the demo's, 2026-11-29), a short handover at 06:00, 14:00 and
+ * 22:00. */
+const shift = (h) => ([6, 14, 22].some((s) => h >= s && h < s + 0.25) ? 0 : 1)
 
 /** Today's points from 00:00 to `now` of `fn(t, h)`. */
 export const daySeries = (now, fn) => {

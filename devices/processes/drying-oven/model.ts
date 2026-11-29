@@ -3,7 +3,10 @@
  *  - the chamber's heat balance: its heaters, its losses through the walls, the door opened for a load (a
  *    burst of the hot air out), the cold parts taking their heat;
  *  - the batches: the line's finished bars queue at the oven, `capacity` of them dry together; a batch's
- *    drying time counts only while the chamber is within `readyBelowK` of its set point.
+ *    drying time counts only while the chamber is within `readyBelowK` of its set point;
+ *  - the door (2026-11-26, the user - as the CNC's: closed only while it works): the drying counts only with the
+ *    door closed; a dried batch held (`hold` - a person unloads it) stays in the chamber, the door open, till it
+ *    is taken out (`out`), its place still taken.
  */
 
 export interface OvenSpec {
@@ -31,6 +34,8 @@ export interface Oven {
   heating: boolean;
   drying: Batch[];
   queue: string[];
+  // the dried batches waiting to be taken out (held)
+  out?: Batch[];
 }
 
 /** The heater by the band: on below set - tol / 2, off above set + tol / 2, held between. */
@@ -47,20 +52,33 @@ export function ovenStep(s: OvenSpec, tempC: number, hours: number, heating: boo
  * The oven over `seconds`: the queue loaded while there is room (each load - the door's and the parts' heat),
  * the drying counted while hot, the dried batches out. Returns the dried ones.
  */
-export function ovenTick(s: OvenSpec, o: Oven, now: number, seconds: number): Batch[] {
+export function ovenTick(s: OvenSpec, o: Oven, now: number, seconds: number, doorClosed = true, hold = false): Batch[] {
   let extraKwh = 0;
-  while (o.queue.length && o.drying.length < s.capacity) {
+  while (o.queue.length && o.drying.length + (o.out?.length ?? 0) < s.capacity) {
     o.drying.push({ id: o.queue.shift()!, dryS: 0, inSince: now });
     extraKwh += s.doorLossKwh + s.partsKwh;
   }
   o.heating = heaterOn(s, o.tempC, o.heating);
   o.tempC = ovenStep(s, o.tempC, seconds / 3600, o.heating, extraKwh);
-  if (o.tempC >= s.setpointC - s.readyBelowK) for (const b of o.drying) b.dryS += seconds;
+  if (doorClosed && o.tempC >= s.setpointC - s.readyBelowK) for (const b of o.drying) b.dryS += seconds;
   const done = o.drying.filter((b) => b.dryS >= s.dryMin * 60);
   if (done.length) {
     o.drying = o.drying.filter((b) => b.dryS < s.dryMin * 60);
+    if (hold) {
+      // the door opens, the batches wait for the person
+      o.out = [...(o.out ?? []), ...done];
+      o.tempC = ovenStep(s, o.tempC, 0, false, s.doorLossKwh);
+      return [];
+    }
     // the door opened to take them out
     o.tempC = ovenStep(s, o.tempC, 0, false, s.doorLossKwh);
   }
   return done;
+}
+
+/** The held batches the person took out (by their ids); returns them. */
+export function takeOut(o: Oven, ids: string[]): Batch[] {
+  const out = (o.out ?? []).filter((b) => ids.includes(b.id));
+  o.out = (o.out ?? []).filter((b) => !ids.includes(b.id));
+  return out;
 }

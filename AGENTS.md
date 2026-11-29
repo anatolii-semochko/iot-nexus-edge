@@ -9997,7 +9997,9 @@ the same on a Raspberry Pi. Rules since then:
 A small metalworking factory from the bar stock to the pallet, built zone by zone (iot AGENTS_TO_DO.md 2026-11-17
 plan; archive AGENTS_DEV_<the factory section>): seven zones - blanks and saw, CNC machining, the anodizing line,
 the drying oven, QC and packing, chemistry and wastewater, utilities. Each zone is a CORE Library package with its
-node types and a simulation process; `metal-shop` is the shop's panel and summary.
+node types and a simulation process; `metal-shop` is the shop's panel and summary. The packages' default shift
+is weekdays 6-22; the demo's shop runs round the clock (three shifts, seven days - nexus-edge-tech migration 078),
+so a visitor never finds it standing; the orders' book fills off shift too.
 
 **Processes** (`devices/processes/<kind>/`, each `model.ts` pure + tests, `process.ts`, docs):
 - `anodizing-line` - the baths (process-bath nodes: temperature, level, heater / cooler; thermostat models), the
@@ -10006,7 +10008,9 @@ node types and a simulation process; `metal-shop` is the shop's panel and summar
   baths' heat by the price (`price.energyProcessId` - an Energy Field's `price.rank`: cheap - stored to the band's
   top, dear - its bottom, the band never left; `thermostat(..., mode)`, `priceMode`). Its
   metrics carry the move's timeline `hoist.plan` (`hoistPlan` - each phase's end and the carriage's travel) and
-  each bar's `doneAt` - the panel plays them on its own clock.
+  each bar's `doneAt` - the panel plays them on its own clock; `cart` (2026-11-23) - the moments the panel's cart
+  plays: `loadAt` (a new bar's lift starting at the load station, while the hoist is on that move), `unloadAt` (a
+  finished bar lowered at the unload station, while carried there), `lastLoadAt` / `lastUnloadAt` (`Line.lastUnload`).
 - `drying-oven`, `quality-control` (coating-gauge readings into the batch, rejects, pallets).
 - `machining` - the band saw (cuts for the neediest machine; the stock's metres, deliveries) and the CNC machines
   (setup / run / idle / alarm, tool life, OEE); metrics `endAt` / `spanS` for the machines' states and the saw's cut.
@@ -10025,8 +10029,11 @@ wastewater-treatment, band-saw, cnc-machine, chemical-tank; device types ph and 
 the same since 2026-11-20 - its copies removed; the EdgeX resource of ph is `PH`).
 
 **The panel** (`metal-shop/ui/`, system component `metalShop.panel`): the shop's cartoon 3D plan
-(`factory-shop.webp` + `.json` - rooms, items, hoist stations, the baths' `fronts`, `cnc`, `saw` spots from the
-render). On the plan (2026-11-20 - the cards over it never fitted every width): each zone's outline lights up under
+(`factory-shop.webp` + `.json` - rooms, items, hoist stations, the baths' `fronts`, `cnc`, `saw`, `cart`, `shelf`
+spots from the render; 2880 px since 2026-11-23). The conveyor plan (2026-11-23): eight zones in the parts' order -
+blanks, CNC, the line, the oven, packing (`qc`), the utilities, the chemistry, the warehouse (`warehouseZone` - the bar
+stock in metres, the packed pallets; the blanks' gauge - the CNC tray's blanks against the machines' buffers,
+`saw.bufferMax`); the zones' cards under the plan four a row. On the plan (2026-11-20 - the cards over it never fitted every width): each zone's outline lights up under
 the pointer and opens its popup, like the navigator's map; each zone's main figures as gauges between its machines
 (`ZoneGauge.jsx` - an open ring in the step timer's style, green in the band, yellow out of it; the gauges from
 `useLine.js` `<zone>Zone().gauges`, their places `MetalShopScene.jsx` `GAUGE_AT`); the zones' cards always under the
@@ -10037,13 +10044,36 @@ oven's status LED (green blinking at work, yellow standing by, red blinking on a
 `loadBar` / `unloadBar` and the chiller's `setC` for it). The zone's popup
 (`ZonePopup.jsx` - its own picture `factory-<zone>.webp`, labels on the hot spots, stats, table, charts; live per
 process via `useLine.js`, the mockup's figures otherwise). The moving pictures - sprites rendered with the same
-camera, moved by transforms only: `LineHoist.jsx` (the hoist's timeline, per-station sprites switched half-way,
-the bar cut at the liquid's surface, the front rail over it), `CncMachines.jsx` (doors, heads, status lights, the
+camera, moved by transforms only: `LineHoist.jsx` (the hoist's timeline, per-stop sprites - 3 a pitch - switched
+half-way, the bar cut at the liquid's surface, the front rail over it), `LineCart.jsx` (the cart: a new bar's parts on
+it to the load station when the hoist heads there, a finished bar's parts from the unload station through the door to
+the oven; its trips `cartPlan` round the line's `cart` moments, one after another; on the plan the shelf 15's crates
+- two a dried batch waiting at QC), `CncMachines.jsx` (doors, heads, status lights, the
 operator's sprite over the doors; each machine its own head pace and phase), `BandSaw.jsx` (feed, cut, sparks from
 the `saw.cut` point along `saw.spark` while the blade is in the bar, the blank into the bin), `ChemFlows.jsx` (dots along
 the pipes while their pumps run, the press's timer), `StepTimer.jsx` (the ring timers, the highest layer; a
 client clock off the server's by over 60 s is corrected by the update's `at`). The pictures' pipeline - iot
 `images/dashboard/PICTURES.md` (`make_folder_renders.py` layers, `line_layers.py`, `crop_wide.py`, `trim_shop.py`).
+
+**The units' action panels** (2026-11-29, `devices/lib/buttons.ts`): each unit a person serves - the CNC machines
+(`cnc1`, `cnc2`), the saw (`saw`), the line's load / unload posts (`lineLoad`, `lineUnload`), the oven (`oven`) - has
+a dark panel with its LCD over two buttons: green "done, go on" and red "alarm, stop". The workers' scripts press the
+green one as their step ends (machining `operator.ts` - the blank clamped, before each cycle; the line's `crew.ts` -
+the bars hung (the hoist takes the bar only then), the parts taken off (the unload tray free only then), the oven's
+door closed (the drying counts from then); the packer at the saw - its cutting). The red one stops the unit where it
+is (a machine frozen and skipped by the operator, the line's hoist frozen, the oven's drying held, the saw idle) with
+a level-2 warning, till a person's green press; a stop nobody clears is cleared after `buttons.resetMin` (default
+3). The worker's routine green never clears a stop. A person presses them from the panel (the process's one-shot
+command `press` {unit, button}; `processes.control`). Each process's metrics `buttons` - the last presses, the units
+stopped, `ahead` (the worker's presses planned - the panel lights each at its time); `PanelButtons.jsx` lights them
+over the pictures' hot spots `panels.<unit>.ok / .stop`; the units' lamps turn red while stopped.
+
+**The orders** (2026-11-29, `metal-shop/orders.ts`): a layer over the machining - its machines keep their jobs in
+turn; the summary counts the parts machined (each machine's `done` on its job) into the open orders of that part,
+the earliest due first, and forecasts each one's end by the part's pace over `paceMin` (no history - the cycle's
+norm times `waitFactor`); status ok / risk / late / done / done late. The demo's book fills itself (`openMin` open
+orders, the parts in turn, due at the forecast times `slack` +- `slackSpread`); a real shop's - the config's
+`orders.list`. Metrics `orders` (the popup "Orders", the AI's `metalShop.shift`), `orderBook` (its counters).
 
 **The guide:** `docs/guide/modules/factory.md` (4 languages), screenshots `factory-shop`, `-line`, `-cnc`,
 `-chem`. **The demo:** nexus-edge-tech `demo/scripts/gen-factory.py` and migrations 061-072 (072 - the dosing seen

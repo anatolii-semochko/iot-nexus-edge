@@ -8,8 +8,14 @@ const tr = packageT('metal-shop')
 // the plan's frontal style (factory-<zone>.webp), `labels` - the live figures over its machines, keyed by
 // the render's hot spots (factory-<zone>.json `items` - `bath:<name>`, `cnc1`, `oven`...).
 
-const PICTURES = import.meta.glob('./factory-*.webp', { eager: true, import: 'default' })
-const SPOTS = import.meta.glob('./factory-*.json', { eager: true, import: 'default' })
+const PICTURES = import.meta.glob('./factory-*.webp', {
+  eager: true,
+  import: 'default',
+})
+const SPOTS = import.meta.glob('./factory-*.json', {
+  eager: true,
+  import: 'default',
+})
 
 /** The zone's picture and hot spots (null - not rendered yet). */
 export const zonePicture = (zone) => {
@@ -26,6 +32,11 @@ const CSS = `
 .ms-tag b { font-weight: 700 }
 .ms-tag .ms-tag-sub { color: var(--cui-primary); font-weight: 600 }
 @media (max-width: 575.98px) { .ms-tag { font-size: .62rem; padding: 0 3px } }
+.ms-picks { position: absolute; inset: 0; width: 100%; height: 100% }
+.ms-picks polygon { fill: transparent; stroke: transparent; stroke-width: 2; vector-effect: non-scaling-stroke;
+  cursor: pointer }
+.ms-picks polygon:hover { fill: color-mix(in srgb, var(--cui-primary) 12%, transparent); stroke: var(--cui-primary) }
+.ms-picks polygon.on { fill: color-mix(in srgb, var(--cui-primary) 18%, transparent); stroke: var(--cui-primary) }
 `
 
 /** A hot spot's top middle, in the picture's shares. */
@@ -34,8 +45,9 @@ const topOf = (poly) => {
   return [(Math.min(...xs) + Math.max(...xs)) / 2, Math.min(...poly.map((p) => p[1]))]
 }
 
-// `children` - drawn over the picture, under the labels (the line's moving hoist)
-const ZoneScene = ({ zone, title, labels = {}, children }) => {
+// `children` - drawn over the picture, under the labels (the line's moving hoist); `picks` - the hot spots'
+// kinds a click picks (the zone's devices - 2026-11-28, stage 2), `picked` - the one picked, `onPick(kind)`
+const ZoneScene = ({ zone, title, labels = {}, children, picks, picked, onPick }) => {
   const pic = zonePicture(zone)
   if (!pic) return null
   const places = new Map((pic.spots.items ?? []).map((it) => [it.kind, topOf(it.poly)]))
@@ -44,6 +56,22 @@ const ZoneScene = ({ zone, title, labels = {}, children }) => {
       <style>{CSS}</style>
       <img src={pic.src} alt={tr(title)} />
       {children}
+      {picks && (
+        <svg className="ms-picks" viewBox="0 0 1 1" preserveAspectRatio="none">
+          {(pic.spots.items ?? [])
+            .filter((it) => picks.has(it.kind))
+            .map((it) => (
+              <polygon
+                key={it.kind}
+                points={it.poly.map((p) => p.join(',')).join(' ')}
+                className={it.kind === picked ? 'on' : undefined}
+                onClick={() => onPick?.(it.kind === picked ? null : it.kind)}
+              >
+                <title>{tr(it.kind.replace(/^[a-z]+:/, ''))}</title>
+              </polygon>
+            ))}
+        </svg>
+      )}
       {Object.entries(labels).map(([kind, content]) => {
         const at = places.get(kind)
         if (!at || !content) return null
@@ -52,7 +80,10 @@ const ZoneScene = ({ zone, title, labels = {}, children }) => {
             key={kind}
             className="ms-tag"
             // a machine reaching the picture's top (the CNC towers) - its label kept inside the picture
-            style={{ left: `${at[0] * 100}%`, top: `${Math.max(at[1], 0.1) * 100}%` }}
+            style={{
+              left: `${at[0] * 100}%`,
+              top: `${Math.max(at[1], 0.1) * 100}%`,
+            }}
           >
             {content}
           </div>

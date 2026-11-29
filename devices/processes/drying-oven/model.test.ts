@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ovenTick, type Oven, type OvenSpec } from "./model.ts";
+import { ovenTick, takeOut, type Oven, type OvenSpec } from "./model.ts";
 
 const spec: OvenSpec = {
   setpointC: 82,
@@ -30,4 +30,19 @@ describe("the drying oven's model", () => {
     expect(done).toEqual(["L-0001", "L-0002", "L-0003"]);
     expect(o.drying.length).toBe(0);
   });
+
+  it("the drying counts with the door closed only; a held batch waits for the person, its place taken", () => {
+    const s = { ...spec, capacity: 1, dryMin: 1, readyBelowK: 100 };
+    const o: Oven = { tempC: s.setpointC, heating: false, drying: [], queue: ["L-1", "L-2"] };
+    ovenTick(s, o, 0, 30, false, true);
+    expect(o.drying[0].dryS).toBe(0);
+    for (let k = 0; k < 3; k++) ovenTick(s, o, 0, 30, true, true);
+    expect(o.out?.map((b) => b.id)).toEqual(["L-1"]);
+    // full - the next one waits in the queue till the dried one is taken out
+    expect(o.queue).toEqual(["L-2"]);
+    expect(takeOut(o, ["L-1"]).length).toBe(1);
+    ovenTick(s, o, 0, 1, true, true);
+    expect(o.drying.map((b) => b.id)).toEqual(["L-2"]);
+  });
 });
+

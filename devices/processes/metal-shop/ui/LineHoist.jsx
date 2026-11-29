@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import StepTimer, { TIMER_CSS, useClock } from './StepTimer'
+import { packageT } from 'src/i18n'
 import lineSpots from './factory-line.json'
 import shopSpots from './factory-shop.json'
+// the package's words (its own locales/, then the core's)
+const tr = packageT('metal-shop')
 
 // The anodizing line's moving hoist over its picture (2026-11-19, iot AGENTS_TO_DO.md - "the hoist moves"): the
 // picture has the line's gantry alone; the carriage, the hoist's bar and the bars resting in the baths are
@@ -39,9 +42,16 @@ const geometry = (view, spots) => {
     SPRITES[
       k === undefined ? `./factory-${view}-${name}.webp` : `./factory-${view}-${name}-${k}.webp`
     ]
-  // the per-station sprites - only when every station has its own
-  const perStation = (name) => stations.length > 0 && stations.every((_, k) => sprite(name, k))
-  return { stations, home, sprite, perStation }
+  // the carriage's and the raised bar's sprites at `sub` stops a pitch (stop j - station j / sub; 2026-11-23), the
+  // bar down's at the stations
+  const sub = spots.hoist?.sub ?? 1
+  const stops = (name) => (name === 'bar-down' ? 1 : sub)
+  const count = (name) => (stations.length - 1) * stops(name) + 1
+  // the per-stop sprites - only when every stop has its own
+  const perStation = (name) =>
+    stations.length > 0 &&
+    Array.from({ length: count(name) }, (_, k) => k).every((k) => sprite(name, k))
+  return { stations, home, sprite, perStation, stops, count, fronts: spots.fronts ?? [] }
 }
 // the step timers: at a station's point `kind` moved by `dy` (the picture's shares), `size` - a bath's pitch share.
 // The line's popup tags each bath over its back edge, so the timers go on the baths' front walls there.
@@ -56,7 +66,9 @@ const VIEWS = {
 }
 
 const CSS = `
-.ms-hoist { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+.ms-hoist { position: absolute; inset: 0; pointer-events: none; overflow: hidden; container-type: inline-size }
+.ms-hoist .ms-step-name { position: absolute; white-space: nowrap; font: 700 clamp(7px, 0.85cqw, 13px) system-ui, sans-serif;
+  color: #1f2933; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff }
 .ms-hoist img, .ms-hoist .ms-layer { position: absolute; left: 0; top: 0; width: 100% }
 .ms-hoist img { height: auto }
 .ms-hoist .ms-layer { height: 100% }
@@ -70,6 +82,8 @@ const CSS = `
 const SURFACE = -(0.45 - 0.395) / (1.05 - 0.45)
 // a client clock further off the server's than this is corrected by the update's own time (`hoist.at`)
 const SKEW_MS = 60_000
+// the cable's top under the carriage's point (the picture's share)
+const CABLE_TOP = 0.012
 
 /** A station's point (`kind` - "car", "up", "down") at a fractional station (between two - interpolated). */
 const point = (stations, f, kind) => {
@@ -83,20 +97,50 @@ const point = (stations, f, kind) => {
 /** A full-frame layer's transform: from its home point to `to` (both in the picture's shares). */
 const shift = (home, to) => `translate(${(to[0] - home[0]) * 100}%, ${(to[1] - home[1]) * 100}%)`
 
-/** One station's sprite: mounted where the piece is now (`from`), moved to `to` over `move` from the next frame. */
-const Sprite = ({ src, home, from, to, move, shown }) => {
+/** One station's sprite: mounted where the piece is now (`from`), moved to `to` over `move` (the cart's and the
+ * CNC worker's too - LineCart.jsx, CncWorker.jsx). `children` instead of `src` - a full-frame layer moved the same
+ * (the hoist's cable - one with its carriage's sprite). */
+export const Sprite = ({ src, home, from, to, move, shown, children }) => {
+  const ref = useRef(null)
   const [started, setStarted] = useState(false)
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setStarted(true))
-    return () => cancelAnimationFrame(frame)
+  useLayoutEffect(() => {
+    // the first place laid out (a reflow) before the move starts - not on the next frame: a hidden tab has none,
+    // a sprite mounted there stood still while the rest moved (the cable apart from its carriage, 2026-11-25)
+    ref.current?.getBoundingClientRect()
+    setStarted(true)
+  }, [])
+  const style = {
+    transform: shift(home, started ? to : from),
+    opacity: shown ? 1 : 0,
+    transition: started ? move : 'none',
+  }
+  return children ? (
+    <div ref={ref} className="ms-layer" style={style}>
+      {children}
+    </div>
+  ) : (
+    <img ref={ref} src={src} alt="" style={style} />
+  )
+}
+
+/** The hoist's cable at a carriage's stop (`home` - its point under the carriage): its full length to the bar down
+ * (`full`), scaled to the bar's height (`from` - now, `to` - at the phase's end). */
+const Cable = ({ home, full, from, to, move }) => {
+  const ref = useRef(null)
+  const [started, setStarted] = useState(false)
+  useLayoutEffect(() => {
+    ref.current?.getBoundingClientRect()
+    setStarted(true)
   }, [])
   return (
-    <img
-      src={src}
-      alt=""
+    <div
+      ref={ref}
+      className="ms-cable"
       style={{
-        transform: shift(home, started ? to : from),
-        opacity: shown ? 1 : 0,
+        left: `${home[0] * 100}%`,
+        top: `${(home[1] + CABLE_TOP) * 100}%`,
+        height: `${full * 100}%`,
+        transform: `scaleY(${started ? to : from})`,
         transition: started ? move : 'none',
       }}
     />
@@ -108,7 +152,7 @@ const Sprite = ({ src, home, from, to, move, shown }) => {
  * Only the stations this phase passes (`span` - the lowest and the highest) are mounted (2026-11-21: all ten stations'
  * full-frame sprites of each piece, on the plan and in the line's popup, ran a GPU out of its layers' memory - the
  * plan went blank). */
-const Moving = ({ g, name, kind, from, to, near, span, move }) => {
+const Moving = ({ g, name, kind, from, to, f, span, move, layer }) => {
   if (!g.perStation(name))
     return (
       <img
@@ -117,26 +161,32 @@ const Moving = ({ g, name, kind, from, to, near, span, move }) => {
         style={{ transform: shift(g.stations[g.home][kind], to), transition: move }}
       />
     )
-  return g.stations.map((st, k) =>
-    k >= span[0] && k <= span[1] ? (
+  // the stops: `n` a pitch; the one nearest to the piece shown, those this phase passes mounted
+  const n = g.stops(name)
+  const near = Math.round(f * n)
+  const out = []
+  for (let k = Math.round(span[0] * n); k <= Math.round(span[1] * n); k++)
+    out.push(
       <Sprite
         key={k}
         src={g.sprite(name, k)}
-        home={st[kind]}
+        home={point(g.stations, k / n, kind)}
         from={from}
         to={to}
         move={move}
         shown={k === near}
-      />
-    ) : null,
-  )
+      >
+        {layer?.(point(g.stations, k / n, kind))}
+      </Sprite>,
+    )
+  return out
 }
 
 /**
  * The hoist at `t` (the server's ms) from its timeline: the phase, the carriage's station (fractional) now and
  * at the phase's end, the bar's lift (0 - down, 1 - up) now and at the end, the next moment to re-render.
  */
-const hoistAt = (h, pitch, t) => {
+const hoistAt = (h, pitch, t, sub = 1) => {
   const plan = Array.isArray(h.plan) ? h.plan : []
   const k = plan.findIndex((p) => p.endAt > t)
   if (k < 0) {
@@ -162,7 +212,8 @@ const hoistAt = (h, pitch, t) => {
   let nextAt = p.endAt
   if (p.toMm !== p.fromMm) {
     const dir = Math.sign(fEnd - f)
-    const half = dir > 0 ? Math.floor(f + 0.5) + 0.5 : Math.ceil(f - 0.5) - 0.5
+    // the next switch of the shown stop: half-way between two stops (`sub` a pitch)
+    const half = (dir > 0 ? Math.floor(f * sub + 0.5) + 0.5 : Math.ceil(f * sub - 0.5) - 0.5) / sub
     if ((half - f) * dir > 0 && (fEnd - half) * dir > 0) {
       const at = start + ((half * pitch - p.fromMm) / (p.toMm - p.fromMm)) * (p.endAt - start)
       nextAt = Math.min(nextAt, Math.ceil(at) + 1)
@@ -171,14 +222,14 @@ const hoistAt = (h, pitch, t) => {
   return { phase: p, ended: false, f, fEnd, lift: l0 + (l1 - l0) * share, liftEnd: l1, nextAt }
 }
 
-const LineHoist = ({ m, view = 'line' }) => {
+const LineHoist = ({ m, view = 'line', perBar = 0 }) => {
   const g = VIEWS[view] ?? VIEWS.line
   const h = m?.hoist
   const pitch = h?.pitchMm || 900
   const local = useClock(null)
   // the server's clock: the client's, unless it is far off the update's own time
   const skew = h?.at && local && Math.abs(local - h.at) > SKEW_MS ? local - h.at : 0
-  const pre = h && local ? hoistAt(h, pitch, local - skew) : null
+  const pre = h && local ? hoistAt(h, pitch, local - skew, g.stops('carriage')) : null
   const now = useClock(pre?.nextAt != null ? pre.nextAt + skew : null)
   // the first frame stands where the hoist is now; the transitions to the phase's end start from the next one
   const [ready, setReady] = useState(false)
@@ -190,7 +241,7 @@ const LineHoist = ({ m, view = 'line' }) => {
   const { stations: STATIONS, home: HOME, sprite } = g
   if (!h || !local || STATIONS.length < 2 || !sprite('carriage')) return null
   const t = Math.max(local, now) - skew
-  const s = hoistAt(h, pitch, t)
+  const s = hoistAt(h, pitch, t, g.stops('carriage'))
   const secs = s.phase ? Math.max(0, (s.phase.endAt - t) / 1000) : 0
   const move = ready && secs > 0 ? `transform ${secs}s linear` : 'none'
   const near = Math.max(0, Math.min(STATIONS.length - 1, Math.round(s.f)))
@@ -211,21 +262,31 @@ const LineHoist = ({ m, view = 'line' }) => {
     dnNow[1] + (upNow[1] - dnNow[1]) * s.lift,
   ]
   const span = [
-    Math.max(0, Math.round(Math.min(s.f, s.fEnd))),
-    Math.min(STATIONS.length - 1, Math.round(Math.max(s.f, s.fEnd))),
+    Math.max(0, Math.min(s.f, s.fEnd)),
+    Math.min(STATIONS.length - 1, Math.max(s.f, s.fEnd)),
   ]
   const H = STATIONS[HOME]
-  // the cable: from under the carriage to the bar - its full length (the bar down), scaled to the bar's height
-  const full = Math.max(0.001, H.down[1] - H.car[1] - 0.012)
-  const scale = Math.max(0, barAt[1] - car[1] - 0.012) / full
-  // the bar going in or out of a bath: cut at the liquid's surface (a station's line, the bar's plane)
+  // the cable: from under the carriage to the bar - its full length (the bar down), scaled to the bar's height;
+  // moved with the carriage's sprites (one with each - never apart from it, 2026-11-25)
+  const full = Math.max(0.001, H.down[1] - H.car[1] - CABLE_TOP)
+  const scale = Math.max(0, barAt[1] - car[1] - CABLE_TOP) / full
+  const scaleNow = Math.max(0, barNow[1] - carNow[1] - CABLE_TOP) / full
+  const cable = (home) => <Cable home={home} full={full} from={scaleNow} to={scale} move={move} />
+  // the bar going in or out of a bath or a load / unload tray (empty baths - their walls hide it the same, 2026-11-25):
+  // cut at the liquid's surface (a station's line, the bar's plane)
   const lifting = s.phase && (s.phase.state === 'lift-up' || s.phase.state === 'lift-down')
   const st = STATIONS[near]
   const surface = st.down[1] + (st.up[1] - st.down[1]) * SURFACE
-  const clip =
-    lifting && near > 0 && near < STATIONS.length - 1
-      ? `inset(0 0 ${(1 - surface) * 100}% 0)`
-      : 'none'
+  // the load / unload trays hold no liquid (the user, 2026-11-26 - the bars sank under an unseen surface there): the
+  // bar seen inside them from above, cut only by their front wall's top (the baths' fronts' - the same line and height)
+  const last = STATIONS.length - 1
+  const rim = (station) => {
+    const f = g.fronts[station === 0 ? 0 : g.fronts.length - 1]
+    return f ? Math.max(f[2][1], f[3][1]) : null
+  }
+  const cutAt = (station) => (station === 0 || station === last ? rim(station) : null)
+  const trayCut = cutAt(near)
+  const clip = lifting ? `inset(0 0 ${(1 - (trayCut ?? surface)) * 100}% 0)` : 'none'
   // the bars resting in the baths - all but the one on the hoist now; the moved one in its new bath while the
   // next update is not there yet (the timeline played out)
   const onHoist = h.bar ?? null
@@ -242,31 +303,55 @@ const LineHoist = ({ m, view = 'line' }) => {
   return (
     <div className="ms-hoist" aria-hidden="true">
       <style>{CSS + TIMER_CSS}</style>
-      {resting.map((b) => (
-        <img
-          key={b.id}
-          src={g.perStation('bar-down') ? sprite('bar-down', b.station) : sprite('bar-down')}
-          alt=""
-          style={
-            g.perStation('bar-down')
-              ? undefined
-              : { transform: shift(H.down, STATIONS[b.station]?.down ?? H.down) }
-          }
-        />
-      ))}
-      <div className="ms-clip" style={{ clipPath: clip, opacity: shown ? 1 : 0 }}>
-        <div className="ms-layer" style={{ transform: shift(H.car, car), transition: move }}>
-          <div
-            className="ms-cable"
-            style={{
-              left: `${H.car[0] * 100}%`,
-              top: `${(H.car[1] + 0.012) * 100}%`,
-              height: `${full * 100}%`,
-              transform: `scaleY(${scale})`,
-              transition: move,
-            }}
+      {resting.map((b) => {
+        // in a tray - the raised bar's sprite (its parts seen) lowered to the tray, cut by its front wall
+        const cut = cutAt(b.station)
+        const up = g.perStation('bar-up') ? sprite('bar-up', b.station * g.stops('bar-up')) : null
+        if (cut !== null && up && STATIONS[b.station])
+          return (
+            <div
+              key={b.id}
+              className="ms-clip"
+              style={{ clipPath: `inset(0 0 ${(1 - cut) * 100}% 0)` }}
+            >
+              <img
+                src={up}
+                alt=""
+                style={{ transform: shift(STATIONS[b.station].up, STATIONS[b.station].down) }}
+              />
+            </div>
+          )
+        return (
+          <img
+            key={b.id}
+            src={g.perStation('bar-down') ? sprite('bar-down', b.station) : sprite('bar-down')}
+            alt=""
+            style={
+              g.perStation('bar-down')
+                ? undefined
+                : { transform: shift(H.down, STATIONS[b.station]?.down ?? H.down) }
+            }
           />
-        </div>
+        )
+      })}
+      <div className="ms-clip" style={{ clipPath: clip, opacity: shown ? 1 : 0 }}>
+        {g.perStation('carriage') ? (
+          <Moving
+            g={g}
+            name="carriage"
+            kind="car"
+            from={carNow}
+            to={car}
+            f={s.f}
+            span={span}
+            move={move}
+            layer={cable}
+          />
+        ) : (
+          <Sprite home={H.car} from={carNow} to={car} move={move} shown>
+            {cable(H.car)}
+          </Sprite>
+        )}
         <div className="ms-layer">
           <Moving
             g={g}
@@ -274,7 +359,7 @@ const LineHoist = ({ m, view = 'line' }) => {
             kind="up"
             from={barNow}
             to={barAt}
-            near={near}
+            f={s.f}
             span={span}
             move={move}
           />
@@ -287,7 +372,7 @@ const LineHoist = ({ m, view = 'line' }) => {
         kind="car"
         from={carNow}
         to={car}
-        near={near}
+        f={s.f}
         span={span}
         move={move}
       />
@@ -303,7 +388,24 @@ const LineHoist = ({ m, view = 'line' }) => {
             : (b.leftS ?? needS - b.elapsedMin * 60),
         )
         const at = [at0[T.kind][0], at0[T.kind][1] + T.dy]
-        return <StepTimer key={b.id} at={at} size={size} leftS={leftS} needS={needS} />
+        // over the timer - the step's name and the bar's parts (the user, 2026-11-26: "Травлення (20)")
+        return (
+          <React.Fragment key={b.id}>
+            <StepTimer at={at} size={size} leftS={leftS} needS={needS} />
+            {b.bath && (
+              <span
+                className="ms-step-name"
+                style={{
+                  left: `${at[0] * 100}%`,
+                  top: `${at[1] * 100}%`,
+                  transform: `translate(-50%, calc(-100% - ${size * 50}cqw))`,
+                }}
+              >
+                {perBar > 0 ? `${tr(b.bath)} (${perBar})` : tr(b.bath)}
+              </span>
+            )}
+          </React.Fragment>
+        )
       })}
     </div>
   )

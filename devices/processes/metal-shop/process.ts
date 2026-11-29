@@ -12,6 +12,10 @@
  *     (the line's recipe left, the oven's drying, QC's inspection);
  *  4. metrics (the panel's sums and its batches table), series `shop.powerKw`, `shop.eurToday`.
  */
+import { MAINTENANCE, maintenanceTasks, type MaintenanceSpec } from "./maintenance.ts";
+import { eventsBetween, snapshotOf, type ShopEvent, type Snapshot } from "./events.ts";
+import { traceStep, type Trace } from "./trace.ts";
+import { ORDERS, newBook, ordersStep, ordersView, type Order, type OrderBook, type OrderSpec } from "./orders.ts";
 import { localParts } from "../../lib/localTime.ts";
 
 const DEFAULT_INTERVAL_S = 10;
@@ -29,6 +33,10 @@ interface ShopConfig {
   ovenProcessId?: number;
   qcProcessId?: number;
   utilitiesProcessId?: number;
+  chemProcessId?: number; // unset - the chem-wastewater process found by its kind
+  maintenance?: Partial<MaintenanceSpec>;
+  // the orders (item 6.1, orders.ts): `list` - a real shop's (none - the demo's book fills itself), the model's settings
+  orders?: Partial<OrderSpec> & { list?: Omit<Order, "made" | "doneAt">[] };
   simulation?: { intervalSeconds?: number };
 }
 
@@ -37,8 +45,24 @@ const r = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
 export default function registerMetalShop(register: any, { apiClient, stepDue }: any): void {
   const systemTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   // `window` - the last 15 minutes' power (the grid bills its peak as a 15-minute average)
-  type Today = { date: string; kwh: number; eur: number; peakKw: number; peakAt: number | null };
-  const states = new Map<number, { lastRun: number; today: Today; parts: [string, string][]; window: [number, number][]; declared: boolean }>();
+  type Today = {
+    date: string;
+    kwh: number;
+    eur: number;
+    peakKw: number;
+    peakAt: number | null;
+    zonesKwh?: Record<string, number>;
+    // the energy savings (item 6.4, 2026-11-29): kWh by the line's price mode (storing heat / as set / saving), the
+    // price's time-weighted sum (its day's mean - priceSum / priceH)
+    byMode?: Record<string, number>;
+    priceSum?: number;
+    priceH?: number;
+  };
+  const states = new Map<number, { lastRun: number; today: Today; parts: [string, string][]; window: [number, number][]; declared: boolean; snap: Snapshot | null; events: ShopEvent[]; traces: Trace[]; book: OrderBook }>();
+  // the batches traced (the newest kept)
+  const TRACES_KEPT = 30;
+  // the event log's length (the newest kept)
+  const EVENTS_KEPT = 150;
 
   register("metal-shop", async (process: any) => {
     const now = Date.now();
@@ -53,17 +77,23 @@ export default function registerMetalShop(register: any, { apiClient, stepDue }:
         lastRun: 0,
         today:
           m.today?.date === local.date
-            ? { date: local.date, kwh: Number(m.today.kwh) || 0, eur: Number(m.today.eur) || 0, peakKw: Number(m.today.peakKw) || 0, peakAt: Number(m.today.peakAt) || null }
+            ? { date: local.date, kwh: Number(m.today.kwh) || 0, eur: Number(m.today.eur) || 0, peakKw: Number(m.today.peakKw) || 0, peakAt: Number(m.today.peakAt) || null, zonesKwh: m.today.zonesKwh ?? {}, byMode: m.today.byMode ?? {}, priceSum: Number(m.today.priceSum) || 0, priceH: Number(m.today.priceH) || 0 }
             : { date: local.date, kwh: 0, eur: 0, peakKw: 0, peakAt: null },
         parts: Array.isArray(m.parts) ? m.parts : [],
         window: [],
         declared: false,
+        snap: null,
+        // the event log survives a restart (the last metrics)
+        events: Array.isArray(m.events) ? m.events.slice(-EVENTS_KEPT) : [],
+        traces: Array.isArray(m.traces) ? m.traces.slice(-TRACES_KEPT) : [],
+        // the order book survives a restart (the last metrics)
+        book: newBook(m.orderBook),
       };
       states.set(process.id, st);
     }
     const seconds = st.lastRun ? Math.min(intervalMs * 3, now - st.lastRun) / 1000 : intervalMs / 1000;
     st.lastRun = now;
-    if (st.today.date !== local.date) st.today = { date: local.date, kwh: 0, eur: 0, peakKw: 0, peakAt: null };
+    if (st.today.date !== local.date) st.today = { date: local.date, kwh: 0, eur: 0, peakKw: 0, peakAt: null, zonesKwh: {} };
 
     const all = await apiClient.listProcesses();
     const get = (id?: number) => (id ? all.find((p: any) => p.id === id) : undefined);
@@ -74,6 +104,7 @@ export default function registerMetalShop(register: any, { apiClient, stepDue }:
     const qc = get(config.qcProcessId)?.metrics;
     const util = get(config.utilitiesProcessId)?.metrics;
     const grid = get(config.gridProcessId)?.metrics;
+    const chem = (get(config.chemProcessId) ?? all.find((p: any) => p.kind === "chem-wastewater"))?.metrics;
 
     // 1. + 2. the electricity, its cost
     const num = (x: unknown) => (Number.isFinite(Number(x)) ? Number(x) : 0);
@@ -87,7 +118,18 @@ export default function registerMetalShop(register: any, { apiClient, stepDue }:
     const priceCt = Number.isFinite(Number(grid?.buyCtKwh)) ? Number(grid.buyCtKwh) : null;
     const kwh = (powerKw * seconds) / 3600;
     st.today.kwh += kwh;
-    if (priceCt !== null) st.today.eur += (kwh * priceCt) / 100;
+    // each zone's kWh today (the consumption's popup, 2026-11-28 stage 5)
+    st.today.zonesKwh = st.today.zonesKwh ?? {};
+    for (const [k, kw] of Object.entries(zonesKw)) st.today.zonesKwh[k] = (st.today.zonesKwh[k] ?? 0) + (kw * seconds) / 3600;
+    if (priceCt !== null) {
+      st.today.eur += (kwh * priceCt) / 100;
+      st.today.priceSum = (st.today.priceSum ?? 0) + (priceCt * seconds) / 3600;
+      st.today.priceH = (st.today.priceH ?? 0) + seconds / 3600;
+    }
+    // the kWh by the line's price mode now (its baths and the oven heat ahead in the cheap hours)
+    const mode = String(line?.price?.mode ?? "normal");
+    st.today.byMode = st.today.byMode ?? {};
+    st.today.byMode[mode] = (st.today.byMode[mode] ?? 0) + kwh;
     // the day's peak - the highest 15-minute average (counted once the window is full)
     st.window.push([now, powerKw]);
     st.window = st.window.filter(([t]) => t > now - 15 * 60_000);
@@ -131,12 +173,33 @@ export default function registerMetalShop(register: any, { apiClient, stepDue }:
     const kept = [...parts.entries()].slice(-PARTS_KEPT);
     st.parts = kept;
 
-    // 4. metrics, series
+    // 4. the maintenance list, the event log (the changes since the last tick)
+    const maintenance = maintenanceTasks({ ...MAINTENANCE, ...(config.maintenance ?? {}) }, { mach, line, chem, util }, now);
+    const snap = snapshotOf({ mach, line, oven, qc, maintenance }, now);
+    st.events = [...st.events, ...eventsBetween(st.snap, snap, { line, maintenance }, now)].slice(-EVENTS_KEPT);
+    st.snap = snap;
+    // the batches' traces (item 6.2, 2026-11-29 - trace.ts): the part and its material by the machine making it
+    const materialOf = (part: string | null) => (mach?.machines ?? []).find((x: any) => x.part === part)?.material ?? null;
+    st.traces = traceStep(st.traces, { line, oven, qc, part: (id) => { const p = partOf(id); return { part: p, material: materialOf(p) }; } }, now, TRACES_KEPT);
+
+    // the orders (item 6.1): the parts machined into them, the demo's book filled, each one's forecast
+    const machP = get(config.machiningProcessId);
+    const jobs = ((machP?.config?.jobs ?? []) as any[]).filter((j) => j?.part).map((j) => ({ part: String(j.part), qty: Number(j.qty) || 1, cycleS: Number(j.cycleS) || 0 }));
+    const orderSpec: OrderSpec = { ...ORDERS, ...(config.orders ?? {}) };
+    const list = config.orders?.list;
+    if (Array.isArray(list))
+      for (const o of list) if (o?.id && !st.book.orders.some((x) => x.id === o.id)) st.book.orders.push({ ...o, made: 0, doneAt: null });
+    // off shift too (the book never shows empty; the parts are counted only as the machines make them)
+    ordersStep(orderSpec, st.book, mach?.machines ?? [], jobs, now, !Array.isArray(list));
+    const orders = ordersView(orderSpec, st.book, jobs, now);
+
+    // 5. metrics, series
     if (!st.declared) {
       try {
         await apiClient.declareSeries(process.id, [
           { valueKey: "shop.powerKw", name: "The shop's electricity", unit: "kW", kind: "gauge", mode: "period", periodS: 300 },
           { valueKey: "shop.eurToday", name: "The shop's energy today", unit: "EUR", kind: "gauge", mode: "period", periodS: 300 },
+          ...Object.keys(zonesKw).map((k) => ({ valueKey: `shop.zone.${k}.kW`, name: `The shop's ${k} - electricity`, unit: "kW", kind: "gauge", mode: "period", periodS: 300 })),
         ]);
         st.declared = true;
       } catch {
@@ -151,6 +214,15 @@ export default function registerMetalShop(register: any, { apiClient, stepDue }:
       zonesKw: Object.fromEntries(Object.entries(zonesKw).map(([k, v]) => [k, r(v, 2)])),
       priceCtKwh: priceCt,
       inWork: flow.length,
+      // the shop's maintenance list (stage 4, 2026-11-28 - maintenance.ts): what is due, where, when
+      maintenance,
+      // the event log (item 6.3, 2026-11-29 - events.ts): who, what, when; the newest last
+      events: st.events,
+      // the batches' traces (item 6.2): material, baths, coating, QC, packing
+      traces: st.traces,
+      // the orders (item 6.1): each with its forecast end and its risk; the book (its counters - a restart)
+      orders,
+      orderBook: { serial: st.book.serial, seen: st.book.seen, made: st.book.made, turn: st.book.turn, since: st.book.since, orders: st.book.orders },
       oeePct: mach?.today?.oeePct ?? null,
       flow: flow.sort((a, z) => z.pct - a.pct),
       parts: kept,
@@ -160,10 +232,21 @@ export default function registerMetalShop(register: any, { apiClient, stepDue }:
         eur: priceCt === null && !st.today.eur ? null : r(st.today.eur, 2),
         peakKw: r(st.today.peakKw, 1),
         peakAt: st.today.peakAt,
+        zonesKwh: Object.fromEntries(Object.entries(st.today.zonesKwh ?? {}).map(([k, v]) => [k, r(v, 2)])),
+        byMode: Object.fromEntries(Object.entries(st.today.byMode ?? {}).map(([k, v]) => [k, r(v, 2)])),
+        priceSum: r(st.today.priceSum ?? 0, 4),
+        priceH: r(st.today.priceH ?? 0, 4),
+        // the day's mean price (ct/kWh) and the savings against it: the kWh at the mean minus what they cost
+        meanCtKwh: st.today.priceH ? r((st.today.priceSum ?? 0) / st.today.priceH, 2) : null,
+        savedEur: st.today.priceH ? r((st.today.kwh * ((st.today.priceSum ?? 0) / st.today.priceH)) / 100 - st.today.eur, 2) : null,
         madeParts: mach?.today?.parts ?? null,
         passedParts: qc?.today?.passed ?? null,
       },
-      values: { "shop.powerKw": r(powerKw, 2), "shop.eurToday": r(st.today.eur, 2) },
+      values: {
+        "shop.powerKw": r(powerKw, 2),
+        "shop.eurToday": r(st.today.eur, 2),
+        ...Object.fromEntries(Object.entries(zonesKw).map(([k, v]) => [`shop.zone.${k}.kW`, r(v, 2)])),
+      },
     });
   });
 }

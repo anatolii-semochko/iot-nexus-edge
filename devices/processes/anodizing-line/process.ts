@@ -10,6 +10,10 @@
  *  2. the hoist and the bars (model.ts lineStep): a bar into the first bath every `loadEveryMin` while it
  *     is free, each bar to its next bath once its time is done and that bath is free, the longest waiting
  *     first, the finished ones unloaded - the parts counted;
+ *     A manned line (`line.manned`, 2026-11-26 - the automation waits for a person): its worker and its cart
+ *     (crew.ts, `crew` - their pace and steps) load the bars (the parts from the CNC's tray - the machining's
+ *     `trayProcessId`) and unload them into the oven (`ovenProcessId` - room in it); the trays wait for him;
+ *     their plans go to the metrics (`crew`) - the panel draws them;
  *  3. the rectifier: on while a bar is in the anodize bath, its current ramped up to `densityAdm2` x the
  *     bar's area over `rectifier.rampS`, the bar's coating and charge counted;
  *  4. a simulated unit gets its readings from the models: the baths' temperatures and levels, the hoist's
@@ -18,7 +22,10 @@
  *  6. today's account (the bars, the parts, the electricity - the heaters, the chiller, the rectifier, the
  *     hoist), WEM (a bath off its band, a low level), metrics (the panel, the metal shop's), series `line.*`.
  */
+import { isStopped, newButtons, press, pressCommands, pressesAhead, resetStale, type Buttons } from "../../lib/buttons.ts";
 import { localParts } from "../../lib/localTime.ts";
+import { ACTIVITY_CODE, activityOf, personMetrics, tallyActivity, type DayActivity } from "../../lib/person.ts";
+import { CREW, applyCrew, newCrew, planCrew, type Crew, type CrewSpec } from "./crew.ts";
 import { wem } from "../../lib/wem.ts";
 import {
   anodizeVolts,
@@ -28,6 +35,7 @@ import {
   doneAt,
   emptyLine,
   hoistPlan,
+  inBath,
   levelStep,
   lineStep,
   stationOf,
@@ -52,6 +60,10 @@ const OFF_BAND_K = 3;
 const LOW_LEVEL_PCT = 80;
 // the finished bars kept in the metrics
 const RECENT = 12;
+// a stop (a post's red button) nobody cleared - the worker clears it after this, min (the config's `buttons.resetMin`)
+const RESET_MIN = 3;
+// the line's action panels (lib/buttons.ts): the load post's, the unload post's
+const PANELS = ["lineLoad", "lineUnload"];
 
 interface BathConfig extends Omit<BathSpec, "nodeId"> {
   nodeId: number;
@@ -60,6 +72,7 @@ interface BathConfig extends Omit<BathSpec, "nodeId"> {
 
 interface LineConfig {
   timeZone?: string;
+  buttons?: { resetMin?: number };
   // the baths' heat by the electricity's price (2026-11-20): the Energy Field process whose metrics' `price.rank`
   // (0 - the day's cheapest, 1 - the dearest) sets the mode - cheap (<= cheapRank) stores heat to the band's top,
   // dear (>= dearRank) rides its bottom; the band itself is never left
@@ -69,6 +82,9 @@ interface LineConfig {
   recipe?: RecipeStep[];
   hoist?: { nodeId: number; devices?: { position?: number; lift?: number } };
   rectifier?: { nodeId: number; rampS?: number; devices?: { voltage?: number; current?: number; output?: number } };
+  crew?: Partial<CrewSpec>;
+  trayProcessId?: number;
+  ovenProcessId?: number;
   simulation?: { intervalSeconds?: number };
 }
 
@@ -93,6 +109,12 @@ interface Today {
   parts: number;
   kwh: number;
   ah: number;
+  busyS: number; // a bar in the baths (the efficiency's utilisation)
+  // the line empty - why, s: no parts on the CNC's tray, the oven full, else
+  idleParts?: number;
+  idleOven?: number;
+  idleOther?: number;
+  onS: number; // the process ran today
 }
 
 const r = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
@@ -107,12 +129,17 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
       levels: Map<number, number>;
       thermo: Map<number, { heating: boolean; cooling: boolean }>;
       line: Line;
+      crew: Crew;
       today: Today;
       declared: string | null;
       // the last finished bars (the next stations - the oven, QC - take their coating from here)
       recent: { id: string; coatingUm: number; ah: number; at: number }[];
       // the rectifier's output now
       rect: { on: boolean; currentA: number; voltageV: number; densityAdm2: number };
+      // the line's worker's time today by activity (the utilisation's popup)
+      workerDay: DayActivity | null;
+      // the action panels' presses and stops (the oven's green pressed by this worker too - the panel lights it)
+      buttons: Buttons;
     }
   >();
 
@@ -140,16 +167,22 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
         levels: new Map((m.baths ?? []).filter((b: any) => Number.isFinite(b.levelPct)).map((b: any) => [b.nodeId, b.levelPct])),
         thermo: new Map(),
         line: emptyLine(),
-        today: { date: local.date, bars: 0, parts: 0, kwh: 0, ah: 0, ...saved },
+        crew: newCrew(),
+        today: { date: local.date, bars: 0, parts: 0, kwh: 0, ah: 0, busyS: 0, onS: 0, ...saved },
         declared: null,
         recent: Array.isArray(m.recent) ? m.recent.slice(-RECENT) : [],
         rect: { on: false, currentA: 0, voltageV: 0, densityAdm2: 0 },
+        workerDay: m.crew?.workerDay ?? null,
+        buttons: newButtons(m.buttons),
       };
       st.line.done = { bars: st.today.bars, parts: st.today.parts };
       // the bars in the baths survive a restart (the last metrics): each back in its bath, its time there
       // kept; a carried one - back where it was lifted from
       for (const b of m.bars ?? []) {
-        if (typeof b.id !== "string" || !Number.isInteger(b.step) || b.step < 0 || b.step >= recipe.length) continue;
+        // a manned line's trays' bars too (hung - step -1, done - the recipe's length)
+        const lo = spec.manned ? -1 : 0;
+        const hi = spec.manned ? recipe.length : recipe.length - 1;
+        if (typeof b.id !== "string" || !Number.isInteger(b.step) || b.step < lo || b.step > hi) continue;
         st.line.bars.push({ id: b.id, step: b.step, inSince: now - (Number(b.elapsedMin) || 0) * 60_000, coatingUm: Number(b.coatingUm) || 0, ah: 0 });
       }
       const serials = st.line.bars.map((b) => Number(b.id.slice(2))).filter(Number.isFinite);
@@ -160,7 +193,7 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
     const seconds = st.lastRun ? Math.min(intervalMs * 3, now - st.lastRun) / 1000 : intervalMs / 1000;
     st.lastRun = now;
     if (st.today.date !== local.date) {
-      st.today = { date: local.date, bars: 0, parts: 0, kwh: 0, ah: 0 };
+      st.today = { date: local.date, bars: 0, parts: 0, kwh: 0, ah: 0, busyS: 0, onS: 0 };
       st.line.done = { bars: 0, parts: 0 };
     }
 
@@ -186,12 +219,38 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
       if (l !== null) st.levels.set(b.nodeId, l);
     }
 
-    // 2. the hoist and the bars
+    // the action panels: a person's presses, the stops left too long cleared; a post's red button stops the hoist
+    await pressCommands(apiClient, process, st.buttons, PANELS, now);
+    resetStale(st.buttons, now, config.buttons?.resetMin ?? RESET_MIN);
+    const stopped = PANELS.some((u) => isStopped(st!.buttons, u));
+
+    // 2. the hoist and the bars (stopped - the hoist where it is, the bars in their baths)
     const barsOut = new Map<number, number>();
-    const finished = lineStep(spec, st.line, now, seconds, (station) => barsOut.set(station, (barsOut.get(station) ?? 0) + 1));
+    const finished = stopped ? [] : lineStep(spec, st.line, now, seconds, (station) => barsOut.set(station, (barsOut.get(station) ?? 0) + 1));
+    // a manned line: its worker's steps due, his next job (the CNC's tray, the oven's room)
+    const others = spec.manned && (config.trayProcessId || config.ovenProcessId) ? await apiClient.listProcesses() : [];
+    const crewSpec: CrewSpec = { ...CREW, ...(config.crew ?? {}) };
+    if (spec.manned) {
+      finished.push(...applyCrew(spec, st.crew, st.line, now, (unit, at) => press(st!.buttons, unit, "ok", at)));
+      const tray = others.find((p: any) => p.id === config.trayProcessId)?.metrics?.tray;
+      const oven = others.find((p: any) => p.id === config.ovenProcessId)?.metrics;
+      const trayParts = Number.isFinite(tray?.parts) ? Number(tray.parts) : null;
+      const ovenRoom = oven
+        ? (oven.drying?.length ?? 0) + (oven.queue?.length ?? 0) + (oven.out?.length ?? 0) < (Number(oven.capacity) || 1)
+        : null;
+      if (!stopped) planCrew(spec, crewSpec, st.crew, st.line, now, trayParts, ovenRoom);
+      st.workerDay = tallyActivity(st.workerDay, local.date, activityOf(st.crew.worker, now), seconds);
+      // the line empty - its downtime's reason (the utilisation's popup, 2026-11-28 stage 3)
+      if (st.line.bars.length === 0) {
+        const why = trayParts !== null && trayParts < spec.partsPerBar ? "idleParts" : ovenRoom === false ? "idleOven" : "idleOther";
+        st.today[why] = (st.today[why] ?? 0) + seconds;
+      }
+    }
     for (const b of finished) st.recent.push({ id: b.id, coatingUm: r(b.coatingUm, 1), ah: r(b.ah, 0), at: now });
     st.recent = st.recent.slice(-RECENT);
     st.today.bars = st.line.done.bars;
+    st.today.onS = (st.today.onS ?? 0) + seconds;
+    if (st.line.bars.length > 0) st.today.busyS = (st.today.busyS ?? 0) + seconds;
     st.today.parts = st.line.done.parts;
 
     // 3. the rectifier: on while a bar is in the anodize bath, ramped up
@@ -244,7 +303,7 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
         if (typeof b.devices?.temperature === "number") writes.push({ id: b.devices.temperature, value: r(t, 1) });
         if (typeof b.devices?.level === "number") writes.push({ id: b.devices.level, value: r(l, 1) });
       }
-      const bar = st!.line.bars.find((x) => x.id !== st!.line.hoist.carrying && x.step >= 0 && recipe[x.step].bath === i);
+      const bar = st!.line.bars.find((x) => x.id !== st!.line.hoist.carrying && inBath(spec, x) && recipe[x.step].bath === i);
       return {
         nodeId: b.nodeId,
         name: b.name,
@@ -255,6 +314,8 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
         heating: ctl.heating,
         cooling: ctl.cooling,
         barId: bar?.id ?? null,
+        // its heater's electricity now (the consumption's popup)
+        powerKw: ctl.heating ? b.heaterKw : 0,
       };
     });
     const h = st.line.hoist;
@@ -296,10 +357,12 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
       if (b.levelPct < LOW_LEVEL_PCT) out.push({ code: `bath_${b.nodeId}_level`, level: 1, ...wem("{{name}} - level {{levelPct}} %", { name: b.name, levelPct: b.levelPct }) });
       return out;
     });
+    if (stopped) warnings.push({ code: "line_stop", level: 2, ...wem("The line - an alarm stop (a post's red button), waits for the green one") });
     await apiClient.syncMessages(process.id, "warning", warnings);
     await apiClient.setWarning(process.id, warnings.length > 0);
 
-    const unit = baths.map((b) => b.nodeId).join(",");
+    // (":2" - the baths' levels and heating since 2026-11-28 - the zone popup's device panels)
+    const unit = `${baths.map((b) => b.nodeId).join(",")}:3`;
     if (st.declared !== unit) {
       try {
         await apiClient.declareSeries(process.id, [
@@ -307,14 +370,37 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
           { valueKey: "line.rectifierA", name: "Rectifier - current", unit: "A", kind: "gauge", mode: "period", periodS: 60 },
           { valueKey: "line.rectifierV", name: "Rectifier - voltage", unit: "V", kind: "gauge", mode: "period", periodS: 60 },
           ...baths.map((b) => ({ valueKey: `line.bath.${b.nodeId}.tempC`, name: `${b.name} - temperature`, unit: "C", kind: "gauge", mode: "period", periodS: 300 })),
+          ...baths.map((b) => ({ valueKey: `line.bath.${b.nodeId}.levelPct`, name: `${b.name} - level`, unit: "%", kind: "gauge", mode: "period", periodS: 300 })),
+          { valueKey: "line.worker.activity", name: "Line worker - activity (2 work, 1 walk, 0 idle)", unit: "", kind: "state", mode: "change", maxIntervalS: 3600 },
+          ...baths.map((b) => ({ valueKey: `line.bath.${b.nodeId}.heat`, name: `${b.name} - heating (1) / cooling (-1)`, unit: "", kind: "state", mode: "change", maxIntervalS: 3600 })),
         ]);
         st.declared = unit;
       } catch (err) {
         logger.warn({ processId: process.id, err }, "anodizing-line: failed to declare the series");
       }
     }
+    // the cart's moments (the panel's cart plays them, 2026-11-23): a new bar's lift starting at the load station
+    // (the parts leave the cart; known while the hoist is on that move), a finished bar's lowering done at the unload
+    // station (the parts on the cart; known while it is carried there), the last ones
+    const plan = hoistPlan(spec, st.line, now);
+    const unloadSt = baths.length + 1;
+    const liftUp = h.move?.from === 0 && h.move.bar === null ? plan.find((p) => p.state === "lift-up") : undefined;
+    const lowered = h.move?.to === unloadSt ? plan.find((p) => p.state === "lift-down") : undefined;
+    const cart = {
+      loadAt: liftUp ? liftUp.endAt - spec.liftS * 1000 : null,
+      // the bar is made as its lift ends (model.ts lineStep) - its lift's start; a manned line's - the parts taken
+      // from the CNC's tray onto the cart (the machining's tray counts by it)
+      lastLoadAt: spec.manned ? st.crew.lastFillAt : st.line.lastLoad ? st.line.lastLoad - spec.liftS * 1000 : null,
+      unloadAt: lowered ? lowered.endAt : null,
+      lastUnloadAt: st.line.lastUnload || null,
+    };
     const values: Record<string, number> = { "line.powerKw": r(powerKw, 2), "line.rectifierA": r(st.rect.currentA, 0), "line.rectifierV": r(st.rect.voltageV, 2) };
-    for (const b of bathView) values[`line.bath.${b.nodeId}.tempC`] = b.tempC;
+    for (const b of bathView) {
+      values[`line.bath.${b.nodeId}.tempC`] = b.tempC;
+      values[`line.bath.${b.nodeId}.levelPct`] = b.levelPct;
+      values[`line.bath.${b.nodeId}.heat`] = b.heating ? 1 : b.cooling ? -1 : 0;
+    }
+    if (spec.manned) values["line.worker.activity"] = ACTIVITY_CODE[activityOf(st.crew.worker, now)];
     await apiClient.setMetrics(process.id, {
       powerKw: r(powerKw, 2),
       // the baths' heat by the price now: the mode and the price's rank (null - no Energy Field)
@@ -322,6 +408,8 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
       coolingKw: r(coolingKw, 1),
       // the chiller's electricity within powerKw (a shop's sum with its own chiller takes it out)
       chillerKw: r(chillerKw, 2),
+      // the electricity's parts (the consumption's popup, 2026-11-28 stage 5)
+      powerParts: { heatersKw: r(heatersKw, 2), chillerKw: r(chillerKw, 2), rectifierKw: r(rectKw, 2), hoistKw: moving ? HOIST_KW : 0 },
       baths: bathView,
       // the level a warning starts under (the panel marks it on the baths' level gauges)
       lowLevelPct: LOW_LEVEL_PCT,
@@ -335,7 +423,7 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
         // the panel's moving hoist: the time left in this phase, the stations' pitch, a lift's time, the stations
         phaseLeftS: r(h.phaseLeftS, 1),
         // the move's timeline (ms; the panel plays it on its clock - model.ts hoistPlan), `at` - this update's time
-        plan: hoistPlan(spec, st.line, now),
+        plan,
         at: now,
         // the bar of this move (lifted, carried, lowered; null - a new one from the load station, not yet taken)
         bar: h.move?.bar ?? null,
@@ -343,20 +431,39 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
         liftS: spec.liftS,
         stations: baths.length + 2,
       },
+      cart,
+      // the action panels: the last presses, the posts stopped (the panel lights the buttons); the line stopped
+      buttons: { ...st.buttons, ahead: pressesAhead(st.crew.worker.effects, (e) => (e.kind === "press" ? e.unit : null)) },
+      stopped,
+      // a manned line's worker and cart: their plans, the places (m along the line from the load tray), the bars
+      // put into the oven (its process queues them)
+      crew: spec.manned
+        ? {
+            worker: personMetrics(st.crew.worker),
+            // his time today by activity, s
+            workerDay: st.workerDay,
+            cart: personMetrics(st.crew.cart),
+            places: { load: 0, unload: r(((baths.length + 1) * spec.pitchMm) / 1000, 3), oven: r(((baths.length + 1) * spec.pitchMm) / 1000 + crewSpec.ovenM, 3) },
+            ovenIn: st.crew.ovenIn,
+            onCart: st.crew.onCart,
+          }
+        : null,
       rectifier: { on: st.rect.on, currentA: r(st.rect.currentA, 0), voltageV: r(st.rect.voltageV, 2), densityAdm2: r(st.rect.densityAdm2, 2), barId: inAnodize?.id ?? null },
       bars: st.line.bars.map((b) => {
-        const step = recipe[Math.max(0, b.step)];
+        const bath = inBath(spec, b);
+        const step = recipe[Math.min(recipe.length - 1, Math.max(0, b.step))];
         return {
           id: b.id,
           step: b.step,
-          bath: b.step >= 0 ? baths[step.bath].name : null,
-          station: b.step >= 0 ? stationOf(step.bath) : null,
-          elapsedMin: b.step >= 0 ? r((now - b.inSince) / 60_000, 1) : 0,
-          needMin: b.step >= 0 ? step.minutes : 0,
+          bath: bath ? baths[step.bath].name : null,
+          // the load tray (hung, waiting for the hoist), the baths, the unload tray (waiting for the worker)
+          station: b.step < 0 ? 0 : bath ? stationOf(step.bath) : baths.length + 1,
+          elapsedMin: bath ? r((now - b.inSince) / 60_000, 1) : 0,
+          needMin: bath ? step.minutes : 0,
           // the step's seconds left (the panel's step timer; 0 - done, waiting for the hoist)
-          leftS: b.step >= 0 ? Math.max(0, r(step.minutes * 60 - (now - b.inSince) / 1000, 0)) : 0,
+          leftS: bath ? Math.max(0, r(step.minutes * 60 - (now - b.inSince) / 1000, 0)) : 0,
           // when it ends (ms) - the timer counts to it on the panel's clock, not from each update's arrival
-          doneAt: b.step >= 0 ? Math.round(doneAt(spec, b)) : null,
+          doneAt: bath ? Math.round(doneAt(spec, b)) : null,
           coatingUm: r(b.coatingUm, 1),
           carried: b.id === h.carrying,
           steps: recipe.length,
@@ -364,7 +471,7 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
       }),
       finished: finished.map((b) => ({ id: b.id, coatingUm: r(b.coatingUm, 1), ah: r(b.ah, 0) })),
       recent: st.recent,
-      today: { date: st.today.date, bars: st.today.bars, parts: st.today.parts, kwh: r(st.today.kwh, 2), ah: r(st.today.ah, 0) },
+      today: { date: st.today.date, bars: st.today.bars, parts: st.today.parts, kwh: r(st.today.kwh, 2), ah: r(st.today.ah, 0), busyS: Math.round(st.today.busyS ?? 0), idleParts: Math.round(st.today.idleParts ?? 0), idleOven: Math.round(st.today.idleOven ?? 0), idleOther: Math.round(st.today.idleOther ?? 0), onS: Math.round(st.today.onS ?? 0), busyMin: r((st.today.busyS ?? 0) / 60, 1), onMin: r((st.today.onS ?? 0) / 60, 1) },
       values,
     });
   });

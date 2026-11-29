@@ -10,9 +10,12 @@ Das Fabrikmodul führt eine kleine Metallwerkstatt, die Aluminiumteile von der
 Stange bis zur Palette fertigt: Die Rohlinge werden gesägt, auf CNC-Maschinen
 bearbeitet, auf einer Linie mit automatischem Transportwagen eloxiert,
 getrocknet, geprüft und verpackt. Ihr Panel (Dashboard -> Fabrik ->
-Metallwerkstatt) ist der Plan der Werkstatt mit sieben Bereichen. Die
-wichtigsten Zahlen jedes Bereichs stehen als Rundanzeigen direkt auf seinem
-Boden: die Temperatur des Eloxalbads und des Ofens, der Druckluftdruck, der
+Metallwerkstatt) ist der Plan der Werkstatt: Acht Räume folgen dem Weg der
+Teile - das Lager mit dem Stangenvorrat, die Säge, die CNC-Maschinen, die
+Eloxallinie, der Trockenofen und die Verpackung, hinter der Linie die
+Haustechnik und die Chemie. Die wichtigsten Zahlen jedes Bereichs stehen als
+Rundanzeigen direkt auf seinem Boden: die Rohlinge, die an den CNC-Maschinen
+warten, die Temperatur des Eloxalbads und des Ofens, der Druckluftdruck, der
 Stangenvorrat, die OEE, der Anteil guter Teile, die Füllstände von Chemie und
 Abwasser. Im Sollbereich ist eine Anzeige grün, außerhalb gelb. Fährt man mit
 der Maus über einen Bereich, leuchtet sein Umriss auf, und ein Klick öffnet
@@ -25,7 +28,10 @@ Abschnitt [Fabrik](/de/solutions/factory/) der Website.
 
 Die Bilder bewegen sich mit der Werkstatt. Der Transportwagen setzt die
 Warenträger um, und über jedem Warenträger zählt ein Ring seinen Schritt
-herunter. Die Türen der CNC-Maschinen öffnen sich zum Rüsten, hinter dem Glas
+herunter. Der Rollwagen der Linie bringt die Teile eines neuen Warenträgers
+zur Beladestation und fährt die eloxierten durch die Tür zum Ofen; getrocknete
+Chargen, die auf die Verpackung warten, stehen als Kisten im Regal an der
+Ofentür. Die Türen der CNC-Maschinen öffnen sich zum Rüsten, hinter dem Glas
 arbeitet der Spindelkopf, die Signalleuchte zeigt den Zustand. Die Säge
 schiebt die Stange vor und sägt, dabei sprühen am Schnitt Funken. In der
 Chemie laufen Punkte durch die Rohre, solange die Pumpen arbeiten. Auf der

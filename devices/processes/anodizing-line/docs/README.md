@@ -23,5 +23,7 @@ A surface-treatment line on flight bars - the first zone of the metal shop (the 
 - **The account of the day:** the bars, the parts, the charge (Ah), the electricity - the heaters, the chiller
   (its COP 3.2), the rectifier (90 %), the hoist while it moves.
 - **Metrics** - the baths (temperature, set point, level, heating / cooling, the bar in it), the hoist, the
-  rectifier, the bars (their bath, the time there, the coating), today; **series** `line.powerKw`,
+  cart's moments (`cart` - a new bar's lift at the load station, a finished bar's lowering at the unload station;
+  the metal shop's panel moves its cart by them), the rectifier, the bars (their bath, the time there, the
+  coating), today; **series** `line.powerKw`,
   `line.rectifierA`, `line.rectifierV`, `line.bath.<node>.tempC`; **WEM** - a bath off its band, a low level.

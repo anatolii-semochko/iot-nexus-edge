@@ -9,10 +9,13 @@ order: 4
 The factory module runs a small metal shop that makes aluminium parts from the
 bar stock to the pallet: the blanks are sawn, machined on CNC, anodized on a
 line with an automatic hoist, dried, checked and packed. Its panel - Dashboard
--> Factory -> Metal shop - is the shop's plan with its seven zones. Each zone's
-main figures stand on its floor as gauges: the anodize bath's and the oven's
-temperatures, the compressed air, the bar stock, the OEE, the passed share, the
-chemicals' and the wastewater's levels. A gauge is green in its band and
+-> Factory -> Metal shop - is the shop's plan: eight rooms laid out the way the
+parts go - the warehouse with the bar stock, the saw, the CNC machines, the
+anodizing line, the drying oven and packing, with the utilities and the
+chemistry behind the line. Each zone's main figures stand on its floor as
+gauges: the blanks waiting at the CNC, the anodize bath's and the oven's
+temperatures, the compressed air, the bar stock, the OEE, the passed share,
+the chemicals' and the wastewater's levels. A gauge is green in its band and
 yellow out of it. A zone's outline lights up under the pointer, and a click
 opens the zone's window - its own picture, the figures, a table, the day's
 charts. Under the plan each zone has its card (a coloured dot for its state,
@@ -21,7 +24,10 @@ automated this way and what it is worth - the site's
 [Factory](/solutions/factory/) section.
 
 The pictures move with the shop: the hoist carries the bars, over each bar a
-ring counts its step down; the CNC doors rise for a setup, the head works
+ring counts its step down; the line's cart brings a new bar's parts to the
+load station and takes the anodized ones through the door to the oven, and the
+dried batches waiting to be packed stand as crates on the shelf by the oven's
+door; the CNC doors rise for a setup, the head works
 behind the glass, the status light shows the state; the saw feeds the bar and
 cuts, sparks flying from the cut; in the chemistry dots run along the pipes
 while their pumps work. On each bath's front its heater's coil glows while it

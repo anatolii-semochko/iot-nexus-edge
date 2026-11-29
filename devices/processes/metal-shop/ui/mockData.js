@@ -30,14 +30,7 @@ export const MOCK = {
         ['Hoist', 'Anodize - bar 3 / 6'],
         ['Anodize', '19.8 °C - 1.4 A/dm²'],
         ['Rectifier', '14.2 V - 2860 A'],
-      ],
-    },
-    {
-      key: 'oven',
-      state: 'run',
-      lines: [
         ['Oven', '82 °C'],
-        ['Batch B-0412', '12 min left'],
       ],
     },
     {
@@ -66,6 +59,14 @@ export const MOCK = {
         ['Dosing', 'Anodize'],
         ['Collection tank', '46 %'],
         ['Discharge', 'pH 7.4'],
+      ],
+    },
+    {
+      key: 'warehouse',
+      state: 'run',
+      lines: [
+        ['Stock in metres', '214 m'],
+        ['Pallets packed', '2'],
       ],
     },
   ],

@@ -6,8 +6,10 @@ import shopSpots from './factory-shop.json'
 // panel (the coil alone, no cap): grey at rest, glowing orange while it heats (the cooled anodize bath - its
 // cooling coil, glowing blue while it cools); on the right the service marks - the level's tube (blue, yellow
 // under the warning's level, its tick) and, on a dosed bath, the concentration's drop (green in its band, yellow
-// out of it, a white plus while its pump doses). The fronts - the render's hot spots `fronts` (each bath's front
-// wall: left-bottom, right-bottom, right-top, left-top). Static SVG - nothing inside it is animated.
+// out of it, a white plus while its pump doses); both clear of the front's edges (the user, 2026-11-25). Each bath's
+// temperature on its liquid in front of the bar (the user's mockup, 2026-11-25 - the hot spots `temps`). The fronts
+// - the render's hot spots `fronts` (each bath's front wall: left-bottom, right-bottom, right-top, left-top). Static
+// SVG - nothing inside it is animated.
 
 const SPOTS = { line: lineSpots, shop: shopSpots }
 const COIL = {
@@ -17,6 +19,8 @@ const COIL = {
 }
 const LEVEL = { ok: '#3d8fd6', low: '#f0a500', tube: 'rgba(255, 255, 255, 0.85)', edge: '#6b7680' }
 const DROP = { ok: '#1f9d6b', off: '#f0a500' }
+// the marks' places across a front (its width's shares): the coil's middle, the drop's, the level's tube's
+const AT = { coil: 0.24, drop: 0.7, level: 0.82 }
 
 /** The coil: `x` its middle, from `y0` to `y1`, `rx` its half width; `kind` - 'idle' | 'hot' | 'cold'. */
 const Coil = ({ x, y0, y1, rx, kind, glowId }) => {
@@ -194,11 +198,30 @@ const BathFronts = ({ m, cfg, chem, view = 'line' }) => {
               : null
         const dose = chem?.dosing?.find((d) => d.bath === b.name)
         const lw = Math.max(2.5, fw * 0.075)
+        const temp = spots.temps?.[k]
         return (
           <g key={b.name}>
+            {temp && Number.isFinite(b.tempC) && (
+              <text
+                x={temp[0] * W}
+                y={temp[1] * H}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={fw * 0.17}
+                fontWeight={700}
+                fill="#1f2933"
+                stroke="#fff"
+                strokeWidth={fw * 0.035}
+                strokeLinejoin="round"
+                paintOrder="stroke"
+                style={{ fontFamily: 'system-ui, sans-serif' }}
+              >
+                {`${b.tempC.toFixed(1)} °C`}
+              </text>
+            )}
             {coil && (
               <Coil
-                x={lb[0] + fw * 0.16}
+                x={lb[0] + fw * AT.coil}
                 y0={y0}
                 y1={y1}
                 rx={fw * 0.1}
@@ -208,7 +231,7 @@ const BathFronts = ({ m, cfg, chem, view = 'line' }) => {
             )}
             {Number.isFinite(b.levelPct) && (
               <Level
-                x={rb[0] - fw * 0.1}
+                x={lb[0] + fw * AT.level}
                 y0={y0}
                 y1={y1}
                 w={lw}
@@ -218,7 +241,7 @@ const BathFronts = ({ m, cfg, chem, view = 'line' }) => {
             )}
             {dose && (
               <Drop
-                x={rb[0] - fw * 0.22}
+                x={lb[0] + fw * AT.drop}
                 y={y1}
                 s={(y1 - y0) * 0.55}
                 ok={dose.gl >= dose.targetGl - dose.bandGl}
