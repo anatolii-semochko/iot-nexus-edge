@@ -9,6 +9,10 @@ line.
   `oven.readyBelowK` of its set point; a dried batch goes on to QC (counted).
 - **The chamber** (`oven` - node type `drying-oven`): the heaters (`heaterKw`) by the band (`setpointC`,
   `tolC`); every load and unload opens the door (`doorLossKwh`), the cold parts take their heat (`partsKwh`).
+  The door is open only while the line's worker loads it or the packer takes a dried batch out; empty or with a
+  dried batch waiting, it stays closed - the chamber keeps its heat (2026-11-30). After a load it heats back;
+  off its band (8 K) longer than `oven.recoverMin` (default 15 min) only is a fault - the warning, the metric
+  `tempFault` (the shop panel's red lamp).
 - **Simulated** oven - its temperature and the heaters' power from the model; a physical one is read and only
   its heaters are written (AUTO).
 - **Metrics:** the temperature, the set point, heating, the power, the batches drying (their time left), the

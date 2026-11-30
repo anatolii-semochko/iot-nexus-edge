@@ -7,7 +7,8 @@ the shop's plan).
   drag-out out of that bath and into the wastewater, when it happens; the shift (`shift` - `fromH`, `toH`, `days`; default
   weekdays 6-22) - the rinses' overflow (`demand.rinseShiftLMin`, `rinseNightLMin`).
 - **Tanks** (`tanks[]` - node type `chemical-tank`, device `level`): `key`, `name`, `capacityL`, `reorderPct` (a
-  warning; ordered that day, the simulation's delivery of `lotL` the next morning from 8:00), `criticalPct` (a critical message). The
+  warning; ordered that day, the simulation's delivery of `lotL` the next morning from 8:00 - or `deliveryAfterMin`
+  after the order, a demo's quick truck), `criticalPct` (a critical message). The
   metrics - the level, today's litres, the recent rate (a 7-day average) and the days it lasts.
 - **Dosing** (`dosing[]` - device `pump`): `bath` (the line's bath by its name), `tank`, `volumeL`, `targetGl`,
   `bandGl`, `concentrateGl`, `pumpLMin`, `dragOutL`. A drag-out takes the solution out (the bath topped up with

@@ -82,6 +82,9 @@ interface LineConfig {
   recipe?: RecipeStep[];
   hoist?: { nodeId: number; devices?: { position?: number; lift?: number } };
   rectifier?: { nodeId: number; rampS?: number; devices?: { voltage?: number; current?: number; output?: number } };
+  // a demo's sped-up line (its recipe's minutes short - the motion seen): the coating and the charge grow this many
+  // times faster, so the bar still leaves the anodize bath with its real coating (QC's verdict unchanged); 1 - real
+  coatingScale?: number;
   crew?: Partial<CrewSpec>;
   trayProcessId?: number;
   ovenProcessId?: number;
@@ -255,16 +258,20 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
 
     // 3. the rectifier: on while a bar is in the anodize bath, ramped up
     const anodizeIdx = baths.findIndex((b) => b.role === "anodize");
+    // the rectifier's timer (2026-11-30): its current only for the step's time - a bar left longer in the bath (the
+    // hoist busy elsewhere) grows no more coating; `live` - this step's seconds within that time
     const inAnodize = barInAnodize(spec, st.line);
     const rampMs = (config.rectifier?.rampS ?? 120) * 1000;
-    if (inAnodize && anodizeIdx >= 0) {
+    const live = inAnodize ? Math.max(0, (Math.min(now, doneAt(spec, inAnodize)) - Math.max(now - seconds * 1000, inAnodize.inSince)) / 1000) : 0;
+    if (inAnodize && anodizeIdx >= 0 && live > 0) {
       const share = Math.min(1, Math.max(0, (now - inAnodize.inSince) / rampMs));
       const density = spec.densityAdm2 * share;
       const tempC = st.temps.get(baths[anodizeIdx].nodeId) ?? baths[anodizeIdx].setpointC ?? 20;
       st.rect = { on: true, densityAdm2: density, currentA: density * spec.barAreaDm2, voltageV: anodizeVolts(density, tempC) };
-      inAnodize.coatingUm += coatingUm(density, seconds / 60);
-      inAnodize.ah += (st.rect.currentA * seconds) / 3600;
-      st.today.ah += (st.rect.currentA * seconds) / 3600;
+      const scale = Number(config.coatingScale) > 0 ? Number(config.coatingScale) : 1;
+      inAnodize.coatingUm += coatingUm(density, (live * scale) / 60);
+      inAnodize.ah += (st.rect.currentA * live * scale) / 3600;
+      st.today.ah += (st.rect.currentA * live * scale) / 3600;
     } else st.rect = { on: false, densityAdm2: 0, currentA: 0, voltageV: 0 };
     const rectKw = (st.rect.currentA * st.rect.voltageV) / 1000 / RECTIFIER_EFF;
 
@@ -443,7 +450,7 @@ export default function registerAnodizingLine(register: any, { apiClient, logger
             // his time today by activity, s
             workerDay: st.workerDay,
             cart: personMetrics(st.crew.cart),
-            places: { load: 0, unload: r(((baths.length + 1) * spec.pitchMm) / 1000, 3), oven: r(((baths.length + 1) * spec.pitchMm) / 1000 + crewSpec.ovenM, 3) },
+            places: { load: 0, cnc: r(crewSpec.cncM, 3), unload: r(((baths.length + 1) * spec.pitchMm) / 1000, 3), oven: r(((baths.length + 1) * spec.pitchMm) / 1000 + crewSpec.ovenM, 3) },
             ovenIn: st.crew.ovenIn,
             onCart: st.crew.onCart,
           }

@@ -230,7 +230,14 @@ const LineHoist = ({ m, view = 'line', perBar = 0 }) => {
   // the server's clock: the client's, unless it is far off the update's own time
   const skew = h?.at && local && Math.abs(local - h.at) > SKEW_MS ? local - h.at : 0
   const pre = h && local ? hoistAt(h, pitch, local - skew, g.stops('carriage')) : null
-  const now = useClock(pre?.nextAt != null ? pre.nextAt + skew : null)
+  // the worker's turn to the cart at the unload tray after this update - the bar's parts off it then (the line's
+  // next update a moment later; 2026-11-30, the user: the parts seen in the tray while he loaded the oven)
+  const offAt =
+    (m?.crew?.worker?.plan ?? []).find(
+      (x) => x.from === 'unload' && x.to === 'unload' && x.face === 'cart' && h?.at && x.t0 > h.at,
+    )?.t0 ?? null
+  const wakes = [pre?.nextAt, offAt].filter((x) => x != null && local && x > local - skew)
+  const now = useClock(wakes.length ? Math.min(...wakes) + skew : null)
   // the first frame stands where the hoist is now; the transitions to the phase's end start from the next one
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -296,14 +303,23 @@ const LineHoist = ({ m, view = 'line', perBar = 0 }) => {
       !(onHoist && b.id === onHoist && (shown || s.ended)) &&
       !(b.carried && !s.ended),
   )
-  if (s.ended && onHoist && h.to > 0 && h.to < STATIONS.length - 1)
+  // the unload tray too while the bar is still there (2026-11-30, the user: it vanished there till the hoist left -
+  // the hoist keeps naming its last bar; once the worker took it off, it is gone from the line's bars)
+  if (
+    s.ended &&
+    onHoist &&
+    h.to > 0 &&
+    (h.to < STATIONS.length - 1 || (m.bars ?? []).some((b) => b.id === onHoist))
+  )
     resting.push({ id: onHoist, station: h.to, needMin: 0 })
+  const shownResting =
+    offAt != null && t >= offAt ? resting.filter((b) => b.station !== last) : resting
   const T = g.timer
   const size = Math.abs(STATIONS[2].car[0] - STATIONS[1].car[0]) * T.size
   return (
     <div className="ms-hoist" aria-hidden="true">
       <style>{CSS + TIMER_CSS}</style>
-      {resting.map((b) => {
+      {shownResting.map((b) => {
         // in a tray - the raised bar's sprite (its parts seen) lowered to the tray, cut by its front wall
         const cut = cutAt(b.station)
         const up = g.perStation('bar-up') ? sprite('bar-up', b.station * g.stops('bar-up')) : null
@@ -377,7 +393,7 @@ const LineHoist = ({ m, view = 'line', perBar = 0 }) => {
         move={move}
       />
       {/* the step timers - over everything (the carriage passes over the baths' points) */}
-      {resting.map((b) => {
+      {shownResting.map((b) => {
         const at0 = STATIONS[b.station]
         if (!at0 || !(b.needMin > 0)) return null
         const needS = b.needMin * 60

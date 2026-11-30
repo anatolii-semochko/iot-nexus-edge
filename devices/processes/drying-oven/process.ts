@@ -13,19 +13,37 @@
  *  5. a manned line (its metrics' `crew`, 2026-11-26 - the automation waits for a person): a batch comes in as
  *     the line's worker puts it in (`crew.ovenIn` - the door closed by `closedAt`); the drying counts only with
  *     the door closed; `unloadProcessId` - the process whose person takes the dried batches out (its metrics'
- *     `ovenOut` - their ids): they wait in the chamber, the door open, till then (none - out at once);
+ *     `ovenOut` - their ids): they wait in the chamber, the door closed (opened as he takes them), till then (none - out at once);
  *  4. today's account (the batches, the kWh), WEM (the chamber off its band while drying, a queue waiting
  *     too long), metrics (the panel), series `oven.*`.
  */
 import { isStopped, newButtons, pressCommands, resetStale, type Buttons } from "../../lib/buttons.ts";
 import { localParts } from "../../lib/localTime.ts";
 import { wem } from "../../lib/wem.ts";
-import { ovenTick, takeOut, type Oven, type OvenSpec } from "./model.ts";
+import { ovenStep, ovenTick, takeOut, type Oven, type OvenSpec } from "./model.ts";
 
 const DEFAULT_INTERVAL_S = 10;
 const OFF_BAND_K = 8;
 const QUEUE_WARN = 3;
 // a stop (its red button) nobody cleared - the worker clears it after this, min (the config's `buttons.resetMin`)
+// a batch put in - the door open at least this long after the oven saw it (the parts seen in before it closes)
+const SEEN_IN_MS = 1500;
+
+// the line worker's plan (lib/person.ts Seg): a stay at the oven
+const atOven = (x: any) => x?.from === "oven" && x?.to === "oven";
+/** The end of his load at the oven from its cart-faced segment `k`: the stays turned to the cart, then his turn to
+ * the oven and the door's close (the two oven-faced stays after them - crew.ts; his button press not counted). */
+function loadEnd(plan: any[], k: number): number {
+  let end = plan[k].t1;
+  let oven = 0;
+  for (let j = k + 1; j < plan.length && oven < 2; j++) {
+    const y = plan[j];
+    if (!atOven(y) || (y.face !== "cart" && y.face !== "oven")) break;
+    if (y.face === "oven") oven++;
+    end = y.t1;
+  }
+  return end;
+}
 const RESET_MIN = 3;
 
 const DEFAULTS: OvenSpec = {
@@ -40,6 +58,7 @@ const DEFAULTS: OvenSpec = {
   capacity: 2,
   readyBelowK: 6,
   ambientC: 18,
+  recoverMin: 15,
 };
 
 interface OvenConfig {
@@ -57,7 +76,7 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
   const systemTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const states = new Map<
     number,
-    { lastRun: number; oven: Oven; takenAt: number; closeAt: number; manned: boolean; today: { date: string; batches: number; kwh: number; dryS?: number; onS?: number; waitS?: number; loadS?: number; idleS?: number }; declared: boolean; dried: { id: string; at: number }[]; buttons: Buttons }
+    { lastRun: number; oven: Oven; takenAt: number; closeAt: number; offSince?: number | null; manned: boolean; today: { date: string; batches: number; kwh: number; dryS?: number; onS?: number; waitS?: number; loadS?: number; idleS?: number }; declared: boolean; dried: { id: string; at: number }[]; buttons: Buttons }
   >();
 
   register("drying-oven", async (process: any) => {
@@ -118,7 +137,8 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
       if (typeof b?.id !== "string" || !(b.at > st.takenAt)) continue;
       st.oven.queue.push(b.id);
       st.takenAt = b.at;
-      if (Number.isFinite(b.closedAt)) st.closeAt = Math.max(st.closeAt, b.closedAt);
+      // the door closes by his time - and not before the parts were seen in (this step's news; 2026-11-30)
+      if (Number.isFinite(b.closedAt)) st.closeAt = Math.max(st.closeAt, b.closedAt, now + SEEN_IN_MS);
     }
     // the person taking the dried batches out
     const unloader = processes.find((p: any) => p.id === config.unloadProcessId)?.metrics;
@@ -136,13 +156,28 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
     }
 
     // 2. the oven
-    // the door: open while loading (till its close), while a dried batch waits, while empty
+    // the door (2026-11-30, the user: the chamber keeps its heat - the door opened only to load or unload): open
+    // while the line's worker loads (till its close) and while the person takes the dried batches out (at the oven,
+    // turned to it - within this step); closed else, empty or with a dried batch waiting
     // the action panel: a person's presses, a stop left too long cleared; stopped - the drying held
     await pressCommands(apiClient, process, st.buttons, ["oven"], now);
     resetStale(st.buttons, now, config.buttons?.resetMin ?? RESET_MIN);
     const stopped = isStopped(st.buttons, "oven");
-    const doorClosed = !stopped && now >= st.closeAt && !(st.oven.out?.length) && (st.oven.drying.length > 0 || st.oven.queue.length > 0);
-    const done = [...ovenTick(spec, st.oven, now, seconds, doorClosed, hold), ...taken];
+    const unloading = (unloader?.packer?.plan ?? []).some(
+      (x: any) => x?.from === "oven" && x.to === "oven" && x.face === "oven" && x.t0 <= now && x.t1 >= now - seconds * 1000,
+    );
+    // the line's worker by the oven with the cart: the door open for him from his coming (turned to the cart) till he
+    // closed it (his turn to the oven and the close after it) - one opening, whatever step his `ovenIn` reaches here
+    // (2026-11-30, the user: the door opened twice)
+    const plan: any[] = Array.isArray(crew?.worker?.plan) ? crew.worker.plan : [];
+    const loading = plan.some(
+      (x, k) => atOven(x) && x.face === "cart" && x.t0 <= now && loadEnd(plan, k) >= now - seconds * 1000,
+    );
+    const doorOpen = now < st.closeAt || loading || unloading || taken.length > 0;
+    const doorClosed = !doorOpen;
+    const done = [...ovenTick(spec, st.oven, now, seconds, doorClosed && !stopped, hold), ...taken];
+    // the door opened to take the dried batches out - the hot air out
+    if (taken.length) st.oven.tempC = ovenStep(spec, st.oven.tempC, 0, false, spec.doorLossKwh);
     for (const b of done) st.dried.push({ id: b.id, at: now });
     st.dried = st.dried.slice(-12);
     st.today.batches += done.length;
@@ -150,7 +185,7 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
     st.today.onS = (st.today.onS ?? 0) + seconds;
     // (stage 3, 2026-11-28) drying behind the closed door; else a dried batch waits for the packer, a batch being
     // loaded (the door open), empty
-    const busy = st.oven.drying.length > 0 && doorClosed ? "dryS" : st.oven.out?.length ? "waitS" : st.oven.drying.length || st.oven.queue.length ? "loadS" : "idleS";
+    const busy = st.oven.drying.length > 0 && doorClosed && !stopped ? "dryS" : st.oven.out?.length ? "waitS" : st.oven.drying.length || st.oven.queue.length ? "loadS" : "idleS";
     st.today[busy] = (st.today[busy] ?? 0) + seconds;
     const powerKw = st.oven.heating ? spec.heaterKw : 0;
     st.today.kwh += (powerKw * seconds) / 3600;
@@ -168,7 +203,11 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
 
     // 4. WEM, metrics, series
     const warnings: any[] = [];
-    if (st.oven.drying.length && Math.abs(st.oven.tempC - spec.setpointC) > OFF_BAND_K)
+    // off its band while drying - a fault only once its recovery's time is over (a load's dip is normal)
+    const offBand = st.oven.drying.length > 0 && Math.abs(st.oven.tempC - spec.setpointC) > OFF_BAND_K;
+    st.offSince = offBand ? (st.offSince ?? now) : null;
+    const tempFault = offBand && now - (st.offSince ?? now) >= (spec.recoverMin ?? 15) * 60_000;
+    if (tempFault)
       warnings.push({ code: "off_band", level: 1, ...wem("The oven at {{tempC}} C while drying - its set point {{setC}} C", { tempC: r(st.oven.tempC, 1), setC: spec.setpointC }) });
     if (st.oven.queue.length >= QUEUE_WARN)
       warnings.push({ code: "queue", level: 1, ...wem("{{n}} batches wait at the oven", { n: st.oven.queue.length }) });
@@ -190,6 +229,8 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
       tempC: r(st.oven.tempC, 1),
       setC: spec.setpointC,
       heating: st.oven.heating,
+      // off its band longer than its recovery (the panel's red lamp)
+      tempFault,
       // the action panel's presses and stop (the panel lights the buttons)
       buttons: st.buttons,
       stopped,
@@ -199,7 +240,7 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
       // the first batch's, while it counts)
       door: doorClosed ? "closed" : "open",
       out: (st.oven.out ?? []).map((b) => b.id),
-      endAt: doorClosed && st.oven.drying.length ? Math.round(now + Math.max(0, spec.dryMin * 60 - Math.max(...st.oven.drying.map((b) => b.dryS))) * 1000) : null,
+      endAt: doorClosed && !stopped && st.oven.drying.length ? Math.round(now + Math.max(0, spec.dryMin * 60 - Math.max(...st.oven.drying.map((b) => b.dryS))) * 1000) : null,
       dryS: spec.dryMin * 60,
       // the parts in the chamber (each batch a bar's)
       batches: st.oven.drying.length + (st.oven.out?.length ?? 0),

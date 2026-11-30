@@ -14,7 +14,7 @@
  *  3. a simulated unit gets its readings (the levels, the pH, the flow); the switches written (AUTO): the dosing
  *     pumps, the transfer pump, the caustic / acid pumps, the press;
  *  4. a new day - the tanks' recent rates; a tank under its reorder level - ordered that day, delivered (the
- *     simulation's truck) the next morning from `DELIVERY_H`;
+ *     simulation's truck) the next morning from `DELIVERY_H` (`deliveryAfterMin` - that long after the order);
  *  5. WEM (a tank under its reorder / critical level, the collection tank over its high level, the discharge's pH
  *     out of its limits, the press's cloth over its pressure drop), metrics (the panel), series `chem.*`.
  */
@@ -78,6 +78,8 @@ interface ChemConfig {
   dosing?: (DosingSpec & Unit)[];
   wastewater?: Unit & Partial<WastewaterSpec>;
   discharge?: Partial<typeof DISCHARGE>;
+  // the delivery this long after its order (a demo's quick truck; none - the next morning from DELIVERY_H)
+  deliveryAfterMin?: number;
   simulation?: { intervalSeconds?: number };
 }
 
@@ -92,6 +94,7 @@ interface State {
   date: string;
   deliveries: string[]; // today's
   orders: Record<string, string>; // a tank's key - the date it was ordered (under its reorder level)
+  orderedAt: Record<string, number>; // a tank's key - when it was ordered (ms; this run's - `deliveryAfterMin`)
   // the environment today (item 6.5, 2026-11-29): the discharge's seconds within / out of its pH limits, its litres
   env: { inS: number; outS: number; dischargedL: number };
   declared: boolean;
@@ -152,6 +155,7 @@ export default function registerChemWastewater(register: any, { apiClient, logge
         date: local.date,
         deliveries: today && Array.isArray(m.deliveries) ? m.deliveries : [],
         orders: m.orders && typeof m.orders === "object" ? { ...m.orders } : {},
+        orderedAt: {},
         env: today && m.env ? { inS: Number(m.env.inS) || 0, outS: Number(m.env.outS) || 0, dischargedL: Number(m.env.dischargedL) || 0 } : { inS: 0, outS: 0, dischargedL: 0 },
         declared: false,
       };
@@ -210,12 +214,16 @@ export default function registerChemWastewater(register: any, { apiClient, logge
       const under = (k.levelL / t.capacityL) * 100 < t.reorderPct;
       if (under && !st.orders[t.key]) st.orders[t.key] = local.date;
       const ordered = st.orders[t.key];
-      if (ordered && ordered < local.date && local.hour >= DELIVERY_H) {
+      if (ordered) st.orderedAt[t.key] ??= now;
+      const after = Number(config.deliveryAfterMin) || 0;
+      const due = after > 0 ? now - st.orderedAt[t.key] >= after * 60_000 : ordered < local.date && local.hour >= DELIVERY_H;
+      if (ordered && due) {
         if (deliver(t, k)) {
           st.deliveries.push(t.key);
           logger.info({ processId: process.id, tank: t.key }, "chem-wastewater: a delivery");
         }
         delete st.orders[t.key];
+        delete st.orderedAt[t.key];
       }
     }
 

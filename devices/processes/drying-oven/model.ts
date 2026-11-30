@@ -5,7 +5,7 @@
  *  - the batches: the line's finished bars queue at the oven, `capacity` of them dry together; a batch's
  *    drying time counts only while the chamber is within `readyBelowK` of its set point;
  *  - the door (2026-11-26, the user - as the CNC's: closed only while it works): the drying counts only with the
- *    door closed; a dried batch held (`hold` - a person unloads it) stays in the chamber, the door open, till it
+ *    door closed; a dried batch held (`hold` - a person unloads it) stays in the chamber, the door closed (2026-11-30), till it
  *    is taken out (`out`), its place still taken.
  */
 
@@ -21,6 +21,9 @@ export interface OvenSpec {
   capacity: number; // batches drying at once
   readyBelowK: number; // the drying counts from set - this
   ambientC: number;
+  // after a load the chamber heats back (the door's and the cold parts' heat): off its band this long only is a fault
+  // (the warning, the panel's red lamp - 2026-11-30, the user: red after each load), min
+  recoverMin?: number;
 }
 
 export interface Batch {
@@ -65,9 +68,8 @@ export function ovenTick(s: OvenSpec, o: Oven, now: number, seconds: number, doo
   if (done.length) {
     o.drying = o.drying.filter((b) => b.dryS < s.dryMin * 60);
     if (hold) {
-      // the door opens, the batches wait for the person
+      // the batches wait in the chamber, the door closed, for the person (the door's loss - when he takes them)
       o.out = [...(o.out ?? []), ...done];
-      o.tempC = ovenStep(s, o.tempC, 0, false, s.doorLossKwh);
       return [];
     }
     // the door opened to take them out

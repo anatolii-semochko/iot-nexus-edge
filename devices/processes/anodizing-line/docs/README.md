@@ -18,6 +18,9 @@ A surface-treatment line on flight bars - the first zone of the metal shop (the 
 - **The rectifier** (`rectifier`): on while a bar is in the anodize bath, its current ramped over `rampS` to
   `line.densityAdm2` x the bar's area (`barAreaDm2`); the coating grows about 0.3 µm per A·min/dm²
   (sulfuric acid anodizing, a rule of thumb), the voltage follows the density and the bath's temperature.
+  `coatingScale` (default 1) - a demo's sped-up line: its recipe's minutes short, the coating and the charge grow
+  this many times faster, so the bars still come out with their real coating (the demo: 45 min in 5 s - 540).
+  The rectifier's timer: the current only for the step's time - a bar left longer (the hoist busy) grows no more.
 - **Simulated** units get their readings from the models (model.ts); a physical unit is read and only the
   outputs are written: the heaters, the coolers, the lift, the rectifier's output (AUTO).
 - **The account of the day:** the bars, the parts, the charge (Ah), the electricity - the heaters, the chiller

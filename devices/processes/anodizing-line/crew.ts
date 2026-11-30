@@ -7,7 +7,7 @@
  *    cart, the parts leave it, he turns to the oven, they are in (the oven's batch - `ovenIn`), he closes its
  *    door; the cart back to its rest;
  *  - a load: the load tray empty, a bar's parts in the CNC's tray (`trayParts`) and the load interval over - the
- *    parts on the cart at its rest (taken from the CNC's tray - `cartFilled`), the cart with him to the load
+ *    cart to the CNC room's door, the parts on it there (taken from the CNC's tray - `cartFilled`), the cart with him to the load
  *    tray, he looks at the cart, the parts leave it, he turns to the tray, they are on the bar, he hangs them
  *    (the hoist takes it after); the cart back.
  * Each step done - the panel's green button (the left post after the hang, the right one after the unload, the
@@ -28,10 +28,11 @@ export interface CrewSpec {
   hangS: number; // the parts hung on the bar
   closeS: number; // the oven's door closed
   ovenM: number; // the oven's place past the unload tray, m
+  cncM: number; // the CNC room's door from the load tray, m (the cart takes the parts there - 2026-11-30)
   pressS?: number; // a panel's green button pressed (the bars hung / taken off, the oven's door closed), s
 }
 
-export const CREW: CrewSpec = { speedKmh: 4, cartKmh: 3.2, lookS: 1, turnS: 1, hangS: 3, closeS: 2, ovenM: 1.35, pressS: 1 };
+export const CREW: CrewSpec = { speedKmh: 4, cartKmh: 3.2, lookS: 1, turnS: 1, hangS: 3, closeS: 3, ovenM: 1.35, cncM: 2.7, pressS: 1 };
 
 export type CrewEffect =
   | { kind: "cartFilled" }
@@ -54,7 +55,7 @@ export interface Crew {
 
 const places = (spec: LineSpec, crew: CrewSpec): Record<string, [number, number]> => {
   const unload = ((spec.baths.length + 1) * spec.pitchMm) / 1000;
-  return { load: [0, 0], unload: [unload, 0], oven: [unload + crew.ovenM, 0] };
+  return { load: [0, 0], cnc: [crew.cncM, 0], unload: [unload, 0], oven: [unload + crew.ovenM, 0] };
 };
 
 const personSpec = (spec: LineSpec, crew: CrewSpec, kmh: number): PersonSpec => ({
@@ -121,18 +122,22 @@ export function planCrew(spec: LineSpec, cfg: CrewSpec, crew: Crew, line: Line, 
     const there = Math.max(w.t, c.t);
     w.until(there, "cart");
     c.until(there, null);
-    w.stay(cfg.lookS, "cart");
+    // the oven's door open as he comes (the oven's process - he faces the cart by it); the parts off the cart into
+    // the oven (2026-11-30, the user: seen in it before the door closes), he turns to it, closes the door, presses
+    // its green button - the drying starts then; the cart waits by him till all is done
+    w.stay(cfg.lookS, "cart").effect({ kind: "ovenIn", closeS: cfg.turnS + cfg.closeS });
     c.until(w.t, null);
     c.carry = null;
-    // the door closed, the oven's green button - the drying starts then
-    w.stay(cfg.turnS, "oven").effect({ kind: "ovenIn", closeS: cfg.closeS + press }).stay(cfg.closeS + press, "oven").effect({ kind: "press", unit: "oven" });
+    w.stay(cfg.turnS, "oven").stay(cfg.closeS, "oven").stay(press, "oven").effect({ kind: "press", unit: "oven" });
+    c.until(w.t, null);
     c.walk("unload");
     return;
   }
   const loadDue = now - line.lastLoad >= spec.loadEveryMin * 60_000;
   if (!hungBar(line) && loadDue && (trayParts === null || trayParts >= spec.partsPerBar)) {
-    // the parts onto the cart at its rest (from the CNC's tray), the cart and the worker to the load tray
-    c.walk("unload").effect({ kind: "cartFilled" });
+    // the cart to the CNC room's door (2026-11-30, the user), the parts onto it there (from the CNC's tray); the
+    // cart and the worker to the load tray
+    c.walk("cnc").effect({ kind: "cartFilled" });
     c.carry = "parts";
     c.stay(cfg.lookS, null);
     c.walk("load");

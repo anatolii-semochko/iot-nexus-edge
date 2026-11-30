@@ -179,9 +179,10 @@ describe("the anodizing line's model", () => {
     planCrew(manned, CREW, crew, line, now, 40, true);
     // the parts leave the cart only after he looked at it - the bar hung after his turn
     const moves = crew.cart.plan.filter((x) => x.from !== x.to);
-    expect(moves.map((x) => x.to)).toEqual(["load", "unload"]);
+    // the cart takes the parts at the CNC room's door (2026-11-30)
+    expect(moves.map((x) => x.to)).toEqual(["cnc", "load", "unload"]);
     applyCrew(manned, crew, line, crew.worker.until);
-    expect(crew.lastFillAt).toBe(now);
+    expect(crew.lastFillAt).toBe(moves[0].t1);
     expect(line.bars[0].step).toBe(-1);
     // a finished bar in the unload tray: off onto the cart, into the oven
     line.bars = [{ id: "L-0009", step: manned.recipe.length, inSince: now, coatingUm: 0, ah: 0 }];

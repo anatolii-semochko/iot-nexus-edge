@@ -16,3 +16,4 @@ The blanks and the CNC machining of the metal shop (the demo's factory, 2026-11-
 - **Metrics:** the saw, the stock, each machine (its state, job, progress, cycle left, tool, power, OEE), today
   (the parts, the cuts, kWh, OEE); **series** `mach.powerKw`, `mach.parts`, `mach.m<k>.powerKw`; **WEM** - a
   material under its minimum, a tool alarm. The state survives a restart (the last metrics).
+- **The finished parts' tray** holds `trayMax` (none - 4 bars' parts; more go to the buffer rack, not counted).

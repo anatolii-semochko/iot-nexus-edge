@@ -54,6 +54,8 @@ interface MachiningConfig {
   lineProcessId?: number;
   shift?: { fromH: number; toH: number; days: number[] };
   deliveryEveryMin?: number;
+  // the finished parts' tray holds this many (more - to the buffer rack, not counted here); none - 4 bars' parts
+  trayMax?: number;
   packerProcessId?: number;
   operator?: Partial<OperatorSpec>;
   spec?: Partial<ShopSpec>;
@@ -249,6 +251,7 @@ export default function registerMachining(register: any, { apiClient, logger, st
     const perBar = Number(line?.config?.line?.partsPerBar) || PARTS_PER_BAR;
     if (loadAt && st.lineLoadAt !== null && loadAt > st.lineLoadAt) st.tray = Math.max(0, st.tray - perBar);
     if (loadAt) st.lineLoadAt = loadAt;
+    st.tray = Math.min(st.tray, Number(config.trayMax) > 0 ? Number(config.trayMax) : perBar * 4);
     const warnings: any[] = [];
     for (const s of st.stock)
       if (s.stockM < s.minM)

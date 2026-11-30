@@ -9999,7 +9999,16 @@ plan; archive AGENTS_DEV_<the factory section>): seven zones - blanks and saw, C
 the drying oven, QC and packing, chemistry and wastewater, utilities. Each zone is a CORE Library package with its
 node types and a simulation process; `metal-shop` is the shop's panel and summary. The packages' default shift
 is weekdays 6-22; the demo's shop runs round the clock (three shifts, seven days - nexus-edge-tech migration 078),
-so a visitor never finds it standing; the orders' book fills off shift too.
+so a visitor never finds it standing; the orders' book fills off shift too. Its pace is a showcase's (migration
+079, 2026-11-30 - the user: the visitors must see motion, the real times do not matter): CNC cycles 15-40 s,
+chemical baths 10 s and rinses 3 s (migration 080), drying 20 s, the processes stepping every second; the line's `coatingScale` (with the rectifier's timer) keeps the coating real
+(QC's verdicts), the chemistry's `deliveryAfterMin` keeps the tanks from emptying. The oven's door opens only to
+load or unload (empty or with a dried batch waiting it stays closed, the chamber hot): it opens as the line's
+worker comes with the cart, the parts are seen going in, then it closes and the cart leaves with him - one opening
+from his first stay turned to the cart till his close, by his plan (the oven's process and `OvenUnit` `ovenLoads`
+alike; the panel never waits for the next update). The unload tray's bar is hidden at the worker's turn to the
+cart there (`LineHoist`, his plan after the update's `hoist.at`). The cart
+takes a bar's parts at the CNC room's door (the crew's place `cnc`, `crew.cncM` 2.7 m from the load tray).
 
 **Processes** (`devices/processes/<kind>/`, each `model.ts` pure + tests, `process.ts`, docs):
 - `anodizing-line` - the baths (process-bath nodes: temperature, level, heater / cooler; thermostat models), the

@@ -6,8 +6,8 @@ import shopSpots from './factory-shop.json'
 // Downloads/bugs/new/oven.png): the picture has it open (its chamber, its rack empty); its door and its rack's parts
 // are sprites rendered with the same camera (factory-shop-oven-<door|parts>-0.webp - the picture's full frame),
 // moved by transforms only (compositor-only animation, iot memory). By the drying oven's metrics:
-//  - the door closed only while it dries; open while it is loaded, while a dried batch waits for the packer, while
-//    it stands empty (as the CNC's);
+//  - the door open only while the line's worker loads it or the packer takes a dried batch out; closed else - the
+//    chamber keeps its heat (2026-11-30, the user);
 //  - the parts on the rack while a batch is in it;
 //  - on its top (the hot spots `oven`): the drying's timer (the first batch's, counted to `endAt`), the parts in it
 //    over the timer (each batch a bar's - the line's `partsPerBar`); the temperature's gauge beside them is the
@@ -57,12 +57,41 @@ const Lamp = ({ at, state }) =>
     />
   ) : null
 
+const atOven = (x) => x?.from === 'oven' && x?.to === 'oven'
+
+/** The line worker's loads of the oven by his plan (anodizing-line crew.ts): each from his first stay turned to
+ * the cart there (`from`), the parts off the cart (`inAt` - his turn to the oven), the door closed (`end` - the
+ * second oven-faced stay's end; his button press after it not counted). The same as the drying oven's door. */
+export const ovenLoads = (plan) => {
+  const out = []
+  const p = Array.isArray(plan) ? plan : []
+  for (let k = 0; k < p.length; k++) {
+    if (!atOven(p[k]) || p[k].face !== 'cart' || (atOven(p[k - 1]) && p[k - 1].face === 'cart'))
+      continue
+    let inAt = null
+    let end = p[k].t1
+    let oven = 0
+    for (let j = k + 1; j < p.length && oven < 2; j++) {
+      if (!atOven(p[j]) || (p[j].face !== 'cart' && p[j].face !== 'oven')) break
+      if (p[j].face === 'oven') {
+        if (oven === 0) inAt = p[j].t0
+        oven++
+      }
+      end = p[j].t1
+    }
+    out.push({ from: p[k].t0, inAt: inAt ?? end, end })
+  }
+  return out
+}
+
 /** The oven's lamp's state from its metrics (`tolC` - its band). */
 export const ovenLamp = (m, tolC = 4) => {
   if (!m) return null
   if (m.stopped) return 'alarm'
   const drying = (m.drying?.length ?? 0) > 0
-  if (drying && m.tempC < m.setC - 2 * tolC) return 'alarm'
+  // the temperature's fault - off its band past its recovery after a load (the process's `tempFault`; 2026-11-30, the
+  // user: red after each load); an older process without it - far under its set point
+  if (m.tempFault ?? (drying && m.tempC < m.setC - 2 * tolC)) return 'alarm'
   if ((m.out?.length ?? 0) > 0 || (drying && m.door === 'open')) return 'wait'
   return 'ok'
 }
@@ -94,10 +123,20 @@ const OvenUnit = ({ m, cfg, perBar = 0, mach, line, lineCritical, view = 'shop',
   const sprite = (name) => SPRITES[`./factory-${view}-oven-${name}-0.webp`]
   const first = useClock(null)
   const skew = m?.at && first && Math.abs(first - m.at) > SKEW_MS ? first - m.at : 0
-  const local = useClock(m?.endAt ? m.endAt + skew : null)
+  const loads = ovenLoads(line?.crew?.worker?.plan)
+  // the next moment to draw: the drying's end, a load's start / parts in / door closed
+  const wakes = [m?.endAt, ...loads.flatMap((x) => [x.from, x.inAt, x.end])].filter(
+    (x) => Number.isFinite(x) && first && x > first - skew,
+  )
+  const local = useClock(wakes.length ? Math.min(...wakes) + skew : null)
   if (!first) return null
   const t = Math.max(first, local) - skew
-  const open = m?.door !== 'closed'
+  // the line's worker loading it (by his plan - the oven's own update comes a moment later; 2026-11-30): the door
+  // open from his coming till he closed it, the parts in it from the moment they left the cart
+  const load = loads.find((x) => x.from <= t && t < x.end)
+  const puttingIn = !!load
+  const partsIn = !!load && t >= load.inAt
+  const open = m?.door !== 'closed' || puttingIn
   const batches = m?.batches ?? 0
   const size = TIMER[view] ?? 0.05
   const at = sp ? (TIMER_AT[view] ?? sp.timer) : null
@@ -106,7 +145,7 @@ const OvenUnit = ({ m, cfg, perBar = 0, mach, line, lineCritical, view = 'shop',
   return (
     <div className="ms-oven" aria-hidden="true">
       <style>{CSS + TIMER_CSS}</style>
-      {m && sprite('parts') && batches > 0 && <img src={sprite('parts')} alt="" />}
+      {m && sprite('parts') && (batches > 0 || partsIn) && <img src={sprite('parts')} alt="" />}
       {m && sp && sprite('door') && (
         <img
           src={sprite('door')}
