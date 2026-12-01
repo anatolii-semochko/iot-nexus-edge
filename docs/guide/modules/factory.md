@@ -24,8 +24,10 @@ automated this way and what it is worth - the site's
 [Factory](/solutions/factory/) section.
 
 The pictures move with the shop: the hoist carries the bars, over each bar a
-ring counts its step down; the line's cart brings a new bar's parts to the
-load station and takes the anodized ones through the door to the oven, and the
+ring counts its step down; the line's worker takes a new bar's parts onto his cart at the CNC room's door,
+hangs them at the load station, and takes the anodized ones off at the unload
+station and through the door to the oven - its door opens as he comes, the
+parts are seen going in, and it closes behind them; and the
 dried batches waiting to be packed stand as crates on the shelf by the oven's
 door; the CNC doors rise for a setup, the head works
 behind the glass, the status light shows the state; the saw feeds the bar and
@@ -35,6 +37,50 @@ heats (the anodize bath's cooling coil glows blue), a tube shows its level and
 a drop its concentration (a plus while the dosing pump adds). The compressor,
 the chiller and the oven have a status light: green blinking at work, yellow
 standing by, red blinking on a fault.
+
+## People and the action panels
+
+Three people work in the shop's processes - the CNC operator, the line's worker
+with his cart and the packer - each with a plan the panel plays: where he
+walks, what he carries, what he does. The automation waits for them: the hoist
+takes a bar only once its parts are hung, the unload tray stays occupied till
+the worker takes them off, a CNC cycle starts only once the blank is clamped,
+the oven opens only to load or unload - closed, it keeps its heat.
+
+Each step is closed by the green button of the unit's action panel - on the
+CNC machines, the oven, the line's two front posts and the saw's lamp post; on
+the plan a pressed button flashes. The red one stops the unit: a level 2
+warning and a blinking red lamp till a person's green press releases it (after
+`buttons.resetMin`, default 3 min, the worker releases it himself, so the demo
+never stays stuck). A user with `processes.control` can press them too; a guest
+sees them. The status lamps: green - fine, yellow blinking - waiting for a
+person, red blinking - a fault or a stop. The oven's lamp turns red only when
+its temperature stays out of its band longer than `oven.recoverMin`: after a
+load the chamber heats back, and that dip is normal.
+
+## The shop's analysis
+
+The summary row over the plan opens the shop's analysis:
+
+- **Orders** - the open orders, done / in work, the forecast end at today's
+  pace and the risk to the deadline;
+- **Efficiency** - the OEE broken down (availability, performance, quality)
+  for each machine, the line and the oven; parts an hour, rejects, kWh and €
+  a part, the busiest unit;
+- **Utilisation** - the day's shares of each unit's and each person's states
+  (working, walking, waiting) and the largest idle cause;
+- **Maintenance** - what is due now, soon and by plan: tools, bar stock,
+  concentrates, the filter cloth, the baths' top-ups, the DI regeneration;
+- **Consumption** - the shop, its rooms and devices: kW now, kWh today, the
+  heat bought in cheap and dear hours, the DI water, the concentrates;
+- **Event log** - who did what and when, newest first;
+- **Traceability** - a batch's whole way: material, machine, each bath with
+  its times and current, drying, QC, the pallet.
+
+The demo's shop runs round the clock (three shifts, seven days) and sped up -
+CNC cycles of 15-40 s, chemical baths of 35 s and rinses of 15 s, drying of
+20 s - so that a visitor sees the motion; the processes' own defaults are a
+real shop's times.
 
 ## The anodizing line
 

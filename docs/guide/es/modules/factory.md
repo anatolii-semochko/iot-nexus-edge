@@ -26,9 +26,11 @@ ventana. Por qué un taller se automatiza así y cuánto vale: la sección
 [Fábrica](/es/solutions/factory/) del sitio.
 
 Las imágenes se mueven con el taller. El carro traslada los bastidores y
-sobre cada bastidor un anillo cuenta su paso. El carrito de la línea lleva las
-piezas de un bastidor nuevo a la estación de carga y se lleva las anodizadas
-por la puerta hasta el horno; las tandas secas que esperan el embalaje quedan
+sobre cada bastidor un anillo cuenta su paso. El operario de la línea carga en su carrito
+las piezas de un bastidor nuevo junto a la puerta de la sala CNC, las cuelga en
+la estación de carga, descuelga las anodizadas en la estación de descarga y las
+lleva por la puerta hasta el horno: su puerta se abre cuando llega, las piezas
+se ven en la cámara y se cierra tras ellas; las tandas secas que esperan el embalaje quedan
 como cajas en la estantería junto a la puerta del horno. Las puertas del CNC se levantan
 para la preparación, el cabezal trabaja tras el cristal y la baliza muestra
 el estado. La sierra avanza la barra y corta, y del corte saltan chispas. En
@@ -39,6 +41,54 @@ tubo muestra el nivel y una gota la concentración, con un signo más mientras
 dosifica la bomba. El compresor, la enfriadora y el horno tienen una luz de
 estado: verde intermitente en marcha, amarilla en espera y roja intermitente
 ante un fallo.
+
+## Personas y paneles de mando
+
+En los procesos del taller trabajan tres personas: el operario de CNC, el
+operario de la línea con su carrito y el embalador. Cada uno tiene un plan que
+el panel reproduce: adónde va, qué lleva, qué hace. La automatización los
+espera: la grúa recoge un bastidor solo cuando las piezas están colgadas, la
+estación de descarga sigue ocupada hasta que el operario las descuelga, un
+ciclo CNC arranca solo cuando la pieza en bruto está sujeta y el horno se abre
+solo para cargar o descargar; cerrado, conserva el calor.
+
+Cada paso lo cierra el pulsador verde del panel del equipo: en las máquinas
+CNC, en el horno, en los dos postes delanteros de la línea y en el poste de la
+luz junto a la sierra; en el plano, un pulsador presionado destella. El rojo
+detiene el equipo: un aviso de nivel 2 y una luz roja intermitente hasta que
+una persona libera la parada con el verde (pasado `buttons.resetMin`, por
+defecto 3 min, el operario la libera él mismo para que la demo nunca se
+atasque). Un usuario con `processes.control` también puede pulsarlos; un
+invitado los ve. Las luces de estado: verde, todo bien; amarillo intermitente,
+espera a una persona; rojo intermitente, una avería o una parada. La luz del
+horno se pone roja solo cuando su temperatura sigue fuera de su banda más
+tiempo que `oven.recoverMin`: tras una carga, la cámara vuelve a calentarse y
+esa bajada es normal.
+
+## El análisis del taller
+
+La fila de resumen sobre el plano abre el análisis del taller:
+
+- **Pedidos**: los pedidos abiertos, hecho / en curso, el final previsto al
+  ritmo de hoy y el riesgo para el plazo;
+- **Eficiencia**: el OEE desglosado (disponibilidad, rendimiento, calidad) para
+  cada máquina, la línea y el horno; piezas por hora, rechazos, kWh y € por
+  pieza, el equipo más cargado;
+- **Utilización**: las proporciones de los estados de cada equipo y cada
+  persona en el día (trabaja, camina, espera) y la mayor causa de parada;
+- **Mantenimiento**: qué toca ahora, pronto y según el plan: herramientas,
+  barras, concentrados, la tela del filtro prensa, las reposiciones de los
+  baños, la regeneración del agua DI;
+- **Consumo**: el taller, sus salas y equipos: kW ahora, kWh hoy, el calor en
+  horas baratas y caras, el agua DI, los concentrados;
+- **Registro de eventos**: quién hizo qué y cuándo, lo más reciente arriba;
+- **Trazabilidad**: el recorrido completo de un lote: material, máquina, cada
+  baño con sus tiempos y su corriente, secado, QC, el palé.
+
+El taller de la demo trabaja día y noche (tres turnos, siete días) y acelerado
+(ciclos CNC de 15-40 s, baños químicos de 35 s, enjuagues de 15 s, secado de
+20 s) para que el visitante vea el movimiento; los valores por defecto de los
+procesos son los tiempos de un taller real.
 
 ## La línea de anodizado
 

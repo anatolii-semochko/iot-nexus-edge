@@ -1,0 +1,233 @@
+(footprint "Module_XY-3606_Flat"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(property "Reference" "PS1"
+		(at 0 0 0)
+		(layer "F.SilkS")
+		(uuid "9bff634e-7d6b-473f-ae37-f72919b39a28")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "XY-3606 (flat, on pins)"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "3e873ae3-e1c0-4754-b33b-7cf50c391967")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "a51f6cd1-613b-4743-bc02-81db9011f232")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "59026ed7-11da-405d-9ae8-9da48c755c22")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_line
+		(start 0 0)
+		(end 61 0)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "ec92f199-994e-42e7-8aa9-06ccd7913e54")
+	)
+	(fp_line
+		(start 0 26)
+		(end 0 0)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "0d6a3a12-48b4-408b-9e71-7b592608ae76")
+	)
+	(fp_line
+		(start 61 0)
+		(end 61 26)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "d5c0f976-3c69-4e2f-82dc-fd70380bf9d9")
+	)
+	(fp_line
+		(start 61 26)
+		(end 0 26)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "2f8852f7-662c-4136-b885-74db564f76cc")
+	)
+	(fp_line
+		(start 0 0)
+		(end 61 0)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "d2d3032a-8a3a-4f29-a05c-1a749f8dc856")
+	)
+	(fp_line
+		(start 0 26)
+		(end 0 0)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "b74056e3-68f2-46ec-a9b3-378c3349be66")
+	)
+	(fp_line
+		(start 61 0)
+		(end 61 26)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "64fbaa2b-b641-484e-a553-03ea36deb404")
+	)
+	(fp_line
+		(start 61 26)
+		(end 0 26)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "32fd4ef7-5296-423f-82e7-b667d0817795")
+	)
+	(fp_text user "IN-"
+		(at 7.5 7.2 0)
+		(layer "F.SilkS")
+		(uuid "57440707-4a3d-4647-9fbe-074fa48fe893")
+		(effects
+			(font
+				(size 0.9 0.9)
+				(thickness 0.135)
+			)
+		)
+	)
+	(fp_text user "OUT+"
+		(at 53.5 2.7 0)
+		(layer "F.SilkS")
+		(uuid "6aecdc52-5c30-454d-8ee2-3344c5adccb7")
+		(effects
+			(font
+				(size 0.9 0.9)
+				(thickness 0.135)
+			)
+		)
+	)
+	(fp_text user "XY-3606  24V -> 5.2V"
+		(at 30.5 13 0)
+		(layer "F.SilkS")
+		(uuid "c711422e-8002-4dff-b876-c6345ec5ee86")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+		)
+	)
+	(fp_text user "IN+"
+		(at 7.5 2.2 0)
+		(layer "F.SilkS")
+		(uuid "d4fc6a3f-9c78-4886-a0a4-6e857dd07036")
+		(effects
+			(font
+				(size 0.9 0.9)
+				(thickness 0.135)
+			)
+		)
+	)
+	(fp_text user "OUT-"
+		(at 53.5 7.7 0)
+		(layer "F.SilkS")
+		(uuid "fed6cb21-37ab-44bf-aaec-e9919963c197")
+		(effects
+			(font
+				(size 0.9 0.9)
+				(thickness 0.135)
+			)
+		)
+	)
+	(pad "IN+" thru_hole rect
+		(at 3.5 2.2)
+		(size 2.4 2.4)
+		(drill 1.3)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(thermal_bridge_angle 45)
+		(uuid "c46669b1-295b-4329-8e29-ff3f6ba36c8a")
+	)
+	(pad "IN-" thru_hole circle
+		(at 3.5 7.2)
+		(size 2.4 2.4)
+		(drill 1.3)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "0d132861-e10b-4c2a-85a5-b3f94fcc3ff7")
+	)
+	(pad "OUT+" thru_hole rect
+		(at 58 2.7)
+		(size 2.4 2.4)
+		(drill 1.3)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(thermal_bridge_angle 45)
+		(uuid "edfa55ee-e861-49f4-a286-1c9de88f03d5")
+	)
+	(pad "OUT-" thru_hole circle
+		(at 58 7.7)
+		(size 2.4 2.4)
+		(drill 1.3)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "a6934a99-ae00-45da-8521-e019f82f73a9")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/3d/xy3606.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

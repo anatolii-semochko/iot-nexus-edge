@@ -1,0 +1,117 @@
+(footprint "GPIO_Bridge_Outline"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(property "Reference" "BR1"
+		(at 0 0 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "a4dee6bb-50f6-4788-b4a7-5aa32f457ec5")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "GPIO_Bridge_Outline"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "162fb9c5-d24d-4cbd-9845-0e2dfe758661")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "6d015569-cd69-4f7d-8b8b-b69a2f669d3f")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "37c2da63-6b43-4124-a315-0995dece1e7d")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_line
+		(start 14.1 114.11)
+		(end 64.899999 114.11)
+		(stroke
+			(width 0.2)
+			(type default)
+		)
+		(layer "Dwgs.User")
+		(uuid "9ff3b854-1c3c-4cc8-a9c6-1332e2d5b759")
+	)
+	(fp_line
+		(start 14.1 132.5)
+		(end 14.1 114.11)
+		(stroke
+			(width 0.2)
+			(type default)
+		)
+		(layer "Dwgs.User")
+		(uuid "ccfabdda-68d4-44ca-adbe-88413590a596")
+	)
+	(fp_line
+		(start 64.899999 114.11)
+		(end 64.899999 132.5)
+		(stroke
+			(width 0.2)
+			(type default)
+		)
+		(layer "Dwgs.User")
+		(uuid "25ec42ce-b01e-4d63-a539-ffc3fedcf974")
+	)
+	(fp_line
+		(start 64.899999 132.5)
+		(end 14.1 132.5)
+		(stroke
+			(width 0.2)
+			(type default)
+		)
+		(layer "Dwgs.User")
+		(uuid "10e9aed5-c3ef-4779-b088-9e6a16efb8df")
+	)
+	(fp_text user "GPIO BRIDGE BOARD (Pi header <-> J2)"
+		(at 39.5 125.5 0)
+		(layer "Dwgs.User")
+		(uuid "47843f2a-a567-4549-a662-dfd8d6614a31")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
+			)
+		)
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/3d/bridge.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

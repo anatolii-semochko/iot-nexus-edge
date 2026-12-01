@@ -28,8 +28,11 @@ Abschnitt [Fabrik](/de/solutions/factory/) der Website.
 
 Die Bilder bewegen sich mit der Werkstatt. Der Transportwagen setzt die
 Warenträger um, und über jedem Warenträger zählt ein Ring seinen Schritt
-herunter. Der Rollwagen der Linie bringt die Teile eines neuen Warenträgers
-zur Beladestation und fährt die eloxierten durch die Tür zum Ofen; getrocknete
+herunter. Der Mitarbeiter der Linie lädt die Teile eines neuen Warenträgers an der Tür
+des CNC-Raums auf seinen Rollwagen, steckt sie an der Beladestation auf, nimmt
+die eloxierten an der Entladestation ab und fährt sie durch die Tür zum Ofen:
+Dessen Tür öffnet sich, wenn er kommt, die Teile sind in der Kammer zu sehen,
+und sie schließt sich hinter ihnen; getrocknete
 Chargen, die auf die Verpackung warten, stehen als Kisten im Regal an der
 Ofentür. Die Türen der CNC-Maschinen öffnen sich zum Rüsten, hinter dem Glas
 arbeitet der Spindelkopf, die Signalleuchte zeigt den Zustand. Die Säge
@@ -40,6 +43,53 @@ Eloxalbad die blaue Kühlschlange), ein Röhrchen zeigt den Füllstand und ein
 Tropfen die Konzentration, mit einem Plus, solange die Dosierpumpe läuft.
 Kompressor, Kühler und Ofen haben eine Betriebsleuchte: Grün blinkt sie im
 Betrieb, gelb leuchtet sie in Bereitschaft, rot blinkt sie bei einer Störung.
+
+## Menschen und Bedienpanels
+
+In den Prozessen der Werkstatt arbeiten drei Menschen: der CNC-Bediener, der
+Mitarbeiter der Linie mit seinem Rollwagen und der Packer. Jeder hat einen
+Plan, den das Panel abspielt: wohin er geht, was er trägt, was er tut. Die
+Automatik wartet auf sie: Der Kran holt einen Warenträger erst, wenn die Teile
+aufgesteckt sind, die Entladestation bleibt belegt, bis der Mitarbeiter sie
+abnimmt, ein CNC-Zyklus startet erst, wenn der Rohling gespannt ist, und der
+Ofen öffnet sich nur zum Be- und Entladen - geschlossen hält er seine Wärme.
+
+Jeden Schritt schließt der grüne Taster am Bedienpanel des Geräts ab - an den
+CNC-Maschinen, am Ofen, an den beiden vorderen Pfosten der Linie und an der
+Leuchtensäule bei der Säge; auf dem Plan blitzt ein gedrückter Taster auf. Der
+rote stoppt das Gerät: eine Warnung der Stufe 2 und eine rot blinkende Leuchte,
+bis ein Mensch den Stopp mit dem grünen Taster aufhebt (nach
+`buttons.resetMin`, standardmäßig 3 min, hebt ihn der Mitarbeiter selbst auf,
+damit die Demo nie hängen bleibt). Ein Benutzer mit `processes.control` kann
+die Taster ebenfalls drücken, ein Gast sieht sie. Die Statusleuchten: grün -
+alles in Ordnung, gelb blinkend - wartet auf einen Menschen, rot blinkend -
+eine Störung oder ein Stopp. Die Leuchte des Ofens wird erst rot, wenn seine
+Temperatur länger als `oven.recoverMin` außerhalb ihres Bands bleibt: Nach dem
+Beladen heizt die Kammer wieder auf, und dieser Abfall ist normal.
+
+## Die Auswertung der Werkstatt
+
+Die Übersichtszeile über dem Plan öffnet die Auswertung der Werkstatt:
+
+- **Aufträge** - die offenen Aufträge, erledigt / in Arbeit, das voraussichtliche
+  Ende beim heutigen Tempo und das Terminrisiko;
+- **Effizienz** - die OEE aufgeschlüsselt (Verfügbarkeit, Leistung, Qualität)
+  für jede Maschine, die Linie und den Ofen; Teile pro Stunde, Ausschuss, kWh
+  und € je Teil, das am stärksten ausgelastete Gerät;
+- **Auslastung** - die Anteile der Zustände jedes Geräts und jedes Menschen am
+  Tag (arbeitet, unterwegs, wartet) und die größte Stillstandsursache;
+- **Wartung** - was jetzt, bald und nach Plan fällig ist: Werkzeuge, Stangen,
+  Konzentrate, das Filtertuch, das Nachfüllen der Bäder, die DI-Regeneration;
+- **Verbrauch** - die Werkstatt, ihre Räume und Geräte: kW jetzt, kWh heute,
+  die Wärme in günstigen und teuren Stunden, DI-Wasser, Konzentrate;
+- **Ereignisprotokoll** - wer was wann getan hat, das Neueste oben;
+- **Rückverfolgung** - der ganze Weg einer Charge: Material, Maschine, jedes Bad
+  mit Zeiten und Strom, Trocknung, QC, Palette.
+
+Die Werkstatt der Demo läuft rund um die Uhr (drei Schichten, sieben Tage) und
+beschleunigt - CNC-Zyklen von 15-40 s, Chemiebäder von 35 s, Spülen von 15 s,
+Trocknung von 20 s -, damit Besucher die Bewegung sehen; die eigenen
+Standardwerte der Prozesse sind die Zeiten einer echten Werkstatt.
 
 ## Die Eloxallinie
 

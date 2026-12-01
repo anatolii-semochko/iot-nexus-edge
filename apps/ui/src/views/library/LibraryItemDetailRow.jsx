@@ -111,7 +111,7 @@ const DocumentationTab = ({ detail, onNavigateToItem }) => {
   }
   const components = markdownComponents(onNavigateToItem)
   return (
-    <div style={{ maxHeight: 400, overflowY: 'auto' }}>
+    <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
       {detail.readme && (
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}

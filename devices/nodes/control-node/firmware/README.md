@@ -11,8 +11,8 @@ documented there) for the platform-side design.
 "Verified OK") on the hand-wired prototype: start-up LED test (2 s), fan
 PWM on PA8 with failsafe (`fan.cpp`), INA226 power monitors
 (`power_monitor.cpp`, #2 detected at start), CAN IDs 0x306-0x30B (see
-`../docs/README.md`), DS18B20 support removed. Not yet checked on the
-bus: the new frames and the fan's PWM frequency / minimum duty.
+`../docs/README.md`), DS18B20 support removed. Tested with the Raspberry
+Pi and Nexus Edge on the bus (2026-11-29): works.
 
 **Builds and flashes clean on real hardware as of 2026-08-11** (ST-Link
 V2 clone, `st-info --probe` confirms `STM32F1xx_MD`/chipid `0x410` -
@@ -65,8 +65,8 @@ the actual tone. Fixed by tracking the currently-playing frequency and
 only calling `tone()`/`noTone()` again when it actually changes (0 Hz =
 silent) - confirmed live, crackle gone on all three stages.
 
-**Not yet verified**: the mute button, the enclosure sensor (AHT10/
-AHT20 or DS18B20), and the reset-line pulse. Next steps, in order:
+**Not yet verified** (as of 2026-08): the mute button, the enclosure sensor
+(AHT20), and the reset-line pulse. Next steps, in order:
 
 1. Bench-test the mute button and the sensor read in isolation.
 2. Confirm the AHT20 vs AHT10 init command byte (`sensor.cpp`'s own
@@ -90,8 +90,11 @@ AHT20 or DS18B20), and the reset-line pulse. Next steps, in order:
 - `src/mute_button.{h,cpp}` - debounced button read (the mute *latch*
   itself lives in watchdog.cpp, not here).
 - `src/reset_output.{h,cpp}` - non-blocking reset-line pulse.
-- `src/sensor.{h,cpp}` - AHT10/AHT20 (I2C) or DS18B20 (1-Wire) enclosure
-  reading, selected at compile time by `config.h`'s `SENSOR_USE_AHT`.
+- `src/sensor.{h,cpp}` - AHT20 (I2C) enclosure reading; NaN when the
+  sensor is missing, picked up again when it is plugged in.
+- `src/power_monitor.{h,cpp}` - the INA226 power monitors (#2 only when
+  detected).
+- `src/fan.{h,cpp}` - the fan's PWM with the node-side failsafe.
 
 ## Building
 
@@ -110,7 +113,6 @@ of the design.
 The board is sold as "Arduino IDE compatible", and STM32duino's Arduino
 core handles clock/NVIC init that would otherwise need to be hand-
 verified against this specific board with no way to test it here. Using
-established libraries (STM32_CAN, OneWire/DallasTemperature) for the two
-genuinely timing-sensitive protocols (CAN, 1-Wire) also meaningfully
-lowers the risk of a subtle bug versus hand-rolling either from scratch
-sight-unseen.
+an established library (STM32_CAN) for the genuinely timing-sensitive
+protocol (CAN) also meaningfully lowers the risk of a subtle bug versus
+hand-rolling it from scratch sight-unseen.

@@ -8,6 +8,11 @@
     "path": "/dashboard/16"
   },
   {
+    "name": "dashboard-factory",
+    "path": "/dashboard/320",
+    "waitMs": 5000
+  },
+  {
     "name": "energy-overview",
     "path": "/dashboard/16",
     "clip": "section.mt-4",

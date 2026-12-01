@@ -38,6 +38,10 @@ Size 100 x 185 mm, 2 layers, 5 M3 mounting holes (plated, on PE).
 Schematic: [Raspberry Control Board (PDF)](images/rcb-schematic.pdf),
 [GPIO bridge (PDF)](images/rcb-bridge-schematic.pdf).
 
+Design files (rev 0.4, KiCad 9, Apache-2.0): [the PCB package](../pcb/README.md) - the KiCad projects of both
+boards, Gerbers and drill files ready for a fab, the BOM and the positions. The wiring of the modules:
+[wiring.md](wiring.md); the firmware: [firmware/README.md](../firmware/README.md).
+
 ![Schematic](images/rcb-schematic.webp)
 
 ### GPIO bridge board
