@@ -12,3 +12,7 @@ order: 1
 - Someone else's conversation is read only; a conversation can be shared
   (read only for the others who may talk to that assistant).
 
+![The AI Assistant in the side panel of the Planted Aquascape: the conversation about this object, the work type and the quick start](screen:ai-panel)
+
+A conversation keeps its tokens and its cost (Logs -> AI usage); a person sees
+only the conversations of the assistants their role opens.

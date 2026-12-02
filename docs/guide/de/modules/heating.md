@@ -45,7 +45,10 @@ die Absenkung eines geschlossenen Raums (K); der COP auf der Karte.
 Der Planer erstellt den Plan der Wärmepumpen voraus, Slot für Slot, für jedes
 Heizungssystem - Wärme, Geräte, Speicher, die Komfortreserve der Räume - gegen
 die Preise, die Sonne und das Signal des Ledgers, und zeigt, was er gegenüber
-der einfachen Bandregelung spart.
+der einfachen Bandregelung spart. Er beginnt bei den Räumen, wie sie sind: Ein
+Raum, der kälter als sein Sollwert ist, wird zuerst zurückgeholt - ein kleines
+Defizit aus der Komfortreserve der Räume, der Rest als zusätzliche Wärme für
+die nächsten zwei Stunden.
 
 | Strategie | Was sie tut |
 |---|---|

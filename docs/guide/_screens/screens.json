@@ -53,11 +53,13 @@
   },
   {
     "name": "nodes",
-    "path": "/nodes"
+    "path": "/nodes",
+    "guest": "admin"
   },
   {
     "name": "devices",
-    "path": "/devices"
+    "path": "/devices",
+    "guest": "admin"
   },
   {
     "name": "simulator",
@@ -232,7 +234,8 @@
       {
         "wait": 2000
       }
-    ]
+    ],
+    "guest": "admin"
   },
   {
     "name": "config-energy-field",
@@ -329,7 +332,7 @@
         "wait": 4000
       },
       {
-        "js": "(()=>{const c=document.querySelectorAll('.ms-plan .ms-zone')[2];c&&c.click()})()"
+        "js": "(()=>{const z=document.querySelector('.ms-plan polygon[aria-label=\"Anodizing line and oven\"]');z&&z.dispatchEvent(new MouseEvent('click',{bubbles:true}))})()"
       },
       {
         "wait": 4000
@@ -348,7 +351,7 @@
         "wait": 4000
       },
       {
-        "js": "(()=>{const c=document.querySelectorAll('.ms-plan .ms-zone')[1];c&&c.click()})()"
+        "js": "(()=>{const z=document.querySelector('.ms-plan polygon[aria-label=\"CNC machining\"]');z&&z.dispatchEvent(new MouseEvent('click',{bubbles:true}))})()"
       },
       {
         "wait": 4000
@@ -367,10 +370,71 @@
         "wait": 4000
       },
       {
-        "js": "(()=>{const c=document.querySelectorAll('.ms-plan .ms-zone')[6];c&&c.click()})()"
+        "js": "(()=>{const z=document.querySelector('.ms-plan polygon[aria-label=\"Chemistry and wastewater\"]');z&&z.dispatchEvent(new MouseEvent('click',{bubbles:true}))})()"
       },
       {
         "wait": 4000
+      }
+    ],
+    "clip": ".modal-content",
+    "clipLast": true
+  },
+  {
+    "name": "profile",
+    "path": "/dashboard",
+    "width": 1440,
+    "height": 900,
+    "steps": [
+      {
+        "wait": 1500
+      },
+      {
+        "js": "(()=>{const t=document.querySelector('.header-nav .dropdown-toggle .avatar, .avatar')?.closest('.dropdown-toggle, a, button');t&&t.click()})()"
+      },
+      {
+        "wait": 800
+      },
+      {
+        "click": "Profile"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "clip": ".modal-content",
+    "clipLast": true
+  },
+  {
+    "name": "ai-panel",
+    "path": "/dashboard/1",
+    "waitMs": 3000,
+    "steps": [
+      {
+        "wait": 2500
+      },
+      {
+        "js": "document.querySelector('button[title^=\"Ask the AI\"]')?.click()"
+      },
+      {
+        "wait": 3500
+      }
+    ]
+  },
+  {
+    "name": "ai-schedule",
+    "path": "/service",
+    "steps": [
+      {
+        "click": "AI"
+      },
+      {
+        "wait": 1500
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/Energy Ledger/.test(t.textContent)&&t.querySelector('button[title=\"Scheduled runs\"]'));(r||document).querySelector('button[title=\"Scheduled runs\"]')?.click()})()"
+      },
+      {
+        "wait": 2500
       }
     ],
     "clip": ".modal-content",

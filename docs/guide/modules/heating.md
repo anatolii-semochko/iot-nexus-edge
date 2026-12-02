@@ -36,7 +36,9 @@ A heating system's settings - Processes -> its heating -> the settings button: t
 The planner makes the heat pumps' plan ahead, slot by slot, for every heating
 system - the heat, the units, the store, the rooms' comfort margin - against
 the prices, the sun and the Ledger's signal, and shows what it saves against
-the plain band control.
+the plain band control. It starts from the rooms as they are: a room colder
+than its setpoint is brought back first - a small deficit from the rooms'
+comfort margin, the rest as extra heat over the next two hours.
 
 | Strategy | What it does |
 |---|---|

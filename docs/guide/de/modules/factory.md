@@ -87,7 +87,7 @@ Die Übersichtszeile über dem Plan öffnet die Auswertung der Werkstatt:
   mit Zeiten und Strom, Trocknung, QC, Palette.
 
 Die Werkstatt der Demo läuft rund um die Uhr (drei Schichten, sieben Tage) und
-beschleunigt - CNC-Zyklen von 15-40 s, Chemiebäder von 35 s, Spülen von 15 s,
+beschleunigt - CNC-Zyklen von 15 bis 40 s, Chemiebäder von 35 s, Spülen von 15 s,
 Trocknung von 20 s -, damit Besucher die Bewegung sehen; die eigenen
 Standardwerte der Prozesse sind die Zeiten einer echten Werkstatt.
 

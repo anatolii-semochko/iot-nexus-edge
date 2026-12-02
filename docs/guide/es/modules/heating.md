@@ -44,7 +44,10 @@ desde); la reducción de una sala cerrada (K); el COP en la tarjeta.
 El planificador hace el plan anticipado de las bombas de calor, franja a
 franja, para cada sistema - el calor, las unidades, la reserva, el margen de
 confort de las salas - frente a los precios, el sol y la señal del Ledger, y
-muestra lo que ahorra frente al control simple por banda.
+muestra lo que ahorra frente al control simple por banda. Parte de las salas
+tal como están: una sala más fría que su consigna se recupera primero - un
+déficit pequeño con el margen de confort de las salas, el resto como calor
+extra para las dos horas siguientes.
 
 | Estrategia | Qué hace |
 |---|---|

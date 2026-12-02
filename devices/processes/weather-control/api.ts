@@ -362,7 +362,9 @@ export default async function weatherControlApi(app: any, ctx: any): Promise<voi
         fetchedAt: ok.fetchedAt,
         lastError: ok.error,
         hourly: ok.hourly.filter((h) => (h.t as number) >= now - 3_600_000).slice(0, hours).map(({ t, ...v }) => ({ at: iso(t), ...v })),
-        daily: ok.daily.map(({ t, sunrise, sunset, ...v }) => ({ day: iso(t)?.slice(0, 10), sunrise: iso(sunrise), sunset: iso(sunset), ...v })),
+        // a day's t is the place's local midnight (timezone=auto) - in UTC it may fall on the day before; its
+        // noon has the place's date in UTC for any offset within +-12 h
+        daily: ok.daily.map(({ t, sunrise, sunset, ...v }) => ({ day: iso(t === null ? null : (t as number) + 43_200_000)?.slice(0, 10), sunrise: iso(sunrise), sunset: iso(sunset), ...v })),
       };
     },
   });

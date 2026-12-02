@@ -119,7 +119,8 @@ the config (kept) and is applied at once.
 
 ## AI
 
-Tool `heating.status` - the state now (`items: true` - every unit).
+Tool `heating.status` - the state now (`items: true` - every unit); without `processId` (and outside a
+system's own instance) - every system at once, as `systems`.
 
 ## UI
 
