@@ -16,7 +16,10 @@ function required(name: string): string {
 export const config = {
   // the interface's languages (the UI's flags; a person's choice - users.language), the first the default
   ui: {
-    languages: (process.env.UI_LANGUAGES ?? "en,uk,de,es").split(",").map((l) => l.trim()).filter(Boolean),
+    languages: (process.env.UI_LANGUAGES ?? "en,uk,de,es")
+      .split(",")
+      .map((l) => l.trim())
+      .filter(Boolean),
   },
   host: process.env.API_HOST ?? "0.0.0.0",
   port: Number(process.env.API_PORT ?? 3001),
@@ -72,14 +75,16 @@ export const config = {
     coreCommandUrl: `http://${required("EDGEX_CORE_COMMAND_HOST")}:${process.env.EDGEX_CORE_COMMAND_PORT ?? 59882}`,
     // the device-service's name in EdgeX (apps/device-service) - the service a
     // device registered through the API (registry.ts) is bound to
-    deviceServiceName: process.env.EDGEX_DEVICE_SERVICE_NAME ?? "device-nexus-edge",
+    deviceServiceName:
+      process.env.EDGEX_DEVICE_SERVICE_NAME ?? "device-nexus-edge",
     // EdgeX's own internal message bus (edgex-mqtt-broker) - read by the
     // device push bridge (edgexPushBridge.ts, AGENTS.md section 80).
     // Optional: unset = pushes not bridged, polling still works as before.
     messageBus: {
       host: process.env.EDGEX_MESSAGEBUS_HOST,
       port: Number(process.env.EDGEX_MESSAGEBUS_PORT ?? 1883),
-      clientId: process.env.EDGEX_MESSAGEBUS_CLIENT_ID ?? "nexus-edge-api-push-bridge",
+      clientId:
+        process.env.EDGEX_MESSAGEBUS_CLIENT_ID ?? "nexus-edge-api-push-bridge",
     },
   },
   // Sign-in and access control (AGENTS.md section 13; access/ - B1): a
@@ -97,6 +102,13 @@ export const config = {
     serviceApiToken: required("SERVICE_API_TOKEN"),
     // how long a person's computed permissions are reused before re-reading the roles, ms
     principalCacheMs: Number(process.env.AUTH_PRINCIPAL_CACHE_MS ?? 15000),
+    // sign-in attempts (access/loginGuard.ts): wrong passwords for one username within the window, and over all a
+    // minute; 0 - no limit
+    loginMaxFailures: Number(process.env.LOGIN_MAX_FAILURES ?? 5),
+    loginWindowMinutes: Number(process.env.LOGIN_WINDOW_MINUTES ?? 15),
+    loginMaxFailuresPerMinute: Number(
+      process.env.LOGIN_MAX_FAILURES_PER_MINUTE ?? 30,
+    ),
     cookieName: "nexus_edge_session",
     // Only over HTTPS in production - this platform runs over plain HTTP on
     // a local network today, no TLS termination configured anywhere yet.
@@ -109,16 +121,23 @@ export const config = {
   // no key); day-ahead electricity prices (energy-grid - Energy-Charts of
   // Fraunhofer ISE, aWATTar as the fallback; no keys).
   services: {
-    openMeteoUrl: process.env.OPEN_METEO_URL ?? "https://api.open-meteo.com/v1/forecast",
-    energyChartsUrl: process.env.ENERGY_CHARTS_URL ?? "https://api.energy-charts.info/price",
-    awattarUrl: process.env.AWATTAR_URL ?? "https://api.awattar.de/v1/marketdata",
+    openMeteoUrl:
+      process.env.OPEN_METEO_URL ?? "https://api.open-meteo.com/v1/forecast",
+    energyChartsUrl:
+      process.env.ENERGY_CHARTS_URL ?? "https://api.energy-charts.info/price",
+    awattarUrl:
+      process.env.AWATTAR_URL ?? "https://api.awattar.de/v1/marketdata",
     // the map tiles of a node's information popup ({z}/{x}/{y} in the
     // template), fetched and cached by the API (routes/map.ts) - the
     // browser never calls the tile server; its usage policy wants a
     // User-Agent naming the application and an attribution where shown
-    mapTilesUrl: process.env.MAP_TILES_URL ?? "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    mapTilesAttribution: process.env.MAP_TILES_ATTRIBUTION ?? "© OpenStreetMap contributors",
-    mapTilesUserAgent: process.env.MAP_TILES_USER_AGENT ?? "NexusEdge (IoT platform)",
+    mapTilesUrl:
+      process.env.MAP_TILES_URL ??
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    mapTilesAttribution:
+      process.env.MAP_TILES_ATTRIBUTION ?? "© OpenStreetMap contributors",
+    mapTilesUserAgent:
+      process.env.MAP_TILES_USER_AGENT ?? "NexusEdge (IoT platform)",
     mapTilesCacheSize: Number(process.env.MAP_TILES_CACHE_SIZE ?? 500),
   },
   // The nightly maintenance (maintenance.ts): logs older than
@@ -128,7 +147,9 @@ export const config = {
   logRetentionDays: Number(process.env.LOG_RETENTION_DAYS ?? 0),
   logRetentionAt: process.env.LOG_RETENTION_AT ?? "03:30",
   // a person's AI conversations (0 - kept; the calendar's runs go with the logs, the guests' - Users -> Guest)
-  aiConversationRetentionDays: Number(process.env.AI_CONVERSATION_RETENTION_DAYS ?? 0),
+  aiConversationRetentionDays: Number(
+    process.env.AI_CONVERSATION_RETENTION_DAYS ?? 0,
+  ),
   // the server's nightly backups (nexus-edge-tech deploy/scripts/backup.sh) listed in Service -> Database:
   // their folder mounted read only (empty - not shown) and how long each kind is kept (days / weeks / months)
   backups: {
@@ -139,6 +160,10 @@ export const config = {
   },
   // the API's errors in the database (errorLog.ts; 0 - kept)
   apiErrorRetentionDays: Number(process.env.API_ERROR_RETENTION_DAYS ?? 30),
+  // the guests' visits kept (routes/visits.ts), days; 0 - kept for ever
+  guestVisitsRetentionDays: Number(
+    process.env.GUEST_VISITS_RETENTION_DAYS ?? 365,
+  ),
   samplesRetentionDays: Number(process.env.SAMPLES_RETENTION_DAYS ?? 0),
   // AI layer (AGENTS.md section 82; connections - ai/connections.ts,
   // Service -> Config -> AI). No connection = AI unavailable: consumers
@@ -163,7 +188,10 @@ export const config = {
     // what `docs.search` reads (ai/docs.ts): "label=dir" pairs, comma-separated -
     // the core's docs (copied into the image), the Library DNPs, the project's
     // docs (mounted) and its plugins (their docs / node docs / prompts)
-    docsSources: (process.env.AI_DOCS_SOURCES ?? "core=/workspace/docs-core,library=/workspace/devices,project=/workspace/project-docs,plugins=/workspace/plugins")
+    docsSources: (
+      process.env.AI_DOCS_SOURCES ??
+      "core=/workspace/docs-core,library=/workspace/devices,project=/workspace/project-docs,plugins=/workspace/plugins"
+    )
       .split(",")
       .map((pair) => pair.split("="))
       .filter(([label, dir]) => label && dir)
@@ -175,7 +203,10 @@ export const config = {
     agentMaxSteps: Number(process.env.AI_AGENT_MAX_STEPS ?? 8),
     historyMaxChars: Number(process.env.AI_HISTORY_MAX_CHARS ?? 40000),
     // the messenger's "Quick start" for a newcomer (2026-10-24): the whole system's work types offered first
-    quickStart: (process.env.AI_QUICK_START ?? "status-analysis,wem-analysis,analysis-proposals")
+    quickStart: (
+      process.env.AI_QUICK_START ??
+      "status-analysis,wem-analysis,analysis-proposals"
+    )
       .split(",")
       .map((k) => k.trim())
       .filter(Boolean),
@@ -196,15 +227,26 @@ export const config = {
     previewMaxSide: Number(process.env.MEDIA_PREVIEW_MAX_SIDE ?? 320),
   },
   uploads: {
-    avatarsDir: process.env.AVATAR_UPLOAD_DIR ?? "/workspace/apps/api/uploads/avatars",
-    avatarMaxSizeBytes: Number(process.env.AVATAR_MAX_SIZE_BYTES ?? 2 * 1024 * 1024),
+    avatarsDir:
+      process.env.AVATAR_UPLOAD_DIR ?? "/workspace/apps/api/uploads/avatars",
+    avatarMaxSizeBytes: Number(
+      process.env.AVATAR_MAX_SIZE_BYTES ?? 2 * 1024 * 1024,
+    ),
     // a Dashboard card's own picture / background (dashboard_card_images - in the database)
-    dashboardImageMaxBytes: Number(process.env.DASHBOARD_IMAGE_MAX_BYTES ?? 1024 * 1024),
+    dashboardImageMaxBytes: Number(
+      process.env.DASHBOARD_IMAGE_MAX_BYTES ?? 1024 * 1024,
+    ),
     // a larger upload (up to this) is shrunk to fit the store: its longest side to ..._MAX_SIDE, WebP
     // at the qualities tried in turn (images.ts fitImage)
-    dashboardImageUploadMaxBytes: Number(process.env.DASHBOARD_IMAGE_UPLOAD_MAX_BYTES ?? 8 * 1024 * 1024),
+    dashboardImageUploadMaxBytes: Number(
+      process.env.DASHBOARD_IMAGE_UPLOAD_MAX_BYTES ?? 8 * 1024 * 1024,
+    ),
     dashboardImageMaxSide: Number(process.env.DASHBOARD_IMAGE_MAX_SIDE ?? 1600),
-    dashboardImageWebpQualities: (process.env.DASHBOARD_IMAGE_WEBP_QUALITIES ?? "86,76,64,50").split(",").map(Number),
+    dashboardImageWebpQualities: (
+      process.env.DASHBOARD_IMAGE_WEBP_QUALITIES ?? "86,76,64,50"
+    )
+      .split(",")
+      .map(Number),
   },
   // Change notifications (entityChanges.ts): the wait before the LISTEN
   // connection to Postgres is opened again after it dropped.
@@ -222,7 +264,9 @@ export const config = {
     ttlMs: Number(process.env.PROCESS_COMMAND_TTL_MS ?? 10 * 60_000),
   },
   processState: {
-    broadcastIntervalMs: Number(process.env.PROCESS_STATE_BROADCAST_INTERVAL_MS ?? 5000),
+    broadcastIntervalMs: Number(
+      process.env.PROCESS_STATE_BROADCAST_INTERVAL_MS ?? 5000,
+    ),
   },
   // Command-API extension points (extension points design, AGENTS_TO_DO.md
   // 2026-07-28) - both scanned for api.ts plugin files by apiPlugins.ts,
@@ -250,7 +294,9 @@ export const config = {
   // registered-kinds proxy) - a "which processes rows are pending an
   // orchestrator restart" signal, nothing else reaches into orchestrator
   // from this service.
-  orchestratorUrl: process.env.ORCHESTRATOR_URL ?? `http://orchestrator:${process.env.ORCHESTRATOR_PORT ?? 3000}`,
+  orchestratorUrl:
+    process.env.ORCHESTRATOR_URL ??
+    `http://orchestrator:${process.env.ORCHESTRATOR_PORT ?? 3000}`,
   // Service->Commands (AGENTS_TO_DO.md, 2026-08-30) - host power commands
   // (systemCommands.ts, routes/service.ts) via a D-Bus systemd-logind call.
   // Both default false: a fresh checkout, or a target project that hasn't
@@ -265,7 +311,11 @@ export const config = {
   // в файлах" - restoring FROM the very database being restored would be
   // an awkward dependency). Same volume-mount pattern as uploads.avatarsDir.
   systemStamps: {
-    dir: process.env.SYSTEM_STAMPS_DIR ?? "/workspace/apps/api/uploads/system-stamps",
-    maxUploadSizeBytes: Number(process.env.SYSTEM_STAMP_MAX_SIZE_BYTES ?? 50 * 1024 * 1024),
+    dir:
+      process.env.SYSTEM_STAMPS_DIR ??
+      "/workspace/apps/api/uploads/system-stamps",
+    maxUploadSizeBytes: Number(
+      process.env.SYSTEM_STAMP_MAX_SIZE_BYTES ?? 50 * 1024 * 1024,
+    ),
   },
 };

@@ -6082,6 +6082,15 @@ Three modes since 2026-11-10: `SIMULATION_BADGE` = `hide` / `show`
 (steady) / `blink` (the `VITE_SIMULATION_BADGE` build arg, read by
 `appEnv.js` `SIMULATION_BADGE`); empty keeps the default above.
 
+**The theme by default (2026-12-01)** - `DEFAULT_THEME` = `auto` (the
+system's, the default) / `light` / `dark` (the `VITE_DEFAULT_THEME` build
+arg, `appEnv.js` `DEFAULT_THEME`; the demo site - `dark`). It applies until
+the person picks a theme in a theme menu - that choice is kept in its own key
+(`src/theme.js` `nexusedge.theme.chosen`; CoreUI's key alone cannot tell a
+choice from the system's preference - its hook writes it on every start) and
+wins; `?theme=` wins over both. `index.html` applies it before the first
+paint (no flash of the other theme).
+
 **The footer (2026-10-31)** - on the left the installation's name
 (`VITE_PROJECT_NAME` from `PROJECT_NAME`, e.g. "Nexus Edge Demo" or a
 client's site) with the current year; on the right always "Powered by
@@ -8693,6 +8702,19 @@ plan and the decisions - iot `AGENTS_TO_DO.md` (B1).
   rows and the limits (each enabled connection's `daily_token_limit`, the
   guest account's `ai_daily_tokens`); Logs -> AI usage (`AiUsageTab.jsx`) -
   stacked bars by day, the limits as dashed lines, a hover per day, a table.
+- The guests' visits (2026-12-01, migration 113; the demo's administrator
+  sees who looked at it): the UI (`hooks/useGuestVisits.js`, in the layout)
+  reports each page a guest opens - `POST /visits/page` (recorded only for a
+  guest's session), the browser's own facts once with the first one (the
+  user agent, the language(s), the time zone, the screen, the referrer, the
+  first address; no IP address). `guest_visits` (by the session's id - the
+  same as `ai_conversations.guest_session`; user_sessions' rows go when the
+  session ends) and `guest_visit_pages` (2000 a visit at most), kept
+  `GUEST_VISITS_RETENTION_DAYS` (365; logCleanup). `GET /visits?days=`
+  (users.manage) - the visits with their pages and AI conversations; Logs ->
+  Visits (`VisitsTab.jsx`, shown only with users.manage): when, how long,
+  the browser / system / phone, the language, the time zone, where from, a
+  row opens the pages in order, the browser's facts and the conversations.
 - A role's pages (2026-10-27; `roles.pages`, migration 097; null - every
   page its rights open): the menu entries / pages it shows, on their own -
   an owner, an operator, a visitor work on the Dashboard (their rights let

@@ -29,6 +29,10 @@ const EXACT: Record<string, RoutePermission> = {
   "GET /users/directory": "authenticated",
   "GET /access/catalog": "authenticated",
   "GET /access/stream-scope": "authenticated",
+  // the guests' visits (routes/visits.ts): a page reported by any session (recorded only for a guest's); read -
+  // the administrator's (users.manage - "users, roles, the guest")
+  "POST /visits/page": "authenticated",
+  "GET /visits": "users.manage",
 
   // the orchestrator, simulations and device pushes
   "POST /system/tick": "service",

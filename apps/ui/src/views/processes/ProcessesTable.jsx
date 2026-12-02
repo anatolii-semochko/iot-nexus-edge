@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { Suspense, useState } from 'react'
 import {
   CAlert,
   CBadge,
@@ -309,7 +309,9 @@ const ProcessRow = ({
                 every Panel gets this for free here, not just aquarium's
                 own. */}
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
-              <Panel process={process} onConfigChange={onReload} />
+              <Suspense fallback={<CSpinner size="sm" />}>
+                <Panel process={process} onConfigChange={onReload} />
+              </Suspense>
               <WemRow messages={messages} />
             </div>
           </CTableDataCell>

@@ -16,3 +16,9 @@ export const SIMULATION_BADGE = ['hide', 'show', 'blink'].includes(BADGE)
   : IS_PRODUCTION
     ? 'blink'
     : 'show'
+
+// The theme before the person chose one (2026-12-01, the user): the stack's DEFAULT_THEME (the VITE_DEFAULT_THEME
+// build arg) - 'auto' (the system's), 'light' or 'dark'; unset or unknown - 'auto'. The person's own choice (the
+// header's theme menu) is remembered and wins.
+const THEME = String(import.meta.env.VITE_DEFAULT_THEME || '').toLowerCase()
+export const DEFAULT_THEME = ['auto', 'light', 'dark'].includes(THEME) ? THEME : 'auto'

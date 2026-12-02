@@ -7,6 +7,8 @@ import AiProposalsTab from './AiProposalsTab'
 import AiReportsTab from './AiReportsTab'
 import AiUsageTab from './AiUsageTab'
 import McpCallsTab from './McpCallsTab'
+import VisitsTab from './VisitsTab'
+import { useCan } from '../../access'
 import CommandLogsTab from './CommandLogsTab'
 import DeviceLogsTab from './DeviceLogsTab'
 import ProcessMessageLogsTab from './ProcessMessageLogsTab'
@@ -26,6 +28,8 @@ const TAB_DEFS = [
   { key: 'aiUsage', label: tr('AI usage') },
   // every tool an MCP client called (its service account, the input, an error)
   { key: 'mcpCalls', label: tr('MCP calls') },
+  // the guests' visits - the administrator's only (users.manage; 2026-12-01)
+  { key: 'visits', label: tr('Visits'), permission: 'users.manage' },
 ]
 
 // Registration for usePersistedState (AGENTS_TO_DO.md, 2026-08-01) -
@@ -95,7 +99,12 @@ const LogsList = () => {
   // identical field.
   const [searchResetToken, setSearchResetToken] = useState(0)
   const [pageState, setPageState] = usePersistedState('nexusedge.logsPage', PERSISTED_DEFAULTS)
-  const { activeTab } = pageState
+  const can = useCan()
+  const tabs = TAB_DEFS.filter((tab) => !tab.permission || can(tab.permission))
+  // a kept tab this person may no longer open - the first one
+  const activeTab = tabs.some((tab) => tab.key === pageState.activeTab)
+    ? pageState.activeTab
+    : tabs[0].key
   const setActiveTab = (key) => setPageState({ activeTab: key })
 
   // usePersistedState only merges top-level cookie keys (see its own doc
@@ -137,7 +146,7 @@ const LogsList = () => {
       <CCardBody>
         <CTabs activeItemKey={activeTab} onChange={setActiveTab}>
           <CTabList variant="tabs" className="mb-3">
-            {TAB_DEFS.map((tab) => (
+            {tabs.map((tab) => (
               <CTab key={tab.key} itemKey={tab.key}>
                 {tab.label}
               </CTab>
@@ -192,6 +201,7 @@ const LogsList = () => {
         {activeTab === 'aiProposals' && <AiProposalsTab />}
         {activeTab === 'aiUsage' && <AiUsageTab />}
         {activeTab === 'mcpCalls' && <McpCallsTab />}
+        {activeTab === 'visits' && <VisitsTab />}
       </CCardBody>
     </CCard>
   )

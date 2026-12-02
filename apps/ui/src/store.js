@@ -8,6 +8,7 @@
  */
 
 import { legacy_createStore as createStore } from 'redux'
+import { DEFAULT_THEME } from './appEnv'
 
 /**
  * Initial state for the Redux store
@@ -17,7 +18,8 @@ import { legacy_createStore as createStore } from 'redux'
  */
 const initialState = {
   sidebarShow: true,
-  theme: 'light',
+  // the theme before the person chose one (appEnv.js - the stack's DEFAULT_THEME)
+  theme: DEFAULT_THEME,
   // Logged-in user (AGENTS.md section 13), or null when signed out. Set via
   // `dispatch({ type: 'set', user })` - the same generic reducer as every
   // other piece of state here, read with `useSelector((state) => state.user)`.

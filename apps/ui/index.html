@@ -18,6 +18,38 @@
     <link rel="manifest" href="/manifest.json">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="shortcut icon" href="/favicon.ico">
+    <script>
+      // the theme before the first paint (src/theme.js): ?theme=..., the person's own choice, else the stack's
+      // default (VITE_DEFAULT_THEME - auto / light / dark); CoreUI's key set to it, so the app starts in it
+      (function () {
+        var modes = ['auto', 'light', 'dark']
+        var fallback = '%VITE_DEFAULT_THEME%'
+        try {
+          var param = (new URLSearchParams(location.href.split('?')[1] || '').get('theme') || '').toLowerCase()
+          var chosen = localStorage.getItem('nexusedge.theme.chosen')
+          var mode = modes.indexOf(param) >= 0 ? param : modes.indexOf(chosen) >= 0 ? chosen : modes.indexOf(fallback) >= 0 ? fallback : 'auto'
+          localStorage.setItem('coreui-free-react-admin-template-theme', mode)
+          document.documentElement.dataset.coreuiTheme =
+            mode === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode
+        } catch (e) {
+          // storage off - the app applies the default itself
+        }
+      })()
+    </script>
+    <script>
+      // the visits' statistics (Umami, 2026-12-01): its tracker when the stack names it (VITE_UMAMI_SRC,
+      // VITE_UMAMI_WEBSITE_ID build args; an unset one stays a %...% placeholder - nothing loaded)
+      ;(function () {
+        var src = '%VITE_UMAMI_SRC%'
+        var id = '%VITE_UMAMI_WEBSITE_ID%'
+        if (!/^https:\/\//.test(src) || !id || id.charAt(0) === '%') return
+        var s = document.createElement('script')
+        s.defer = true
+        s.src = src
+        s.setAttribute('data-website-id', id)
+        document.head.appendChild(s)
+      })()
+    </script>
   </head>
   <body>
     <noscript>

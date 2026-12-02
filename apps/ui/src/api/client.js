@@ -249,6 +249,14 @@ export const api = {
     }),
   // the AI's tokens by day and kind, with the day limits (Logs -> AI usage)
   getAiUsage: (days) => request(`/ai/usage?${new URLSearchParams({ days })}`),
+  // the guests' visits (2026-12-01): a page a guest opened (recorded only for a guest's session; the browser's
+  // facts with the first one), the visits for the administrator (Logs -> Visits)
+  reportVisitPage: (path, client) =>
+    request('/visits/page', {
+      method: 'POST',
+      body: JSON.stringify(client ? { path, client } : { path }),
+    }),
+  listVisits: (days) => request(`/visits?${new URLSearchParams({ days })}`),
   listAiLogs: ({ page, pageSize }) =>
     request(`/ai/logs?${new URLSearchParams({ page, pageSize })}`),
   listAiReports: ({ page, pageSize }) =>

@@ -955,5 +955,22 @@
   "The title over its page when it is opened, with the AI button": "Заголовок над сторінкою, коли її відкрито, з кнопкою ШІ",
   "The title over the Dashboard's top level, with the AI button": "Заголовок над верхнім рівнем панелі, з кнопкою ШІ",
   "Empty - \"Dashboard\" in the viewer's language": "Порожньо - «Панель» мовою глядача",
-  "Pulse - written every system tick": "Пульс - записується щотакту системи"
+  "Pulse - written every system tick": "Пульс - записується щотакту системи",
+  "Visits": "Відвідування",
+  "Browser": "Браузер",
+  "Screen": "Екран",
+  "Languages": "Мови",
+  "First address": "Перша адреса",
+  "AI conversations": "Розмови з ШІ",
+  "(untitled)": "(без назви)",
+  "messages": "повідомлень",
+  "Read them in the AI tab": "Прочитати - у вкладці AI",
+  "days": "днів",
+  "With the AI": "З ШІ",
+  "No guest visits in this period.": "За цей період гостей не було.",
+  "Started": "Початок",
+  "Duration": "Тривалість",
+  "Time zone": "Часовий пояс",
+  "Came from": "Звідки прийшов",
+  "phone": "телефон"
 }

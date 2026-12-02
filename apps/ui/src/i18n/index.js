@@ -25,15 +25,30 @@ const add = (lang, ns, data) => {
   resources[lang][ns] = { ...(resources[lang][ns] ?? {}), ...data }
 }
 const langOf = (file) => file.match(/\/([a-z]{2})\.json$/)?.[1]
-for (const [file, mod] of Object.entries(import.meta.glob('./locales/*.json', { eager: true })))
-  add(langOf(file), 'core', mod.default)
-const packages = import.meta.glob(
+// the translations - one language's files loaded (2026-12-02: all of them were in the main chunk, ~750 KB for
+// three languages; a change of language loads the page again, so the one in use is enough)
+const coreLocales = import.meta.glob('./locales/*.json', { import: 'default' })
+const packageLocales = import.meta.glob(
   ['devices/*/*/ui/locales/*.json', 'plugins/*/ui/locales/*.json'],
-  { eager: true },
+  { import: 'default' },
 )
-for (const [file, mod] of Object.entries(packages)) {
-  const ns = file.match(/\/([^/]+)\/ui\/locales\//)?.[1]
-  if (ns) add(langOf(file), ns, mod.default)
+const loaded = new Set()
+/** A language's words - the core's and every package's (English - the keys themselves, no files). */
+const loadLanguage = async (lang) => {
+  if (loaded.has(lang)) return
+  loaded.add(lang)
+  const jobs = []
+  for (const [file, load] of Object.entries(coreLocales))
+    if (langOf(file) === lang) jobs.push(load().then((data) => add(lang, 'core', data)))
+  for (const [file, load] of Object.entries(packageLocales)) {
+    const ns = file.match(/\/([^/]+)\/ui\/locales\//)?.[1]
+    if (ns && langOf(file) === lang) jobs.push(load().then((data) => add(lang, ns, data)))
+  }
+  await Promise.all(jobs)
+  // after i18n's start - its store takes them too
+  if (i18n.isInitialized)
+    for (const [ns, data] of Object.entries(resources[lang] ?? {}))
+      i18n.addResourceBundle(lang, ns, data, true, true)
 }
 
 const known = (code) => LANGUAGES.some((l) => l.code === code)
@@ -65,6 +80,13 @@ if (linked) {
 }
 
 const initial = languageFromLink ?? (known(stored()) ? stored() : browserLanguage())
+// before anything else reads a text (the modules build some at their start) - a top-level await: the
+// modules importing this one wait for it
+try {
+  await loadLanguage(initial)
+} catch {
+  // a chunk not loaded - English (the keys) till the next load
+}
 
 i18n.use(initReactI18next).init({
   resources,
@@ -113,7 +135,9 @@ export const setLanguage = (code) => {
     window.location.reload()
     return
   }
-  i18n.changeLanguage(code)
+  loadLanguage(code)
+    .catch(() => {})
+    .then(() => i18n.changeLanguage(code))
   document.documentElement.lang = code
 }
 

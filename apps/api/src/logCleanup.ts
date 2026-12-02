@@ -200,6 +200,9 @@ export async function clearLogsOlderThan(days: number): Promise<Record<string, n
     ]);
     deleted.ai_conversations = (deleted.ai_conversations ?? 0) + (r.rowCount ?? 0);
   }
+  if (config.guestVisitsRetentionDays > 0) {
+    deleted.guest_visits = (await pool.query("DELETE FROM guest_visits WHERE started_at < $1", [ago(config.guestVisitsRetentionDays)])).rowCount ?? 0;
+  }
   if (config.apiErrorRetentionDays > 0) {
     deleted.api_errors = (await pool.query("DELETE FROM api_errors WHERE created_at < $1", [ago(config.apiErrorRetentionDays)])).rowCount ?? 0;
   }

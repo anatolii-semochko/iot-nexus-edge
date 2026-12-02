@@ -955,5 +955,22 @@
   "The title over its page when it is opened, with the AI button": "Der Titel über ihrer Seite, wenn sie geöffnet ist, mit der KI-Taste",
   "The title over the Dashboard's top level, with the AI button": "Der Titel über der obersten Ebene des Dashboards, mit der KI-Taste",
   "Empty - \"Dashboard\" in the viewer's language": "Leer - „Dashboard“ in der Sprache des Betrachters",
-  "Pulse - written every system tick": "Puls - bei jedem Systemtakt geschrieben"
+  "Pulse - written every system tick": "Puls - bei jedem Systemtakt geschrieben",
+  "Visits": "Besuche",
+  "Browser": "Browser",
+  "Screen": "Bildschirm",
+  "Languages": "Sprachen",
+  "First address": "Erste Adresse",
+  "AI conversations": "KI-Gespräche",
+  "(untitled)": "(ohne Titel)",
+  "messages": "Nachrichten",
+  "Read them in the AI tab": "Nachzulesen im Tab AI",
+  "days": "Tage",
+  "With the AI": "Mit der KI",
+  "No guest visits in this period.": "In diesem Zeitraum keine Gastbesuche.",
+  "Started": "Beginn",
+  "Duration": "Dauer",
+  "Time zone": "Zeitzone",
+  "Came from": "Herkunft",
+  "phone": "Telefon"
 }

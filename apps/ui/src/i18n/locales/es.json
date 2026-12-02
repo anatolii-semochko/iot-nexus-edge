@@ -955,5 +955,22 @@
   "The title over its page when it is opened, with the AI button": "El título sobre su página cuando se abre, con el botón de la IA",
   "The title over the Dashboard's top level, with the AI button": "El título sobre el nivel superior del panel, con el botón de la IA",
   "Empty - \"Dashboard\" in the viewer's language": "Vacío - «Panel» en el idioma de quien mira",
-  "Pulse - written every system tick": "Pulso - se escribe en cada ciclo del sistema"
+  "Pulse - written every system tick": "Pulso - se escribe en cada ciclo del sistema",
+  "Visits": "Visitas",
+  "Browser": "Navegador",
+  "Screen": "Pantalla",
+  "Languages": "Idiomas",
+  "First address": "Primera dirección",
+  "AI conversations": "Conversaciones con la IA",
+  "(untitled)": "(sin título)",
+  "messages": "mensajes",
+  "Read them in the AI tab": "Se leen en la pestaña AI",
+  "days": "días",
+  "With the AI": "Con la IA",
+  "No guest visits in this period.": "No hubo visitas de invitados en este periodo.",
+  "Started": "Inicio",
+  "Duration": "Duración",
+  "Time zone": "Zona horaria",
+  "Came from": "Procedencia",
+  "phone": "teléfono"
 }

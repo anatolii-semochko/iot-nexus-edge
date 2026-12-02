@@ -279,7 +279,13 @@ export default function registerHeatingPlanner(register: any, { apiClient, logge
         const out = new Set<number>((hm.pumps ?? []).filter((p: any) => p.maintenance).map((p: any) => p.nodeId));
         const pumps = (hc.heatPumps ?? []).filter((p: any) => !disabled.has(p.nodeId) && !out.has(p.nodeId));
         const base = { ...DEFAULTS.setpointC, ...(hc.control?.setpointC ?? {}) };
-        const rooms: PlannerRoom[] = coils.map((c: any) => ({ spec: c.room, setpointC: c.setpointC?.[mode] ?? base[mode] }));
+        // the rooms' temperatures now (the heating's metrics) - their deficit is made up (model.ts roomDeficitKwh)
+        const roomNow = new Map<number, number>((hm.consumers ?? []).filter((x: any) => typeof x.roomC === "number").map((x: any) => [x.nodeId, x.roomC]));
+        const rooms: PlannerRoom[] = coils.map((c: any) => ({
+          spec: c.room,
+          setpointC: c.setpointC?.[mode] ?? base[mode],
+          ...(roomNow.has(c.nodeId) ? { roomC: roomNow.get(c.nodeId) } : {}),
+        }));
         const tanks = (hc.tanks ?? []) as { nodeId: number; volumeL: number }[];
         const avgByNode = new Map<number, number>((hm.tanks ?? []).filter((x: any) => x.avgC != null).map((x: any) => [x.nodeId, x.avgC]));
         const live = tanks.filter((t) => avgByNode.has(t.nodeId));

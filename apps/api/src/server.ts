@@ -31,6 +31,7 @@ import { deviceRoutes } from "./routes/devices.js";
 import { heartbeatControlRoutes } from "./routes/heartbeatControls.js";
 import { libraryRoutes } from "./routes/library.js";
 import { logRoutes } from "./routes/logs.js";
+import { visitRoutes } from "./routes/visits.js";
 import { mapRoutes } from "./routes/map.js";
 import { mediaRoutes } from "./routes/media.js";
 import { nodeDetailsRoutes } from "./routes/nodeDetails.js";
@@ -135,6 +136,7 @@ export async function startApiServer(): Promise<FastifyInstance> {
   await app.register(messageLevelRoutes);
   await app.register(messageSignalTimingRoutes);
   await app.register(logRoutes);
+  await app.register(visitRoutes);
   await app.register(systemTickRoutes);
   await app.register(serviceRoutes);
   await app.register(serviceDatabaseRoutes);
