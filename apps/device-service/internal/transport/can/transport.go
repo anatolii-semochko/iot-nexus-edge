@@ -50,7 +50,7 @@ func (t *Transport) Read(deviceName string, props models.ProtocolProperties, req
 	results := make([]*sdkModels.CommandValue, 0, len(reqs))
 
 	for _, req := range reqs {
-		mapping, err := mappingFor(req.Attributes, req.Type)
+		mapping, err := cfg.mappingOf(req.Attributes, req.Type)
 		if err != nil {
 			return nil, fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
 		}
@@ -97,7 +97,7 @@ func (t *Transport) Write(deviceName string, props models.ProtocolProperties, re
 	}
 
 	for i, req := range reqs {
-		mapping, err := mappingFor(req.Attributes, req.Type)
+		mapping, err := cfg.mappingOf(req.Attributes, req.Type)
 		if err != nil {
 			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
 		}
