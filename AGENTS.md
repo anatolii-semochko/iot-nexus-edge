@@ -209,11 +209,16 @@ today is deliberately generic, since no real device type exists yet under
   dynamics. A concrete device type's own runtime (`devices/.../runtime/`)
   is meant to `Register` a richer implementation once one exists.
 - The CAN transport (`internal/transport/can`, classic SocketCAN,
-  Linux-only) is a real, working raw-frame send/receive primitive, but the
-  mapping from a device resource to bytes on the bus (`mapping.go`) is
-  intentionally minimal: one resource per arbitration ID, fixed byte
-  offset/length, no bit-packed multi-signal frames (DBC-style). Revisit
-  once a real CAN device profile needs more than that.
+  Linux-only) is a real, working raw-frame send/receive primitive. The
+  mapping from a device resource to bytes on the bus (`mapping.go`): an
+  arbitration ID, a byte offset and the value type's length (Bool, Uint8,
+  Uint16, Int16, Int32, Uint32, Float32) - from the profile's resource
+  attributes, overridden per device by its transport's `canId` /
+  `byteOffset` (`config.go`, 2026-12-06). A `prefix` (up to 2 leading
+  bytes, `MaxPrefixLen`) selects among frames sharing an ID: the bus
+  caches the latest frame per (ID, prefix) (`bus.go` `LatestWith`), a
+  write prepends the prefix - e.g. one status frame per channel with the
+  channel number in byte 0. No bit-packed (DBC-style) signals.
 - The EdgeX SDK only calls `AddDevice` for a device new to metadata *this
   run* - a device that already existed from a previous run is silently
   reused without that callback firing again. Both backends must therefore
@@ -7817,14 +7822,13 @@ EdgeX device names of a new instance carry the instance's own seed key
 System singletons (data-logger, heartbeat-control - one per installation
 by design) are the only accepted `WHERE kind = ...` lookups.
 
-**Known open item - CAN addressing per instance.** A device profile's
-`canId` attribute (device-service `transport/can/mapping.go`) is per
-profile, i.e. per device TYPE: two physical nodes of the same type on one
-bus would share arbitration ids (already noted for `heartbeat`'s shared
-profile). Planned fix, before the second physical node of any type goes
-on one bus: a per-node bus address (in `nodes.bus_config`) that the
-device-service combines with the profile's per-resource id offset. Not
-needed while every node but one is virtual.
+**CAN addressing per device.** A profile's `canId` is per device type,
+but a device's transport may override it (`canId`, `byteOffset`,
+`prefix` - device-service `transport/can/config.go`, 2026-12-06): two
+nodes of one type on a bus use the same profile with their own IDs (the
+aquarium's light node: heartbeat 0x320 instead of the shared 0x301).
+Still open: a per-node bus address in `nodes.bus_config` that would
+derive the IDs instead of listing them per device.
 
 **`/log-messages?processIds=1,2,3`** (2026-10-09) - messages of several
 processes at once (`listProcessMessages` `processIds`, ANY), for a
@@ -9675,6 +9679,12 @@ Energy Ledger's README has the details.
   switches and their questions, the prices by hour - cheap / middle / dear /
   now, the price now coloured by its level, today's bought / sold / balance /
   generated / consumed, self-sufficiency coloured by `selfSufficiencyLevels`).
+  Self-sufficiency is the own generation used over the load -
+  `(PV + wind - export - curtailed) / load`, 0-100 %
+  (`devices/lib/energyShares.ts` `selfSufficiencyPct`, shared by the
+  energy field and the ledger's KPIs; 2026-12-06 - the old
+  `1 - import / load` read 0 % on a sunny day when the battery charged
+  from the grid).
 - **The heating's avatar and overview**: the avatar per the user's layout
   (electricity and COP coloured by `copLevels`, heat and the loop's
   temperature; the tank's % and °C, kWh; the fan coils' heat and the rooms'
