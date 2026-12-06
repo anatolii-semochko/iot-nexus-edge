@@ -5,6 +5,8 @@
  * by step - each step in EUR and kWh, the steps summing exactly.
  */
 
+import { selfSufficiencyPct } from "../../lib/energyShares.ts";
+
 export interface LedgerDay {
   // energy, kWh
   loadKwh: number; // the site's whole consumption (the heating's electricity included)
@@ -125,7 +127,7 @@ export function kpis(d: LedgerDay, batteryKwh: number) {
   return {
     savedEur: without - actual,
     savedPct: without > 0 ? ((without - actual) / without) * 100 : null,
-    selfSufficiencyPct: d.loadKwh > 0 ? Math.max(0, Math.min(100, (1 - d.importKwh / d.loadKwh) * 100)) : null,
+    selfSufficiencyPct: selfSufficiencyPct(d),
     ownUsePct: generation > 0 ? Math.max(0, Math.min(100, ((generation - d.exportKwh - d.curtailedKwh) / generation) * 100)) : null,
     batteryCycles: batteryKwh > 0 ? d.dischargeKwh / batteryKwh : null,
     avgBuyCtKwh: d.importKwh > 0 ? (d.costEur / d.importKwh) * 100 : null,
