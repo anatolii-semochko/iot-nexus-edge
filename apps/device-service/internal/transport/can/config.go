@@ -19,6 +19,9 @@ type deviceConfig struct {
 	// one-resource profiles: it applies to every resource of the device.
 	CanID      *uint32
 	ByteOffset *int
+	// Prefix selects the device's frame among those of its ID (see
+	// mapping.go) - a status frame per channel, the channel in byte 0.
+	Prefix []byte
 }
 
 func configFrom(props models.ProtocolProperties) (deviceConfig, error) {
@@ -41,6 +44,13 @@ func configFrom(props models.ProtocolProperties) (deviceConfig, error) {
 		}
 		cfg.ByteOffset = &off
 	}
+	if raw, ok := props["prefix"]; ok {
+		p, err := parsePrefix(fmt.Sprintf("%v", raw))
+		if err != nil {
+			return deviceConfig{}, err
+		}
+		cfg.Prefix = p
+	}
 	return cfg, nil
 }
 
@@ -61,6 +71,9 @@ func (c deviceConfig) mappingOf(attrs map[string]any, valueType string) (resourc
 	}
 	if c.ByteOffset != nil {
 		m.ByteOffset = *c.ByteOffset
+	}
+	if c.Prefix != nil {
+		m.Prefix = c.Prefix
 	}
 	return m, nil
 }

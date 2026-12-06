@@ -14,8 +14,10 @@ import (
 // supported yet - each mapped resource occupies its own byte range.
 func byteLengthFor(valueType string) (int, error) {
 	switch valueType {
-	case common.ValueTypeBool:
+	case common.ValueTypeBool, common.ValueTypeUint8:
 		return 1, nil
+	case common.ValueTypeUint16, common.ValueTypeInt16:
+		return 2, nil
 	case common.ValueTypeInt32, common.ValueTypeUint32, common.ValueTypeFloat32:
 		return 4, nil
 	default:
@@ -29,6 +31,12 @@ func decodeValue(valueType string, field []byte) (any, error) {
 	switch valueType {
 	case common.ValueTypeBool:
 		return field[0] != 0, nil
+	case common.ValueTypeUint8:
+		return field[0], nil
+	case common.ValueTypeUint16:
+		return binary.LittleEndian.Uint16(field), nil
+	case common.ValueTypeInt16:
+		return int16(binary.LittleEndian.Uint16(field)), nil
 	case common.ValueTypeInt32:
 		return int32(binary.LittleEndian.Uint32(field)), nil
 	case common.ValueTypeUint32:
@@ -54,6 +62,30 @@ func encodeValue(valueType string, value any, dst []byte) error {
 		} else {
 			dst[0] = 0
 		}
+		return nil
+
+	case common.ValueTypeUint8:
+		v, ok := value.(uint8)
+		if !ok {
+			return fmt.Errorf("expected uint8 value, got %T", value)
+		}
+		dst[0] = v
+		return nil
+
+	case common.ValueTypeUint16:
+		v, ok := value.(uint16)
+		if !ok {
+			return fmt.Errorf("expected uint16 value, got %T", value)
+		}
+		binary.LittleEndian.PutUint16(dst, v)
+		return nil
+
+	case common.ValueTypeInt16:
+		v, ok := value.(int16)
+		if !ok {
+			return fmt.Errorf("expected int16 value, got %T", value)
+		}
+		binary.LittleEndian.PutUint16(dst, uint16(v))
 		return nil
 
 	case common.ValueTypeInt32:

@@ -17,6 +17,31 @@ type cachedFrame struct {
 	receivedAt time.Time
 }
 
+// MaxPrefixLen is the longest frame prefix a resource can select by (see
+// frameKey).
+const MaxPrefixLen = 2
+
+// frameKey is a cache slot: an arbitration ID alone (n = 0), or the ID with
+// the frame's first n data bytes - a node that multiplexes one ID (a status
+// frame per channel: channel @0; a setting per channel and field: channel
+// @0, field @1) keeps one latest frame per selector, not one per ID.
+type frameKey struct {
+	id     uint32
+	n      uint8
+	b0, b1 byte
+}
+
+func keyOf(id uint32, prefix []byte) frameKey {
+	k := frameKey{id: id, n: uint8(len(prefix))}
+	if len(prefix) > 0 {
+		k.b0 = prefix[0]
+	}
+	if len(prefix) > 1 {
+		k.b1 = prefix[1]
+	}
+	return k
+}
+
 // busConn is one open CAN interface, shared by every device bound to it. A
 // background goroutine continuously reads frames and caches the latest one
 // per arbitration ID, since physical nodes broadcast telemetry on their own
@@ -32,7 +57,7 @@ type busConn struct {
 	dead atomic.Bool
 
 	mu     sync.RWMutex
-	latest map[uint32]cachedFrame
+	latest map[frameKey]cachedFrame
 
 	stop chan struct{}
 }
@@ -40,13 +65,13 @@ type busConn struct {
 // newBusConn opens `ifaceName`; `latest` - the frames a previous
 // connection to it had cached (kept across a reopen - each still carries
 // its true receipt time), nil for none.
-func newBusConn(ifaceName string, lc logger.LoggingClient, latest map[uint32]cachedFrame) (*busConn, error) {
+func newBusConn(ifaceName string, lc logger.LoggingClient, latest map[frameKey]cachedFrame) (*busConn, error) {
 	conn, err := Open(ifaceName)
 	if err != nil {
 		return nil, err
 	}
 	if latest == nil {
-		latest = make(map[uint32]cachedFrame)
+		latest = make(map[frameKey]cachedFrame)
 	}
 
 	b := &busConn{
@@ -75,9 +100,7 @@ func (b *busConn) readLoop(ifaceName string) {
 			}
 		}
 
-		b.mu.Lock()
-		b.latest[frame.ID] = cachedFrame{frame: frame, receivedAt: time.Now()}
-		b.mu.Unlock()
+		b.store(frame, time.Now())
 	}
 }
 
@@ -94,10 +117,28 @@ func (b *busConn) readLoop(ifaceName string) {
 // stamped stale data as fresh, defeating those checks for any physically
 // silent node).
 func (b *busConn) Latest(id uint32) (Frame, time.Time, bool) {
+	return b.LatestWith(id, nil)
+}
+
+// LatestWith is Latest for the frames of `id` whose data starts with
+// `prefix` (at most MaxPrefixLen bytes; empty - any frame of the ID).
+func (b *busConn) LatestWith(id uint32, prefix []byte) (Frame, time.Time, bool) {
 	b.mu.RLock()
 	defer b.mu.RUnlock()
-	c, ok := b.latest[id]
+	c, ok := b.latest[keyOf(id, prefix)]
 	return c.frame, c.receivedAt, ok
+}
+
+// store caches a received frame under its ID and under each of its
+// prefixes (1..MaxPrefixLen data bytes).
+func (b *busConn) store(f Frame, at time.Time) {
+	c := cachedFrame{frame: f, receivedAt: at}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.latest[keyOf(f.ID, nil)] = c
+	for n := 1; n <= MaxPrefixLen && n <= len(f.Data); n++ {
+		b.latest[keyOf(f.ID, f.Data[:n])] = c
+	}
 }
 
 // stale tells whether this connection no longer reaches the interface
@@ -113,10 +154,10 @@ func (b *busConn) stale() bool {
 }
 
 // frames is a copy of the cached frames (handed to a reopened connection).
-func (b *busConn) frames() map[uint32]cachedFrame {
+func (b *busConn) frames() map[frameKey]cachedFrame {
 	b.mu.RLock()
 	defer b.mu.RUnlock()
-	out := make(map[uint32]cachedFrame, len(b.latest))
+	out := make(map[frameKey]cachedFrame, len(b.latest))
 	for id, f := range b.latest {
 		out[id] = f
 	}

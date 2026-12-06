@@ -55,9 +55,9 @@ func (t *Transport) Read(deviceName string, props models.ProtocolProperties, req
 			return nil, fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
 		}
 
-		frame, receivedAt, ok := bus.Latest(mapping.ArbitrationID)
+		frame, receivedAt, ok := bus.LatestWith(mapping.ArbitrationID, mapping.Prefix)
 		if !ok {
-			return nil, fmt.Errorf("resource %s: no data received yet for CAN ID 0x%X", req.DeviceResourceName, mapping.ArbitrationID)
+			return nil, fmt.Errorf("resource %s: no data received yet for CAN ID 0x%X%s", req.DeviceResourceName, mapping.ArbitrationID, prefixText(mapping.Prefix))
 		}
 		if mapping.ByteOffset+mapping.Length > len(frame.Data) {
 			return nil, fmt.Errorf("resource %s: byte range [%d:%d] out of bounds for %d-byte frame 0x%X",
@@ -103,17 +103,23 @@ func (t *Transport) Write(deviceName string, props models.ProtocolProperties, re
 		}
 
 		frameLen := mapping.ByteOffset + mapping.Length
+		if frameLen < len(mapping.Prefix) {
+			frameLen = len(mapping.Prefix)
+		}
 		data := make([]byte, frameLen)
-		// Preserve the other signals already carried by this arbitration ID,
-		// since one CAN ID may in principle be shared - see mapping.go.
-		// receivedAt is irrelevant here, only the byte layout is reused.
-		if existing, _, ok := bus.Latest(mapping.ArbitrationID); ok {
+		// Preserve the other signals already carried by this arbitration ID
+		// (and selector prefix), since one CAN ID may in principle be shared
+		// - see mapping.go. receivedAt is irrelevant here, only the byte
+		// layout is reused.
+		if existing, _, ok := bus.LatestWith(mapping.ArbitrationID, mapping.Prefix); ok {
 			n := copy(data, existing.Data)
 			if n < len(existing.Data) {
 				data = append(data, existing.Data[n:]...)
 			}
 		}
 
+		// the selector bytes (a channel, a field) lead the frame
+		copy(data, mapping.Prefix)
 		if err := encodeValue(req.Type, params[i].Value, data[mapping.ByteOffset:mapping.ByteOffset+mapping.Length]); err != nil {
 			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
 		}
@@ -157,7 +163,7 @@ func (t *Transport) ensureBus(ifaceName string) (*busConn, error) {
 	// An open connection is reused while it still reaches the interface;
 	// one that doesn't (a re-plugged adapter, a dead reader) is reopened
 	// here, on the next read / write - no service restart needed.
-	var latest map[uint32]cachedFrame
+	var latest map[frameKey]cachedFrame
 	if b, ok := t.bus[ifaceName]; ok {
 		if !b.stale() {
 			return b, nil
