@@ -8667,7 +8667,9 @@ plan and the decisions - iot `AGENTS_TO_DO.md` (B1).
   held on some instances - with their units' process / node / device ids);
   `ui/src/access.js` - `useCan()` / `canAny()` / `SECTION_PERMISSIONS`: the
   menu and the pages by a section's permissions (no right - no entry, a
-  direct link - "no access"), Service's tabs, the action buttons (process
+  direct link - "no access"; the Simulator opens with `devices.simulate` or
+  `simulation.view` - it is the Processes table of the simulation processes,
+  its controls gated by the rights, 2026-12-12), Service's tabs, the action buttons (process
   ON / OFF - control, settings / delete - manage; a device's value -
   write / simulate, settings - manage; a node's settings, groups,
   simulation; Library sync / add; a proposal's Accept / Reject -

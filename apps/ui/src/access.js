@@ -43,7 +43,10 @@ export const SECTION_PERMISSIONS = {
   '/ai-assistant': ['ai.use'],
   '/nodes': ['nodes.view'],
   '/devices': ['devices.view'],
-  '/simulator': ['devices.simulate'],
+  // the simulation processes' list - the Processes page's table, its controls gated by the rights; seeing
+  // which units are simulated opens it too (2026-12-12: the guest engineer / administrator roles list the page,
+  // but with devices.simulate only - a configuration right - it said "no access")
+  '/simulator': ['devices.simulate', 'simulation.view'],
   '/processes': ['processes.view'],
   '/live-events': ['devices.view'],
   '/logs': ['logs.view'],
