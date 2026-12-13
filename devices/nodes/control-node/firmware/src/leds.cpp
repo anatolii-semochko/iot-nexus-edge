@@ -21,6 +21,16 @@ void ledsInit() {
   digitalWrite(PIN_LED_RED, LOW);
 }
 
+void ledsStartupTest() {
+  digitalWrite(PIN_LED_GREEN, HIGH);
+  digitalWrite(PIN_LED_YELLOW, HIGH);
+  digitalWrite(PIN_LED_RED, HIGH);
+  delay(LED_TEST_MS);
+  digitalWrite(PIN_LED_GREEN, LOW);
+  digitalWrite(PIN_LED_YELLOW, LOW);
+  digitalWrite(PIN_LED_RED, LOW);
+}
+
 void ledsUpdate(unsigned long now, WatchdogState state, bool justReceivedPulse) {
   if (justReceivedPulse) {
     greenWindowEndAt = now + LED_GREEN_PULSE_ON_MS;

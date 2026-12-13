@@ -10,16 +10,16 @@
 // when NexusEdge IS alive, never required for the watchdog logic itself
 // to function correctly.
 //
-// UNTESTED against real hardware as of writing - see config.h's own
-// header note and ../README.md before flashing.
 
 #include <Arduino.h>
 
 #include "buzzer.h"
 #include "can_bus.h"
 #include "config.h"
+#include "fan.h"
 #include "leds.h"
 #include "mute_button.h"
+#include "power_monitor.h"
 #include "reset_output.h"
 #include "sensor.h"
 #include "watchdog.h"
@@ -27,13 +27,24 @@
 static uint32_t heartbeatCounter = 0;
 static unsigned long lastHeartbeatSentAt = 0;
 static unsigned long lastMirrorSentAt = 0;
+static unsigned long lastPowerReadAt = 0;
+
+static void sendPower(uint8_t index, uint32_t idVi, uint32_t idW) {
+  PowerReading r;
+  powerMonitorRead(index, &r);  // NaN values on a failed read
+  canSendFloatPair(idVi, r.volts, r.amps);
+  canSendFloat(idW, r.watts);
+}
 
 void setup() {
+  fanInit();  // first: the fan runs at 100 % from the very start
+  resetOutputInit();
   ledsInit();
   buzzerInit();
   muteButtonInit();
-  resetOutputInit();
-  sensorInit();
+  ledsStartupTest();
+  sensorInit();  // starts I2C for the power monitors too
+  powerMonitorInit();
   watchdogInit();
   canBusInit();
 }
@@ -43,9 +54,11 @@ void loop() {
 
   // 1. Poll CAN for a fresh pulse frame - payload never inspected, only
   // arrival matters (config.h's own CAN_ID_PULSE comment).
-  uint8_t rxData[8];
-  uint8_t rxLen;
-  bool pulseReceived = canBusReceive(CAN_ID_PULSE, rxData, &rxLen);
+  bool pulseReceived = false;
+  bool fanCommandReceived = false;
+  uint8_t fanPercent = 0;
+  canBusPoll(&pulseReceived, &fanCommandReceived, &fanPercent);
+  if (fanCommandReceived) fanCommand(now, fanPercent);
 
   // 2. Debounced button read.
   muteButtonUpdate(now);
@@ -58,6 +71,7 @@ void loop() {
   ledsUpdate(now, watchdogLedState(), pulseReceived);
   buzzerUpdate(now, watchdogBuzzerStage(), watchdogIsMuted());
   resetOutputUpdate(now);
+  fanUpdate(now, watchdogPulseOk());
 
   // 5. This node's own heartbeat, once/sec - the node -> NexusEdge
   // liveness direction (sensor/heartbeat's own contract.schema.ts).
@@ -84,5 +98,14 @@ void loop() {
     canSendLeds(ledsGreenIsOn(), ledsYellowIsOn(), ledsRedIsOn());
     canSendBool(CAN_ID_BUZZER, buzzerIsSounding());
     canSendBool(CAN_ID_BUTTON, muteButtonIsPressed());
+    canSendFanState(fanDutyPercent(), fanFailsafe());
+  }
+
+  // 8. Power monitors: #1 (Pi 5 V) always reported (NaN if missing),
+  // #2 (CAN bus 24 V) only when fitted.
+  if (now - lastPowerReadAt >= POWER_READ_INTERVAL_MS) {
+    lastPowerReadAt = now;
+    sendPower(0, CAN_ID_PI_POWER_VI, CAN_ID_PI_POWER_W);
+    if (powerMonitorFitted(1)) sendPower(1, CAN_ID_BUS_POWER_VI, CAN_ID_BUS_POWER_W);
   }
 }

@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "rcb_bridge")(type "KiCad")(uri "${KIPRJMOD}/rcb_bridge.pretty")(options "")(descr "Project footprints"))
+)

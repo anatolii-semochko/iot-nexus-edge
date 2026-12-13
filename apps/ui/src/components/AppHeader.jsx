@@ -24,6 +24,7 @@ import { Link } from 'react-router-dom'
 import BrandMark from './BrandMark'
 import { HOME_HOST, homeUrl } from '../homeSite'
 import { PROJECT_NAME } from '../projectName'
+import { THEME_KEY, chooseTheme } from '../theme'
 import { MESSAGES_PAGE, pageShown } from '../access'
 import {
   CBadge,
@@ -61,7 +62,7 @@ import { useTranslation } from 'react-i18next'
  */
 const AppHeader = ({ bleed = false, scroller = null }) => {
   const headerRef = useRef()
-  const { colorMode, setColorMode } = useColorModes('coreui-free-react-admin-template-theme')
+  const { colorMode, setColorMode } = useColorModes(THEME_KEY)
   const { t, i18n } = useTranslation()
 
   const dispatch = useDispatch()
@@ -174,7 +175,7 @@ const AppHeader = ({ bleed = false, scroller = null }) => {
                 className="d-flex align-items-center"
                 as="button"
                 type="button"
-                onClick={() => setColorMode('light')}
+                onClick={() => chooseTheme(setColorMode, 'light')}
               >
                 <CIcon className="me-2" icon={cilSun} size="lg" /> {t('Light')}
               </CDropdownItem>
@@ -183,7 +184,7 @@ const AppHeader = ({ bleed = false, scroller = null }) => {
                 className="d-flex align-items-center"
                 as="button"
                 type="button"
-                onClick={() => setColorMode('dark')}
+                onClick={() => chooseTheme(setColorMode, 'dark')}
               >
                 <CIcon className="me-2" icon={cilMoon} size="lg" /> {t('Dark')}
               </CDropdownItem>
@@ -192,7 +193,7 @@ const AppHeader = ({ bleed = false, scroller = null }) => {
                 className="d-flex align-items-center"
                 as="button"
                 type="button"
-                onClick={() => setColorMode('auto')}
+                onClick={() => chooseTheme(setColorMode, 'auto')}
               >
                 <CIcon className="me-2" icon={cilContrast} size="lg" /> {t('Auto')}
               </CDropdownItem>

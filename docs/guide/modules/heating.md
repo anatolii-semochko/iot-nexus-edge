@@ -36,7 +36,9 @@ A heating system's settings - Processes -> its heating -> the settings button: t
 The planner makes the heat pumps' plan ahead, slot by slot, for every heating
 system - the heat, the units, the store, the rooms' comfort margin - against
 the prices, the sun and the Ledger's signal, and shows what it saves against
-the plain band control.
+the plain band control. It starts from the rooms as they are: a room colder
+than its setpoint is brought back first - a small deficit from the rooms'
+comfort margin, the rest as extra heat over the next two hours.
 
 | Strategy | What it does |
 |---|---|
@@ -45,6 +47,9 @@ the plain band control.
 | Comfort | The rooms always at their setpoint - the tanks alone carry the dear hours |
 | The sun | The sun's surplus stored as heat - the tanks filled higher while it shines |
 
-The strategy is **fixed** (you choose it) or **cheapest** - at each plan, the
-one with the least electricity. The AI can make the day's heating plan on a
-schedule.
+The strategy is **fixed** (you choose it), **cheapest** - at each plan, the
+one with the least electricity - or **balanced**: at each plan, the one whose
+electricity, heat pump wear (starts, running hours) and room comfort cost the
+least together, each at the system's own weights. Balanced won't save a few
+cents with extra starts or rooms below their setpoint. The AI can make the
+day's heating plan on a schedule.

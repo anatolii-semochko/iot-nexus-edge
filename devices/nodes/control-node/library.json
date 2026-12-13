@@ -1,5 +1,5 @@
 {
   "id": "node-control-node",
   "name": "Control Node",
-  "description": "Raspberry Pi watchdog / enclosure monitor - STM32 board on the enclosure's CAN bus, autonomous LED/buzzer/reset escalation plus enclosure temperature/humidity."
+  "description": "Raspberry Pi watchdog / enclosure monitor on the Raspberry Control Board - STM32 node on the enclosure's CAN bus: autonomous LED / buzzer / reset escalation, enclosure temperature / humidity, Pi fan failsafe and power monitoring; the board also carries the Pi 4, its CAN interface and 24 V power for the Pi and the bus."
 }

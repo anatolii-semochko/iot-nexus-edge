@@ -1,4 +1,6 @@
-FROM node:22-alpine AS base
+# Alpine pinned: the runtime's postgresql16-client is gone from 3.25 (the
+# floating node:22-alpine moved there, 2026-12-06)
+FROM node:22-alpine3.24 AS base
 WORKDIR /workspace
 RUN corepack enable
 

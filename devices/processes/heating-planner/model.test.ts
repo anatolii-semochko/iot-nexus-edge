@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needKw, planHeating, type PlannerSlot, type PlannerSystem } from "./model.ts";
+import { needKw, planHeating, roomDeficitKwh, type PlannerSlot, type PlannerSystem } from "./model.ts";
 
 const pump = { ratedHeatKw: 12, ratedCoolKw: 10, nominalFlowLpm: 34, fanRatedRpm: 650 };
 const room = { spec: { uaKwK: 0.1, capacityKwhK: 3, gainsKw: 1 }, setpointC: 21 };
@@ -104,5 +104,16 @@ describe("the plan", () => {
     const noMargin = planHeating(system({ tankAvgC: 35, comfortK: 0 }), slots(peak));
     expect(noMargin.slots.every((s) => s.roomOffsetK === 0)).toBe(true);
     expect(plan.energyEur).toBeLessThanOrEqual(noMargin.energyEur + 1e-9);
+  });
+
+  it("the rooms below their setpoint now - more heat at once, till they are back (not only held)", () => {
+    const flat = slots(Array(16).fill(30));
+    const cold = { ...room, roomC: 18 }; // 3 K below
+    expect(roomDeficitKwh("heating", [cold, room])).toBeCloseTo(9, 6);
+    const atSetpoint = planHeating(system({ tankAvgC: 35 }), flat);
+    const below = planHeating(system({ tankAvgC: 35, rooms: [cold, cold, cold, cold] }), flat);
+    const firstHours = (p: typeof below) => p.slots.slice(0, 8).reduce((a, x) => a + x.heatKw * 0.25, 0);
+    // the deficit 4 x 9 kWh = 36 kWh, 30 of them beyond the 0.5 K margin - made up in the first 2 hours
+    expect(firstHours(below) - firstHours(atSetpoint)).toBeGreaterThan(25);
   });
 });

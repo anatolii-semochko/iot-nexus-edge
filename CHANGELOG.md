@@ -3,7 +3,59 @@
 The notable changes of Nexus Edge, newest first. The dated decisions behind
 them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 
-## 1.0.0 - the first public release (unreleased - dated when tagged)
+## 1.1.0 - the metal shop, the Control Node, the light on CAN, public readiness (2026-12-13)
+
+### The metal shop (a new example site)
+
+- **The metal-shop package** - the shop's 3D plan with each zone's gauges, outlines,
+  status lamps and its own popup; the anodizing line (baths, hoist, rectifier), the
+  drying oven, QC and packing, the shop utilities (compressor, chiller, DI water), the
+  blanks and CNC machining with OEE, the chemistry and wastewater zone
+  (`chem-wastewater`, node type `chemical-tank`) and the shop's live summary.
+- **Live pictures** - the hoist on its timeline, the CNC doors and heads, the band saw,
+  the people at work (the operator, the line worker with his cart, the packer), the
+  units' action panels, orders, analysis popups (efficiency, utilisation,
+  maintenance, consumption) and a showcase pace round the clock.
+- **Energy and AI** - the baths heated by the electricity's price rank, the shop as a
+  load of the site with its 15-minute peak; AI tools `metalShop.shift`,
+  `metalShop.batch`, `metalShop.anomalies`; the guide's factory module page.
+
+### Hardware
+
+- **The Control Node published** - the board's KiCad design, Gerbers, BOM and
+  firmware README; the INA226 power monitor and a fan with its failsafe.
+- **CAN per device** - a device's transport may set its own CAN ID and byte offset
+  over the profile; a leading-byte prefix selects frames that share an ID; the codec
+  reads and writes Uint8 / Uint16 / Int16 (the aquarium's light node on the real
+  board).
+
+### The platform
+
+- **Public readiness** - the default theme from the stack, the guests' visits for
+  the administrator (Logs -> Visits) and the Umami tracker, sign-in limits, a lighter
+  start of the UI.
+- **Records kept** - AI conversations, reports, a person's commands and API errors
+  in the database; the server's backups in Service -> Database.
+- **The AI Assistant** acts through its account `ai-agent`'s own roles; a guest's
+  conversation survives an off-topic turn; model calls retried; heating and weather
+  AI tools.
+- **Energy** - self-sufficiency from the own generation used ((PV + wind - export -
+  curtailed) / load), shared by the energy field and the ledger; the heating planner's
+  Balanced choice and making up a deficit.
+- **The Energy Ledger's learning** - the forecast's corrections (the consumption by
+  weekday-hour, the PV and wind factors) learnt against the forecast before them: they
+  no longer cancel themselves every other round (the consumption fell 5-15 % short).
+- **The interface** - tables fit a phone, a hover line and pulse dot on the charts,
+  a title on every dashboard page, the batteries' chart both ways; the Simulator
+  opens with `simulation.view` (the guest engineer and administrator roles); the new
+  logo.
+- **The guide** - the section pages filled with screenshots in four languages.
+
+### Changed
+
+- The API image on `node:22-alpine3.24` (postgresql16-client is gone from 3.25).
+
+## 1.0.0 - the first public release (2026-11-12)
 
 The open core of the platform, as the public demo runs it.
 

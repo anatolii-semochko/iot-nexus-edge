@@ -31,3 +31,5 @@ pnpm-debug.log*
 
 # source archives kept locally only
 *.zip
+# except the boards' fabrication archives (Gerbers) - published with the package (the site serves them)
+!devices/**/pcb/fabrication/*.zip

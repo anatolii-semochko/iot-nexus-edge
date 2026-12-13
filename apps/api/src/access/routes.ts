@@ -29,6 +29,10 @@ const EXACT: Record<string, RoutePermission> = {
   "GET /users/directory": "authenticated",
   "GET /access/catalog": "authenticated",
   "GET /access/stream-scope": "authenticated",
+  // the guests' visits (routes/visits.ts): a page reported by any session (recorded only for a guest's); read -
+  // the administrator's (users.manage - "users, roles, the guest")
+  "POST /visits/page": "authenticated",
+  "GET /visits": "users.manage",
 
   // the orchestrator, simulations and device pushes
   "POST /system/tick": "service",
@@ -103,6 +107,7 @@ const EXACT: Record<string, RoutePermission> = {
   "GET /service/database/download": "service.database.backup",
   "GET /service/database/download-logs": "service.database.backup",
   "GET /service/database/stamps": "service.view",
+  "GET /service/database/backups": "service.view",
   "POST /service/database/stamps": "service.database.backup",
   "DELETE /service/database/stamps/:filename": "service.database.backup",
   "POST /service/database/stamps/:filename/apply": "service.database.restore",

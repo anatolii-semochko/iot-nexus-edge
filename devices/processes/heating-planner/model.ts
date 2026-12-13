@@ -48,6 +48,9 @@ export interface PlannerSlot {
 export interface PlannerRoom {
   spec: RoomSpec;
   setpointC: number;
+  // the room's temperature now (measured) - its deficit is made up (2026-12-02, the prod office: the plan
+  // assumed the rooms at their setpoint and only held them, the rooms 1-3.5 K below never caught up)
+  roomC?: number;
 }
 
 export interface PlannerSystem {
@@ -65,6 +68,7 @@ export interface PlannerSystem {
   boostCtKwh: number;
   comfortCtKwhH: number;
   baselineTankC?: number; // the band control's tanks (the baseline's COP) - else the store's middle
+  recoverH?: number; // the rooms' deficit beyond the comfort margin made up over these first hours (default 2)
 }
 
 export interface PlannedHeatSlot {
@@ -104,6 +108,15 @@ export function needKw(mode: Mode, rooms: PlannerRoom[], outdoorC: number, minut
   }, 0);
 }
 
+/** The rooms' deficit now (kWh): their capacity times how far they are off the setpoint (heating - below, cooling - above). */
+export function roomDeficitKwh(mode: Mode, rooms: PlannerRoom[]): number {
+  return rooms.reduce((a, r) => {
+    if (r.roomC == null || !Number.isFinite(r.roomC)) return a;
+    const off = mode === "heating" ? r.setpointC - r.roomC : r.roomC - r.setpointC;
+    return a + Math.max(0, off) * r.spec.capacityKwhK;
+  }, 0);
+}
+
 /** The electricity's money for `kw` over `hours`: the cheap part (the surplus) at the sell price, the rest at the buy price. */
 const electricityEur = (s: PlannerSlot, kw: number, hours: number) => {
   const cheap = Math.min(kw, Math.max(0, s.cheapKw));
@@ -121,7 +134,11 @@ export function planHeating(sys: PlannerSystem, slots: PlannerSlot[]): HeatPlan 
   const step = size / LEVELS;
   // the store's level: the rooms' margin at the bottom, the tanks above it
   const stored = heating ? sys.tankAvgC - sys.store.minC : sys.store.maxC - sys.tankAvgC;
-  const start = Math.max(0, Math.min(size, marginKwh + sys.tankPerK * stored));
+  // the rooms off their setpoint now: their margin used (the level lower); beyond the margin - an extra need
+  // over the first hours (the rooms brought back)
+  const deficit = roomDeficitKwh(sys.mode, sys.rooms);
+  const start = Math.max(0, Math.min(size, marginKwh - Math.min(deficit, marginKwh) + sys.tankPerK * Math.max(0, stored)));
+  const excessKwh = Math.max(0, deficit - marginKwh);
   const tankAt = (level: number) => {
     const k = sys.tankPerK > 0 ? Math.max(0, level - marginKwh) / sys.tankPerK : 0;
     return heating ? sys.store.minC + k : sys.store.maxC - k;
@@ -149,7 +166,14 @@ export function planHeating(sys: PlannerSystem, slots: PlannerSlot[]): HeatPlan 
     if (units && sys.comfortModulation < 1) out.push({ n: units, mod: 1, kw: outputs.reduce((a, b) => a + b, 0) });
     return out;
   };
-  const needs = slots.map((s) => needKw(sys.mode, sys.rooms, s.outdoorC, s.minute, s.weekday, s.setbackK));
+  const recoverH = Math.max(0.25, sys.recoverH ?? 2);
+  let recoverLeft = recoverH;
+  const needs = slots.map((s) => {
+    const base = needKw(sys.mode, sys.rooms, s.outdoorC, s.minute, s.weekday, s.setbackK);
+    const h = Math.min(s.hours, recoverLeft);
+    recoverLeft -= h;
+    return base + (h > 0 && excessKwh > 0 ? (excessKwh * h) / recoverH / s.hours : 0);
+  });
   const choices = slots.map((s, i) => choicesOf(s, needs[i]));
 
   // the heat's mean cost over the horizon (the terminal value of the store's change)

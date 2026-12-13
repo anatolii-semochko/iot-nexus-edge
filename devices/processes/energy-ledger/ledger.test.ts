@@ -141,6 +141,16 @@ describe("the learning", () => {
     expect(c.load["3-8"]).toBeCloseTo(0, 6);
   });
 
+  it("keeps a learnt correction: compares the actual with the forecast before the corrections", () => {
+    // the consumption 30 kW over the raw forecast all day; the plan already added a 30 kW correction, so the
+    // corrected forecast hit it - the learning must still say 30, not the 0 left over (2026-12-13: it said 0,
+    // dropped the correction the next round, the forecast fell 10-15 % short on alternate rounds)
+    const corrected: Sample[] = samples.map((x) => ({ ...x, loadR: 100, loadF: 130, loadA: 130, pvR: x.pvF / 0.9, pvA: x.pvF }));
+    const c = correctionsOf(corrected, 10);
+    expect(c.load["3-8"]).toBeCloseTo(30, 6);
+    expect(c.pvFactor).toBeCloseTo(0.9, 6);
+  });
+
   it("measures the forecast's accuracy", () => {
     const a = accuracyOf(samples.slice(0, 96));
     expect(a.generationPct!).toBeGreaterThan(85);

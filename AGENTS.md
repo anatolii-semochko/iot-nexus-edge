@@ -209,11 +209,16 @@ today is deliberately generic, since no real device type exists yet under
   dynamics. A concrete device type's own runtime (`devices/.../runtime/`)
   is meant to `Register` a richer implementation once one exists.
 - The CAN transport (`internal/transport/can`, classic SocketCAN,
-  Linux-only) is a real, working raw-frame send/receive primitive, but the
-  mapping from a device resource to bytes on the bus (`mapping.go`) is
-  intentionally minimal: one resource per arbitration ID, fixed byte
-  offset/length, no bit-packed multi-signal frames (DBC-style). Revisit
-  once a real CAN device profile needs more than that.
+  Linux-only) is a real, working raw-frame send/receive primitive. The
+  mapping from a device resource to bytes on the bus (`mapping.go`): an
+  arbitration ID, a byte offset and the value type's length (Bool, Uint8,
+  Uint16, Int16, Int32, Uint32, Float32) - from the profile's resource
+  attributes, overridden per device by its transport's `canId` /
+  `byteOffset` (`config.go`, 2026-12-06). A `prefix` (up to 2 leading
+  bytes, `MaxPrefixLen`) selects among frames sharing an ID: the bus
+  caches the latest frame per (ID, prefix) (`bus.go` `LatestWith`), a
+  write prepends the prefix - e.g. one status frame per channel with the
+  channel number in byte 0. No bit-packed (DBC-style) signals.
 - The EdgeX SDK only calls `AddDevice` for a device new to metadata *this
   run* - a device that already existed from a previous run is silently
   reused without that callback firing again. Both backends must therefore
@@ -1180,6 +1185,28 @@ own convention) each light up/dim independently as the mouse crosses
 between them - reads as the whole expanded panel's own background
 flickering. Applies to any table built with this hook, not just the one
 it was first caught on.
+
+**Tables on a phone** (`components/table/narrow.jsx`, 2026-11-17): below
+Bootstrap's md (768 px) a table keeps the columns a person looks for first
+(the name, the main value, the actions) and hides the rest - no sideways
+scroll one has to know about. `WIDE_ONLY` on a header / data cell hides it
+on a phone; `NARROW_ONLY` shows something only there (a toggle, a short
+form of a value - the process under a message, the status under a name);
+`WIDE_ONLY_INLINE` for an inline label (a button's text - the icon stays).
+The hidden columns go into the row's expanded part as label - value lines:
+`<NarrowFields fields={[{ label, value }]} />` (seen only on a phone, empty
+values left out) before the expanded part's own content; a row with no
+expanded part of its own gets `<ExpandToggleButton className={NARROW_ONLY}>`
+and `<NarrowFieldsRow>` under it. `<SmartDateTime iso>` - "Today, 14:30" wide,
+the day in digits over the time on a phone. CSS (`scss/style.scss`):
+`ne-row-actions` wraps a row's icon buttons two a line on a phone
+(`ne-row-actions-wide` - text buttons of 4rem), `ne-table-preview` narrows a
+row's small picture to 5rem (an SVG one stretches -
+`preserveAspectRatio="none"`), `<pre>` in a table wraps. A grid that is a
+matrix (the aquarium's safety rules - conditions x services) becomes a card
+per row on a phone instead. Every core list (Nodes, Devices, Processes /
+Simulator, Users, Library, Live Events, the Logs tabs, Service -> Config ->
+Dashboard) and the aquarium's Service / History tables fit 390 px.
 
 **Persisted page state** (`hooks/usePersistedState.js` +
 `utils/cookies.js`): filters, search text, page size, and which rows are
@@ -6060,6 +6087,15 @@ Three modes since 2026-11-10: `SIMULATION_BADGE` = `hide` / `show`
 (steady) / `blink` (the `VITE_SIMULATION_BADGE` build arg, read by
 `appEnv.js` `SIMULATION_BADGE`); empty keeps the default above.
 
+**The theme by default (2026-12-01)** - `DEFAULT_THEME` = `auto` (the
+system's, the default) / `light` / `dark` (the `VITE_DEFAULT_THEME` build
+arg, `appEnv.js` `DEFAULT_THEME`; the demo site - `dark`). It applies until
+the person picks a theme in a theme menu - that choice is kept in its own key
+(`src/theme.js` `nexusedge.theme.chosen`; CoreUI's key alone cannot tell a
+choice from the system's preference - its hook writes it on every start) and
+wins; `?theme=` wins over both. `index.html` applies it before the first
+paint (no flash of the other theme).
+
 **The footer (2026-10-31)** - on the left the installation's name
 (`VITE_PROJECT_NAME` from `PROJECT_NAME`, e.g. "Nexus Edge Demo" or a
 client's site) with the current year; on the right always "Powered by
@@ -6068,11 +6104,11 @@ Nexus Edge" - the product, the same in every installation (the old
 
 **The brand and the project's website (2026-11-01)** - the logo is the
 Nexus Edge mark ("Nexus node", the same as nexus-edge.tech), rendered in
-3D (`iot/images/logo/make_logo_3d.py`, Blender): `components/
-BrandMark.jsx`, two tones - light nodes on dark grounds (the sidebar,
-always), dark nodes on light ones (the header's brand follows the theme,
-`.brand-mark-on-light/-dark` in style.scss). The favicon is the site's
-flat mark; the old chip logo is gone. Optional `VITE_HOME_URL` /
+3D: `components/BrandMark.jsx` - one image (`assets/brand/mark-3d.png`, since
+2026-11-12: the yellow hub, three blue nodes, white connectors - reads on a
+light and a dark ground alike; rendered by iot `images/dashboard/v2/
+make_folder_renders.py` scene `logo-single`). The favicon (`public/
+favicon.svg`, `.ico`, `assets/img/favicon.png`) - the same mark. Optional `VITE_HOME_URL` /
 `VITE_HOME_LANGS` build args (from `HOME_URL` / `HOME_LANGS` in the
 project's `.env`; `src/homeSite.js`): set - the brand links to that site
 in the interface's language (`<url><lang>/` when the language is in
@@ -7786,14 +7822,13 @@ EdgeX device names of a new instance carry the instance's own seed key
 System singletons (data-logger, heartbeat-control - one per installation
 by design) are the only accepted `WHERE kind = ...` lookups.
 
-**Known open item - CAN addressing per instance.** A device profile's
-`canId` attribute (device-service `transport/can/mapping.go`) is per
-profile, i.e. per device TYPE: two physical nodes of the same type on one
-bus would share arbitration ids (already noted for `heartbeat`'s shared
-profile). Planned fix, before the second physical node of any type goes
-on one bus: a per-node bus address (in `nodes.bus_config`) that the
-device-service combines with the profile's per-resource id offset. Not
-needed while every node but one is virtual.
+**CAN addressing per device.** A profile's `canId` is per device type,
+but a device's transport may override it (`canId`, `byteOffset`,
+`prefix` - device-service `transport/can/config.go`, 2026-12-06): two
+nodes of one type on a bus use the same profile with their own IDs (the
+aquarium's light node: heartbeat 0x320 instead of the shared 0x301).
+Still open: a per-node bus address in `nodes.bus_config` that would
+derive the IDs instead of listing them per device.
 
 **`/log-messages?processIds=1,2,3`** (2026-10-09) - messages of several
 processes at once (`listProcessMessages` `processIds`, ANY), for a
@@ -7965,8 +8000,7 @@ subtree, POST `/:id/move {up|down}`).
   person sees together: the outdoor air, one heat pump, one tank, one fan
   coil, the heat's flows yellow while heating, blue while cooling; powers
   and energy summed, temperatures averaged, the COP the heat over the
-  electricity, the modes counted). The heating's one is a mockup until the
-  heating's logic is reworked.
+  electricity, the modes counted); its look accepted 2026-11-17.
 - Known limits: a folder of component cards draws every scaled copy live
   (e.g. ten aquarium scenes at once).
 
@@ -8163,7 +8197,16 @@ chronology (AI Assistant).
 
 - `ai-agent` - a protected account (migration 067; routes/users.ts
   `PROTECTED_USERNAMES`), the author of what an agent applies on its own
-  (an Auto access level); its password is random, never stored. What a
+  (an Auto access level); its password is random, never stored. Its rights
+  (2026-11-12, migration 110) - its own roles, like an MCP account's: the
+  role "AI Assistant" (`ai-assistant`, built in, every object configured, no
+  system section), narrowed on Users -> Roles or replaced on the account
+  (Users - `agent: true`; never `admin` / `system` - routes/access.ts). The
+  built-in assistant runs with its principal (`ai/agentAccess.ts`
+  `aiAgentPrincipal`): reads what the roles see (`principalScope`), proposes
+  what they allow on the object (`principalAllows`), its instance's levels cut
+  to Off where they hold nothing (`cutAccess`, shared with MCP).
+  `access.propose` refuses an agent's own account (`ai-agent`, any MCP one). What a
   person accepts is that person's; the orchestrator (the calendar's runs) -
   `system`; the simulation - `simulator`.
 
@@ -8185,8 +8228,15 @@ chronology (AI Assistant).
   schema) and Anthropic (`anthropicClient.ts`, the Messages API over fetch;
   tool_use / tool_result, a turn's results in one user message). A chat
   call's timeout - `AI_CHAT_TIMEOUT_MS` (90 s); image analysis -
-  `AI_REQUEST_TIMEOUT_MS`. A model's failure reaches the user as
-  "<connection>: <reason>" (502).
+  `AI_REQUEST_TIMEOUT_MS`. A call failed in transit (a dropped connection,
+  429, 5xx) is retried `AI_MAX_RETRIES` times (2). A model's failure
+  reaches the user as "<connection>: <reason>" (502).
+- A DNP's tool declares its `processKind`: a processId of another kind (the
+  model passing the Heating Planner's id to the weather tool) or none from
+  another kind's instance is dropped - the tool picks its own process (the
+  only one, else its error names them); a DNP tool's error reaches the model
+  as is (2026-11-16 - the planner's runs got "the tool failed" four times
+  a run).
 - Routes (admin): `GET /ai/connections` (+ `secretsAvailable`), `POST`,
   `PATCH /:id` (`apiKey` absent - kept, null / "" - removed), `DELETE
   /:id`, `POST /:id/test`. UI: Service -> Config -> AI (`AiConfigTab.jsx` -
@@ -8306,8 +8356,8 @@ it is used.
   `GET /ai/mcp-calls`. UI: Service -> Config -> AI -> MCP access
   (`AiMcpAccess.jsx`: the account, its roles, the levels inline, the
   `claude mcp add --transport http ...` command).
-- Still the built-in assistant's way: `ai-agent` is the author of what an
-  instance applies on Auto (next - through a role of its own, as here).
+- The built-in assistant the same way since 2026-11-12: `ai-agent`'s roles
+  (see "Authors and accounts"), `ai-agent` the author on Auto.
 
 ### The agent, conversations, logs
 
@@ -8617,7 +8667,9 @@ plan and the decisions - iot `AGENTS_TO_DO.md` (B1).
   held on some instances - with their units' process / node / device ids);
   `ui/src/access.js` - `useCan()` / `canAny()` / `SECTION_PERMISSIONS`: the
   menu and the pages by a section's permissions (no right - no entry, a
-  direct link - "no access"), Service's tabs, the action buttons (process
+  direct link - "no access"; the Simulator opens with `devices.simulate` or
+  `simulation.view` - it is the Processes table of the simulation processes,
+  its controls gated by the rights, 2026-12-12), Service's tabs, the action buttons (process
   ON / OFF - control, settings / delete - manage; a device's value -
   write / simulate, settings - manage; a node's settings, groups,
   simulation; Library sync / add; a proposal's Accept / Reject -
@@ -8656,6 +8708,19 @@ plan and the decisions - iot `AGENTS_TO_DO.md` (B1).
   rows and the limits (each enabled connection's `daily_token_limit`, the
   guest account's `ai_daily_tokens`); Logs -> AI usage (`AiUsageTab.jsx`) -
   stacked bars by day, the limits as dashed lines, a hover per day, a table.
+- The guests' visits (2026-12-01, migration 113; the demo's administrator
+  sees who looked at it): the UI (`hooks/useGuestVisits.js`, in the layout)
+  reports each page a guest opens - `POST /visits/page` (recorded only for a
+  guest's session), the browser's own facts once with the first one (the
+  user agent, the language(s), the time zone, the screen, the referrer, the
+  first address; no IP address). `guest_visits` (by the session's id - the
+  same as `ai_conversations.guest_session`; user_sessions' rows go when the
+  session ends) and `guest_visit_pages` (2000 a visit at most), kept
+  `GUEST_VISITS_RETENTION_DAYS` (365; logCleanup). `GET /visits?days=`
+  (users.manage) - the visits with their pages and AI conversations; Logs ->
+  Visits (`VisitsTab.jsx`, shown only with users.manage): when, how long,
+  the browser / system / phone, the language, the time zone, where from, a
+  row opens the pages in order, the browser's facts and the conversations.
 - A role's pages (2026-10-27; `roles.pages`, migration 097; null - every
   page its rights open): the menu entries / pages it shows, on their own -
   an owner, an operator, a visitor work on the Dashboard (their rights let
@@ -8797,11 +8862,25 @@ plan and the decisions - iot `AGENTS_TO_DO.md` (B1).
 - The nightly maintenance (`maintenance.ts`, each job once a day at its
   local time by the calendar's rule; the last day in `system_settings`):
   `GUEST_CLEANUP_AT` - the guests' conversations past the guest's kept days
-  and the ended sessions removed; `LOG_RETENTION_DAYS` at
+  and the ended sessions removed (and, a day later, a guest conversation
+  its off-topic turns left empty); `LOG_RETENTION_DAYS` at
   `LOG_RETENTION_AT` - every unit's logs older than that
-  (`logCleanup.clearLogsOlderThan`, the shared conversations kept); and at start
-  the TimescaleDB retention of the raw `samples` (`SAMPLES_RETENTION_DAYS`,
-  0 - forever; the aggregates stay).
+  (`logCleanup.clearLogsOlderThan`). Kept by it (the user, 2026-11-16): a
+  person's own commands (`log_command` by a person's account, not the
+  orchestrator's / simulator's), the AI reports and decided proposals, the
+  shared conversations; of the AI conversations it clears only the
+  calendar's runs - a person's are kept `AI_CONVERSATION_RETENTION_DAYS`
+  (0 - forever), the guests' by Users -> Guest. The API's error-level log
+  lines go to the table `api_errors` too (`errorLog.ts`, migration 111 -
+  they outlive a deploy's new container), kept `API_ERROR_RETENTION_DAYS`
+  (30). At start - the TimescaleDB retention of the raw `samples`
+  (`SAMPLES_RETENTION_DAYS`, 0 - forever; the aggregates stay).
+- The server's nightly backups (nexus-edge-tech `deploy/scripts/backup.sh`:
+  every night's kept `BACKUP_KEEP_DAYS`, a week's first `BACKUP_KEEP_WEEKS`
+  weeks, a month's first `BACKUP_KEEP_MONTHS` months; `BACKUP_REMOTE` - a
+  mirror off the server) are listed read only in Service -> Database
+  (`GET /service/database/backups`, `service.view`; the folder mounted at
+  `BACKUP_LIST_DIR`, empty - the section hidden).
 - The AI's help (B1.4; roles since 2026-10-27): `access.explain` (a
   person's roles with their rows, the role acted in, what they hold
   everywhere / where; for a permission - held now or not and which of
@@ -8979,7 +9058,11 @@ package documents itself in its `docs/README.md`; here - what exists:
   Config level is the permission), the heating's SG-Ready signal that
   heating-control follows. L4 - the learning (`learning.ts`): a sample per
   slot - forecast vs actual (`ledger_samples`, migration 083) -> the PV /
-  wind factors and the consumption by weekday-hour in the forecast, the
+  wind factors and the consumption by weekday-hour in the forecast (learnt
+  against the forecast before the corrections - the plan's slot keeps
+  `rawPvKw` / `rawWindKw` / `rawLoadKw`, the sample `pvR` / `windR` /
+  `loadR`; against the corrected one the learning saw only the leftover
+  and dropped its own correction every other round - 2026-12-13), the
   day's forecast accuracy, the best strategy in hindsight (the selection
   proposes one best on most recent days). L5 - the AI's daily report: the
   work type `daily-report` (the package's prompt), the tool
@@ -9203,6 +9286,17 @@ window's size.
   'dashboard' `{cardsScale}`, `GET / PATCH /dashboard-settings` -
   dashboard.view / dashboard.manage), set by **Config** beside the adds in
   Service -> Config -> Dashboard.
+- **Page titles and titles in languages** (migration 112, 2026-11-17 - the user's "hybrid"): every
+  page - the top, a folder, an opened avatar - shows its title with the AI button under the path
+  (`views/dashboard/pageTitle.jsx` `DashboardPageTitle`) unless its `show_title` is off (API
+  `showTitle`; the top - the settings' `showTitle`). The text: `titles[lang]` (a card's jsonb
+  `{ uk, de, es }`, API `titles`; the top - the settings' `titles`) else its `title` (the top - "Dashboard"
+  translated); `cardTitle(card)` is used for the captions, the list and the path too. A component that
+  draws its own title with its figures beside it registers `ownTitle: true` (the energy, ledger, heating,
+  heating plan, weather scenes) and gets `pageTitle` - `{ text }` shown, `null` hidden, absent (a preview,
+  its process page) - `process.name`; any other gets the generic title over it. Service -> Config ->
+  Dashboard: "Title in the languages" (a field per UI language) and "Page title" in the card's form and in
+  Config. The demo's cards' titles in uk / de / es - demo migration 060.
 - **The config list** (2026-11-01): a level as the Dashboard shows it - the
   cards (folders, avatars: the type's icon, the card's icon, the title -
   a folder's opens it, the picture's thumbnail - `CardPreview` at 48 px,
@@ -9591,6 +9685,12 @@ Energy Ledger's README has the details.
   switches and their questions, the prices by hour - cheap / middle / dear /
   now, the price now coloured by its level, today's bought / sold / balance /
   generated / consumed, self-sufficiency coloured by `selfSufficiencyLevels`).
+  Self-sufficiency is the own generation used over the load -
+  `(PV + wind - export - curtailed) / load`, 0-100 %
+  (`devices/lib/energyShares.ts` `selfSufficiencyPct`, shared by the
+  energy field and the ledger's KPIs; 2026-12-06 - the old
+  `1 - import / load` read 0 % on a sunny day when the battery charged
+  from the grid).
 - **The heating's avatar and overview**: the avatar per the user's layout
   (electricity and COP coloured by `copLevels`, heat and the loop's
   temperature; the tank's % and °C, kWh; the fan coils' heat and the rooms'
@@ -9733,7 +9833,9 @@ Energy Ledger's README has the details.
   screenshots and `_screens/screens.json`), merged in by its stack: the UI
   Dockerfile copies it over the core's `docs/guide`, the api mounts it under
   `project-docs`, the site's sync-docs adds `GUIDE_PARTS`. The dev server
-  (`make ui-dev`) shows the core's pages only.
+  (`make ui-dev`) lays the part over the core's too (2026-11-12): `UI_GUIDE_PART_DIR` (its docs/guide)
+  -> the Vite alias `guide-part/`, globbed after the core's pages and screens in `Docs.jsx`; unset - the
+  empty `src/views/docs/guide-part-none/`.
 
 - `docs/guide/*.md` (English; `docs/guide/<lang>/*.md` - uk, de, es, the
   UI's names as the translated UI shows them; front matter values quoted -
@@ -9927,3 +10029,100 @@ the same on a Raspberry Pi. Rules since then:
   (`rotate`), so it is never the same ones. The tick stats count it per kind
   - `turns.overran` (past the budget), `turns.busy` (a turn skipped, still
   running), `turns.deferred` (put off to the next tick).
+
+## Metal shop (the demo's factory, 2026-11-18 - 11-20)
+
+A small metalworking factory from the bar stock to the pallet, built zone by zone (iot AGENTS_TO_DO.md 2026-11-17
+plan; archive AGENTS_DEV_<the factory section>): seven zones - blanks and saw, CNC machining, the anodizing line,
+the drying oven, QC and packing, chemistry and wastewater, utilities. Each zone is a CORE Library package with its
+node types and a simulation process; `metal-shop` is the shop's panel and summary. The packages' default shift
+is weekdays 6-22; the demo's shop runs round the clock (three shifts, seven days - nexus-edge-tech migration 078),
+so a visitor never finds it standing; the orders' book fills off shift too. Its pace is a showcase's (migration
+079, 2026-11-30 - the user: the visitors must see motion, the real times do not matter): CNC cycles 15-40 s,
+chemical baths 35 s and rinses 15 s (migration 082 - the line holds two bars at once: its single hoist needs ~29.4 s
+to serve the other bar), drying 20 s, the processes stepping every second; the line's `coatingScale` (with the rectifier's timer) keeps the coating real
+(QC's verdicts), the chemistry's `deliveryAfterMin` keeps the tanks from emptying. The oven's door opens only to
+load or unload (empty or with a dried batch waiting it stays closed, the chamber hot): it opens as the line's
+worker comes with the cart, the parts are seen going in, then it closes and the cart leaves with him - one opening
+from his first stay turned to the cart till his close, by his plan (the oven's process and `OvenUnit` `ovenLoads`
+alike; the panel never waits for the next update). The unload tray's bar is hidden at the worker's turn to the
+cart there (`LineHoist`, his plan after the update's `hoist.at`). The cart
+takes a bar's parts at the CNC room's door (the crew's place `cnc`, `crew.cncM` 2.7 m from the load tray).
+
+**Processes** (`devices/processes/<kind>/`, each `model.ts` pure + tests, `process.ts`, docs):
+- `anodizing-line` - the baths (process-bath nodes: temperature, level, heater / cooler; thermostat models), the
+  recipe, the hoist (`lineStep`: to-pick -> `wait` -> lift-up -> drip -> carry -> lift-down; it comes `leadS`
+  ahead of a bar's end and waits over the bath), the rectifier (density, Ah -> the coating by the 720 rule), the
+  baths' heat by the price (`price.energyProcessId` - an Energy Field's `price.rank`: cheap - stored to the band's
+  top, dear - its bottom, the band never left; `thermostat(..., mode)`, `priceMode`). Its
+  metrics carry the move's timeline `hoist.plan` (`hoistPlan` - each phase's end and the carriage's travel) and
+  each bar's `doneAt` - the panel plays them on its own clock; `cart` (2026-11-23) - the moments the panel's cart
+  plays: `loadAt` (a new bar's lift starting at the load station, while the hoist is on that move), `unloadAt` (a
+  finished bar lowered at the unload station, while carried there), `lastLoadAt` / `lastUnloadAt` (`Line.lastUnload`).
+- `drying-oven`, `quality-control` (coating-gauge readings into the batch, rejects, pallets).
+- `machining` - the band saw (cuts for the neediest machine; the stock's metres, deliveries) and the CNC machines
+  (setup / run / idle / alarm, tool life, OEE); metrics `endAt` / `spanS` for the machines' states and the saw's cut.
+- `shop-utilities` - the compressor, the chiller (the line's cooling load), the DI water.
+- `chem-wastewater` - the concentrates' tanks (chemical-tank nodes; level, the days they last, reorder / critical,
+  the next morning's delivery), the baths' dosing (a bar lifted out of a bath - read from the line's metrics - is
+  a drag-out; the pump doses back into the band), the wastewater treatment (collection tank and transfer pump,
+  neutralization, settler, filter press and its cloth). It took the wastewater over from `shop-utilities`.
+- `metal-shop` - the shop's summary (its electricity at the grid's price, the batches in work, the day's peak - the
+  highest 15-minute average; `electricKw` - an Energy Field's load), the panel and the AI (`api.ts` - tools
+  `metalShop.shift` - the shop now and the shift ahead, `metalShop.batch` - a bar's whole way, `metalShop.anomalies`
+  - what is off now, each with its figures).
+
+**Node types:** process-bath, hoist, rectifier, drying-oven, coating-gauge, air-compressor, process-chiller, di-water,
+wastewater-treatment, band-saw, cnc-machine, chemical-tank; device types ph and conductivity (the aquarium uses
+the same since 2026-11-20 - its copies removed; the EdgeX resource of ph is `PH`).
+
+**The panel** (`metal-shop/ui/`, system component `metalShop.panel`): the shop's cartoon 3D plan
+(`factory-shop.webp` + `.json` - rooms, items, hoist stations, the baths' `fronts`, `cnc`, `saw`, `cart`, `shelf`
+spots from the render; 2880 px since 2026-11-23). The conveyor plan (2026-11-23): eight zones in the parts' order -
+blanks, CNC, the line, the oven, packing (`qc`), the utilities, the chemistry, the warehouse (`warehouseZone` - the bar
+stock in metres, the packed pallets; the blanks' gauge - the CNC tray's blanks against the machines' buffers,
+`saw.bufferMax`); the zones' cards under the plan four a row. On the plan (2026-11-20 - the cards over it never fitted every width): each zone's outline lights up under
+the pointer and opens its popup, like the navigator's map; each zone's main figures as gauges between its machines
+(`ZoneGauge.jsx` - an open ring in the step timer's style, green in the band, yellow out of it; the gauges from
+`useLine.js` `<zone>Zone().gauges`, their places `MetalShopScene.jsx` `GAUGE_AT`); the zones' cards always under the
+plan (a value never wraps). `BathFronts.jsx` - on each bath's front the heater's coil (the aquarium panel's, glowing
+while it heats; the anodize bath's cooling coil blue), the level's tube (its tick - the line's `lowLevelPct`) and
+the dosed bath's drop (a plus while its pump doses); `UnitLights.jsx` - the compressor's, the chiller's and the
+oven's status LED (green blinking at work, yellow standing by, red blinking on a fault; the utilities' metrics carry
+`loadBar` / `unloadBar` and the chiller's `setC` for it). The zone's popup
+(`ZonePopup.jsx` - its own picture `factory-<zone>.webp`, labels on the hot spots, stats, table, charts; live per
+process via `useLine.js`, the mockup's figures otherwise). The moving pictures - sprites rendered with the same
+camera, moved by transforms only: `LineHoist.jsx` (the hoist's timeline, per-stop sprites - 3 a pitch - switched
+half-way, the bar cut at the liquid's surface, the front rail over it), `LineCart.jsx` (the cart: a new bar's parts on
+it to the load station when the hoist heads there, a finished bar's parts from the unload station through the door to
+the oven; its trips `cartPlan` round the line's `cart` moments, one after another; on the plan the shelf 15's crates
+- two a dried batch waiting at QC), `CncMachines.jsx` (doors, heads, status lights, the
+operator's sprite over the doors; each machine its own head pace and phase), `BandSaw.jsx` (feed, cut, sparks from
+the `saw.cut` point along `saw.spark` while the blade is in the bar, the blank into the bin), `ChemFlows.jsx` (dots along
+the pipes while their pumps run, the press's timer), `StepTimer.jsx` (the ring timers, the highest layer; a
+client clock off the server's by over 60 s is corrected by the update's `at`). The pictures' pipeline - iot
+`images/dashboard/PICTURES.md` (`make_folder_renders.py` layers, `line_layers.py`, `crop_wide.py`, `trim_shop.py`).
+
+**The units' action panels** (2026-11-29, `devices/lib/buttons.ts`): each unit a person serves - the CNC machines
+(`cnc1`, `cnc2`), the saw (`saw`), the line's load / unload posts (`lineLoad`, `lineUnload`), the oven (`oven`) - has
+a dark panel with its LCD over two buttons: green "done, go on" and red "alarm, stop". The workers' scripts press the
+green one as their step ends (machining `operator.ts` - the blank clamped, before each cycle; the line's `crew.ts` -
+the bars hung (the hoist takes the bar only then), the parts taken off (the unload tray free only then), the oven's
+door closed (the drying counts from then); the packer at the saw - its cutting). The red one stops the unit where it
+is (a machine frozen and skipped by the operator, the line's hoist frozen, the oven's drying held, the saw idle) with
+a level-2 warning, till a person's green press; a stop nobody clears is cleared after `buttons.resetMin` (default
+3). The worker's routine green never clears a stop. A person presses them from the panel (the process's one-shot
+command `press` {unit, button}; `processes.control`). Each process's metrics `buttons` - the last presses, the units
+stopped, `ahead` (the worker's presses planned - the panel lights each at its time); `PanelButtons.jsx` lights them
+over the pictures' hot spots `panels.<unit>.ok / .stop`; the units' lamps turn red while stopped.
+
+**The orders** (2026-11-29, `metal-shop/orders.ts`): a layer over the machining - its machines keep their jobs in
+turn; the summary counts the parts machined (each machine's `done` on its job) into the open orders of that part,
+the earliest due first, and forecasts each one's end by the part's pace over `paceMin` (no history - the cycle's
+norm times `waitFactor`); status ok / risk / late / done / done late. The demo's book fills itself (`openMin` open
+orders, the parts in turn, due at the forecast times `slack` +- `slackSpread`); a real shop's - the config's
+`orders.list`. Metrics `orders` (the popup "Orders", the AI's `metalShop.shift`), `orderBook` (its counters).
+
+**The guide:** `docs/guide/modules/factory.md` (4 languages), screenshots `factory-shop`, `-line`, `-cnc`,
+`-chem`. **The demo:** nexus-edge-tech `demo/scripts/gen-factory.py` and migrations 061-072 (072 - the dosing seen
+often, hand-written); the site's Factory section - nexus-edge-tech AGENTS.md.

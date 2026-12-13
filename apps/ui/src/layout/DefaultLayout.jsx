@@ -21,6 +21,7 @@
 
 import React, { useState } from 'react'
 import { matchPath, useLocation } from 'react-router-dom'
+import { useGuestVisits } from '../hooks/useGuestVisits'
 import { AppContent, AppSidebar, AppFooter, AppHeader } from '../components/index'
 import { AiPanelProvider } from '../components/ai/AiPanel'
 import { routes } from '../routes'
@@ -43,6 +44,8 @@ import { useScrollRestoration } from '../hooks/useScrollRestoration'
  */
 const DefaultLayout = () => {
   const { pathname } = useLocation()
+  // a guest's pages for the administrator's Logs -> Visits
+  useGuestVisits()
   const bleed = routes.some((r) => r.bleed && matchPath({ path: r.path, end: true }, pathname))
   // the scrolling area - the header's shadow follows it; a new page starts at its top, Back returns
   const [scroller, setScroller] = useState(null)

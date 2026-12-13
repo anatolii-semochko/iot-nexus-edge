@@ -17,6 +17,10 @@ export interface Sample {
   windA: number;
   loadF: number;
   loadA: number;
+  // the forecasts before the learnt corrections (since 2026-12-13; an older sample has only the corrected ones)
+  pvR?: number;
+  windR?: number;
+  loadR?: number;
   buy: number; // ct/kWh
   sell: number;
   socStart: number; // the array's SoC at the slot's start
@@ -56,22 +60,22 @@ export function correctionsOf(samples: Sample[], month: number): Corrections {
   };
   const pvMonths: Record<string, number> = {};
   for (const m of new Set(samples.map((s) => s.month))) {
-    const r = ratio((s) => [s.pvF, s.pvA], (s) => s.month === m);
+    const r = ratio((s) => [s.pvR ?? s.pvF, s.pvA], (s) => s.month === m);
     if (r !== null) pvMonths[m] = r;
   }
   const cells = new Map<string, { sum: number; n: number }>();
   for (const s of samples) {
     const k = `${s.weekday}-${s.hour}`;
     const c = cells.get(k) ?? { sum: 0, n: 0 };
-    c.sum += s.loadA - s.loadF;
+    c.sum += s.loadA - (s.loadR ?? s.loadF);
     c.n += 1;
     cells.set(k, c);
   }
   const load: Record<string, number> = {};
   for (const [k, c] of cells) if (c.n >= MIN_CELL) load[k] = c.sum / c.n;
   return {
-    pvFactor: pvMonths[month] ?? ratio((s) => [s.pvF, s.pvA], () => true) ?? 1,
-    windFactor: ratio((s) => [s.windF, s.windA], () => true) ?? 1,
+    pvFactor: pvMonths[month] ?? ratio((s) => [s.pvR ?? s.pvF, s.pvA], () => true) ?? 1,
+    windFactor: ratio((s) => [s.windR ?? s.windF, s.windA], () => true) ?? 1,
     load,
     samples: samples.length,
     pvMonths,

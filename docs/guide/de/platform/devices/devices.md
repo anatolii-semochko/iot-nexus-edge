@@ -14,7 +14,7 @@ hervorgehoben.
 - **Auto / Manuell** - eine Ressource folgt den Prozessen (Auto) oder dem
   Wert einer Person (Manuell); Sicherheitsregeln lehnen eine verbotene
   Kombination ab.
-- **Die Zeile** - aufklappen für die Infos (Backend, EdgeX-Name und -Status,
+- **Die Zeile** - aufklappen für die Details (Backend, EdgeX-Name und -Status,
   Fähigkeiten, erstellt), die Werteinstellungen, die Medien (die Bilder einer
   Kamera), Datenprotokollierung und Heartbeat-Kontrolle.
 - **Simuliert** - der Wert eines simulierten Geräts lässt sich direkt setzen.

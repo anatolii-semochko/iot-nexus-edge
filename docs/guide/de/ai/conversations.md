@@ -14,3 +14,7 @@ order: 1
   geteilt werden (nur lesbar für andere, die mit diesem Assistenten sprechen
   dürfen).
 
+![Der KI-Assistent im Seitenpanel des Planted Aquascape: die Unterhaltung über dieses Objekt, die Art der Arbeit und der Schnellstart](screen:ai-panel)
+
+Eine Unterhaltung behält ihre Token und ihre Kosten (Protokolle -> AI usage); ein
+Mensch sieht nur die Unterhaltungen der Assistenten, die seine Rolle öffnet.

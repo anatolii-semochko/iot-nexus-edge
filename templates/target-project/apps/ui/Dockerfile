@@ -42,6 +42,9 @@ ENV VITE_NODE_ENV=$VITE_NODE_ENV
 # The header's Simulation badge (appEnv.js): hide / show / blink; empty - blink in production, show otherwise.
 ARG VITE_SIMULATION_BADGE=
 ENV VITE_SIMULATION_BADGE=$VITE_SIMULATION_BADGE
+# the theme before the person chose one - auto / light / dark (appEnv.js DEFAULT_THEME; 2026-12-01)
+ARG VITE_DEFAULT_THEME=auto
+ENV VITE_DEFAULT_THEME=$VITE_DEFAULT_THEME
 # The project's own website (homeSite.js, 2026-11-01) - optional: the logo and the user menu link
 # to it, in the interface's language when the site has it (VITE_HOME_LANGS). Empty - no link.
 ARG VITE_HOME_URL=

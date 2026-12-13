@@ -32,6 +32,7 @@ import { alertsOf, type AlertConfig } from "./alerts.ts";
 import { dispatch, loadAt, nextSoc, pvPower, splitBattery, turbinePower, windAtHub, type BatteryState, type Strategy } from "./model.ts";
 import { localParts } from "../../lib/localTime.ts";
 import { wem } from "../../lib/wem.ts";
+import { selfSufficiencyPct as selfSufficiencyOf } from "../../lib/energyShares.ts";
 
 // a charge this far (percentage points) under the outage reserve is a warning
 const RESERVE_MARGIN_PCT = 1;
@@ -421,7 +422,7 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
     t.importKwh += Math.max(0, d.gridKw) * hours;
     t.exportKwh += Math.max(0, -d.gridKw) * hours;
     t.curtailedKwh += d.curtailedKw * hours;
-    const selfSufficiencyPct = t.loadKwh > 0 ? Math.max(0, Math.min(100, (1 - t.importKwh / t.loadKwh) * 100)) : null;
+    const selfSufficiencyPct = selfSufficiencyOf(t);
 
     // --- WEM -----------------------------------------------------------------
     const capacity = batteries.reduce((a, b) => a + (b.enabled ? b.capacityKwh : 0), 0);

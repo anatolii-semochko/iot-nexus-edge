@@ -13,3 +13,7 @@ order: 1
   puede compartir (solo lectura para quienes puedan hablar con ese
   asistente).
 
+![El asistente de IA en el panel lateral del Planted Aquascape: la conversación sobre este objeto, el tipo de trabajo y el inicio rápido](screen:ai-panel)
+
+Una conversación guarda sus tokens y su coste (Registros -> AI usage); una
+persona solo ve las conversaciones de los asistentes que su rol le abre.

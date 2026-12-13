@@ -31,3 +31,5 @@ void watchdogUpdate(unsigned long now, bool pulseReceived, bool muteJustPressed)
 WatchdogState watchdogLedState();
 BuzzerStage watchdogBuzzerStage();
 bool watchdogIsMuted();
+// Launched and the pulse not lost - the fan follows commands only then.
+bool watchdogPulseOk();

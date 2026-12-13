@@ -10,6 +10,7 @@ import { loadApiPlugins } from "./apiPlugins.js";
 import { config } from "./config.js";
 import { startEdgexPushBridge } from "./edgexPushBridge.js";
 import { registerAccessGuard } from "./access/guard.js";
+import { logStreams } from "./logger.js";
 import { startMaintenance } from "./maintenance.js";
 import { recoverInterruptedRuns } from "./ai/calendar.js";
 import { importEnvConnection } from "./ai/connections.js";
@@ -30,6 +31,7 @@ import { deviceRoutes } from "./routes/devices.js";
 import { heartbeatControlRoutes } from "./routes/heartbeatControls.js";
 import { libraryRoutes } from "./routes/library.js";
 import { logRoutes } from "./routes/logs.js";
+import { visitRoutes } from "./routes/visits.js";
 import { mapRoutes } from "./routes/map.js";
 import { mediaRoutes } from "./routes/media.js";
 import { nodeDetailsRoutes } from "./routes/nodeDetails.js";
@@ -60,7 +62,7 @@ import { profileRoutes, userDirectoryRoutes, userRoutes } from "./routes/users.j
  * unchanged) is now just a one-line caller of this function.
  */
 export async function startApiServer(): Promise<FastifyInstance> {
-  const app = Fastify({ logger: { level: config.logLevel }, disableRequestLogging: config.requestLog !== "all" });
+  const app = Fastify({ logger: { level: config.logLevel, stream: logStreams() }, disableRequestLogging: config.requestLog !== "all" });
   if (config.requestLog !== "all") {
     // only the failed requests (config.requestLog)
     app.addHook("onResponse", async (request, reply) => {
@@ -134,6 +136,7 @@ export async function startApiServer(): Promise<FastifyInstance> {
   await app.register(messageLevelRoutes);
   await app.register(messageSignalTimingRoutes);
   await app.register(logRoutes);
+  await app.register(visitRoutes);
   await app.register(systemTickRoutes);
   await app.register(serviceRoutes);
   await app.register(serviceDatabaseRoutes);

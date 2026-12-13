@@ -203,7 +203,9 @@ export async function libraryRoutes(app: FastifyInstance): Promise<void> {
       ),
     ]);
 
+    // `type: "item"` as in a category's children - the UI draws the row's expand toggle by it
     return items.rows.map((i) => ({
+      type: "item" as const,
       id: i.id,
       categoryId: i.category_id,
       name: i.name,

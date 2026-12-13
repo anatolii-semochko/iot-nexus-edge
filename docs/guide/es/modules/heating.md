@@ -44,7 +44,10 @@ desde); la reducción de una sala cerrada (K); el COP en la tarjeta.
 El planificador hace el plan anticipado de las bombas de calor, franja a
 franja, para cada sistema - el calor, las unidades, la reserva, el margen de
 confort de las salas - frente a los precios, el sol y la señal del Ledger, y
-muestra lo que ahorra frente al control simple por banda.
+muestra lo que ahorra frente al control simple por banda. Parte de las salas
+tal como están: una sala más fría que su consigna se recupera primero - un
+déficit pequeño con el margen de confort de las salas, el resto como calor
+extra para las dos horas siguientes.
 
 | Estrategia | Qué hace |
 |---|---|
@@ -53,6 +56,10 @@ muestra lo que ahorra frente al control simple por banda.
 | Confort | Las salas siempre en su consigna: solo los depósitos cubren las horas caras |
 | El sol | El excedente solar se acumula como calor: los depósitos se llenan más mientras brilla |
 
-La estrategia es **fija** (la elige usted) o **la más barata**: en cada plan,
-la que menos electricidad usa. La IA puede hacer el plan de calefacción del
-día según un horario.
+La estrategia es **fija** (la elige usted), **la más barata** (en cada plan,
+la que menos electricidad usa) o **equilibrada**: en cada plan, aquella en la
+que la electricidad, el desgaste de las bombas de calor (arranques, horas de
+marcha) y el confort de las salas suman menos, cada uno con los pesos del
+propio sistema. La equilibrada no ahorra unos céntimos a costa de más
+arranques o de salas frías. La IA puede hacer el plan de calefacción del día
+según un horario.

@@ -133,30 +133,37 @@ export default async function heatingControlApi(_app: any, ctx: any): Promise<vo
   registerConfigSchema?.("heating-control", CONFIG_SCHEMA);
 
   registerAiTool?.({
+    processKind: "heating-control",
     name: "heating.status",
     description:
       "The heating / cooling now (a heating-control process): the mode (heating / cooling, auto or set by hand), the outdoor temperature and its trend, the totals (heat pumps' heat + / cold -, electricity, COP / EER, the consumers' heat, the tanks' stored heat kWh and %), the water lines between the blocks (warm / cold C, kW), every heat pump / tank / fan coil (state, temperatures, power, the room's temperature, humidity and setpoint), today's account (heat, cold, delivered, electricity; the cost and the baselines - direct electric heating, heat pumps without tanks). Changes go through the process's commands (setMode, setSetpoint, setEnabled) - propose them with the control tool.",
     input: {
       type: "object",
       properties: {
-        processId: { type: "integer", description: "the heating-control process; default - the instance's own, else the only one" },
+        processId: { type: "integer", description: "the heating-control process; default - the instance's own, else every one (`systems`)" },
         items: { type: "boolean", default: false, description: "include every heat pump / tank / fan coil" },
       },
       additionalProperties: false,
     },
     async run(input: Record<string, unknown>, toolCtx: { instance: { processId: number | null } }) {
-      let processId = typeof input.processId === "number" ? input.processId : toolCtx.instance.processId;
+      // one system's state
+      const one = async (id: number, name: string) => {
+        const m = ((await processMetrics?.(id)) ?? {}) as Record<string, any>;
+        if (!m.totals) return { processId: id, name, note: "no state yet - the process hasn't run" };
+        const { values: _values, pumps, tanks, consumers, ...rest } = m;
+        return input.items ? { processId: id, name, ...rest, pumps, tanks, consumers } : { processId: id, name, ...rest, tanks };
+      };
+      const processId = typeof input.processId === "number" ? input.processId : toolCtx.instance.processId;
       if (processId === null) {
-        const { rows } = await pool.query("SELECT id FROM processes WHERE kind = 'heating-control' ORDER BY id");
-        if (rows.length !== 1) throw new Error(`processId is required - a heating-control process (there are ${rows.length})`);
-        processId = rows[0].id as number;
+        // no system named - every heating-control process at once
+        const { rows } = await pool.query("SELECT id, name FROM processes WHERE kind = 'heating-control' ORDER BY id");
+        if (rows.length === 0) throw new Error("no heating-control process");
+        if (rows.length === 1) return one(rows[0].id as number, rows[0].name as string);
+        return { systems: await Promise.all(rows.map((r: { id: number; name: string }) => one(r.id, r.name))) };
       }
       const { rows } = await pool.query("SELECT id, name FROM processes WHERE id = $1 AND kind = 'heating-control'", [processId]);
       if (!rows[0]) throw new Error("heating-control process not found");
-      const m = ((await processMetrics?.(processId)) ?? {}) as Record<string, any>;
-      if (!m.totals) return { name: rows[0].name, note: "no state yet - the process hasn't run" };
-      const { values: _values, pumps, tanks, consumers, ...rest } = m;
-      return input.items ? { name: rows[0].name, ...rest, pumps, tanks, consumers } : { name: rows[0].name, ...rest, tanks };
+      return one(processId, rows[0].name as string);
     },
   });
 }

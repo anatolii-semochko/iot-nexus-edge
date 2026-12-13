@@ -12,6 +12,9 @@ enum class WatchdogState {
 
 void ledsInit();
 
+// Start-up test: all three LEDs on for LED_TEST_MS (blocking, in setup()).
+void ledsStartupTest();
+
 // Call once per loop() iteration. `justReceivedPulse` true only on the
 // exact iteration a fresh CAN_ID_PULSE frame arrived - that is what
 // (re)starts the green flash window, same "only pulses in direct

@@ -12,9 +12,12 @@ import { useNavigate } from 'react-router-dom'
 import { CAlert, CButton, CCloseButton, CSpinner } from '@coreui/react'
 import { api } from '../../api/client'
 import AiBrainIcon from '../AiBrainIcon'
-import AiConversation from './AiConversation'
 import { useAiEntities } from './useAiEntities'
 import { t } from 'src/i18n'
+
+// the conversation (and its Markdown renderer) loaded when the panel first opens (2026-12-02: it was in the
+// page's start)
+const AiConversation = React.lazy(() => import('./AiConversation'))
 
 /**
  * The AI Assistant's side panel (2026-10-24): the AI button on a thing - a node, a device, a
@@ -96,15 +99,23 @@ const Panel = ({ request, onClose }) => {
           {resolved.error ?? entitiesError}
         </CAlert>
       ) : (
-        <AiConversation
-          compact
-          entities={data.entities}
-          quickStart={data.quickStart}
-          conversationId={conversationId}
-          subject={resolved.subject}
-          preset={{ entityKey: resolved.instanceKey, workType: resolved.workType }}
-          onChange={(c) => c?.id && setConversationId(c.id)}
-        />
+        <React.Suspense
+          fallback={
+            <div className="p-3">
+              <CSpinner size="sm" />
+            </div>
+          }
+        >
+          <AiConversation
+            compact
+            entities={data.entities}
+            quickStart={data.quickStart}
+            conversationId={conversationId}
+            subject={resolved.subject}
+            preset={{ entityKey: resolved.instanceKey, workType: resolved.workType }}
+            onChange={(c) => c?.id && setConversationId(c.id)}
+          />
+        </React.Suspense>
       )}
     </aside>
   )

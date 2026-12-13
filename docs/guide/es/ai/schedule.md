@@ -9,6 +9,8 @@ trabajo según un horario (diario, cada N horas, semanal, mensual), p. ej. el
 plan del día del Energy Ledger o el plan de calefacción. Los avisos de una
 ejecución enlazan con su conversación.
 
+![El calendario del Energy Ledger: el plan del día cada dos horas y el informe diario, cada uno con su próxima y su última ejecución](screen:ai-schedule)
+
 **Añadir una ejecución programada**: el tipo de trabajo (solo los que su paquete
 permite programar), **Repetir** - cada día, cada N horas, cada semana (los días),
 cada mes (el día), cada año; la hora. La lista: la próxima y la última

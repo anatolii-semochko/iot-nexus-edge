@@ -5,10 +5,8 @@
 // `setConfig()` command (noted as a later step, not this pass) would
 // overwrite these same values at runtime rather than replacing this file.
 //
-// This firmware is UNTESTED on real hardware as of writing (Blue Pills
-// arrive the day after this was written - see AGENTS_TO_DO.md) - written
-// against the STM32duino (Arduino core for STM32) + PlatformIO toolchain,
-// logic carefully reasoned through but not yet build/flash-verified. See
+// Raspberry Control Node (2026-11-28): + INA226 power monitoring, fan
+// PWM with failsafe, start-up LED test; DS18B20 support removed. See
 // ../README.md before flashing.
 #pragma once
 
@@ -21,15 +19,15 @@
 // not listed as a #define for that reason (the STM32_CAN library binds to
 // the peripheral, not arbitrary pins).
 
-// I2C1 (AHT10/AHT20 environment sensor) - default I2C1 pins.
+// I2C1 (AHT20 environment sensor + INA226 power monitors) - default I2C1 pins.
 #define PIN_I2C1_SCL PB6
 #define PIN_I2C1_SDA PB7
 
-// DS18B20 (1-Wire) - temporary bring-up stand-in for AHT10/AHT20 before it
-// arrives (temperature only, no humidity). Needs an external ~4.7kOhm
-// pull-up resistor between this pin and 3.3V (1-Wire bus requirement, not
-// provided by the MCU itself).
-#define PIN_ONE_WIRE PB8
+// Fan PWM (Raspberry Control Node): straight to the fan's own control
+// wire. PA8 = TIM1_CH1 - tone() (buzzer) uses TIM3, no conflict. While
+// the MCU is in reset / flashing / unpowered the pin floats and the
+// fan's internal pull-up runs it at full speed.
+#define PIN_FAN_PWM PA8
 
 #define PIN_LED_GREEN PA0
 #define PIN_LED_YELLOW PA1
@@ -74,6 +72,14 @@
 #define CAN_ID_LEDS 0x303       // node -> Raspberry (TX here, mirror only). Green Bool @0, Yellow Bool @1, Red Bool @2.
 #define CAN_ID_BUZZER 0x304     // node -> Raspberry (TX here, mirror only). Bool, 1 byte.
 #define CAN_ID_BUTTON 0x305     // node -> Raspberry (TX here, mirror only). Bool, 1 byte - live Mute Beeper state.
+// Raspberry Control Node additions.
+#define CAN_ID_PI_POWER_VI 0x306   // node -> Raspberry. INA226 #1 (Pi 5 V rail): Voltage Float32 @0 (V), Current Float32 @4 (A).
+#define CAN_ID_PI_POWER_W 0x307    // node -> Raspberry. INA226 #1: Power Float32 @0 (W).
+#define CAN_ID_FAN_COMMAND 0x308   // Raspberry -> node (RX here). Uint32 @0, fan speed 0-100 % (4-byte fields: the
+                                   // EdgeX CAN codec reads Bool / Int32 / Uint32 / Float32 only).
+#define CAN_ID_FAN_STATE 0x309     // node -> Raspberry. Applied duty Uint32 @0 (%), failsafe Bool @4.
+#define CAN_ID_BUS_POWER_VI 0x30A  // node -> Raspberry. INA226 #2 (CAN bus 24 V), same layout as 0x306; only if fitted.
+#define CAN_ID_BUS_POWER_W 0x30B   // node -> Raspberry. INA226 #2: Power Float32 @0 (W); only if fitted.
 
 // ---------------------------------------------------------------------
 // Pulse watchdog timing (AGENTS_TO_DO.md, 2026-08-09 - fully specified
@@ -209,15 +215,40 @@
 // AHT20 is the AHT10's pin/register-compatible successor).
 #define AHT_I2C_ADDRESS 0x38
 
-// Which physical sensor is actually wired up right now - a compile-time
-// choice, not runtime-detected (AGENTS_TO_DO.md, 2026-08-09: "на даний
-// момент у мене тільки жменька DS18B20 для тестів", target hardware is
-// AHT10/AHT20). Comment out to build for DS18B20 (temperature-only,
-// 1-Wire) instead - see sensor.cpp.
-#define SENSOR_USE_AHT 1
-
-// How often the sensor is actually read - both chips are slow-changing
-// physical readings and AHT10/AHT20's own datasheet recommends not
-// polling faster than ~1x/sec; DS18B20's own conversion time is ~750ms
-// at 12-bit resolution, so this interval comfortably covers either.
+// How often the sensor is actually read - a slow-changing physical
+// reading; the AHT20 datasheet recommends not polling faster than ~1x/sec.
 #define SENSOR_READ_INTERVAL_MS 2000
+
+// ---------------------------------------------------------------------
+// Start-up LED test: all three LEDs on for this long at power-up (shows
+// every LED works before the watchdog takes over).
+// ---------------------------------------------------------------------
+#define LED_TEST_MS 2000
+
+// ---------------------------------------------------------------------
+// Power monitoring - INA226 modules on the same I2C1 bus as the AHT20.
+// Current = shunt voltage / shunt resistance, computed here (the chip's
+// calibration register is not used). Shunt range is +-81.92 mV: R100
+// (100 mOhm, the modules' stock shunt) reads up to 0.82 A only, R020 up to
+// 4.1 A, R010 up to 8.2 A. 0 = no shunt value (shunt bridged): only the
+// voltage is sent, current and power go out as NaN.
+// ---------------------------------------------------------------------
+#define INA226_1_I2C_ADDRESS 0x40   // #1, the Pi's 5 V rail (A0 = A1 = GND)
+#define INA226_1_SHUNT_MOHM 0     // prototype: shunt bridged (2026-11-28) - voltage only
+#define INA226_2_I2C_ADDRESS 0x41   // #2, CAN bus 24 V (A0 bridged); optional - detected at start
+#define INA226_2_SHUNT_MOHM 100
+// Averaging 16, 1.1 ms bus / shunt conversion, continuous shunt + bus -
+// a new averaged value every ~35 ms, far faster than it is read.
+#define INA226_CONFIG 0x4527
+#define POWER_READ_INTERVAL_MS 1000
+
+// ---------------------------------------------------------------------
+// Fan (double control): Resource Monitor sends the speed (CAN_ID_FAN_COMMAND,
+// every second with the pulse); the node applies it. Failsafe 100 % while
+// booting (no pulse yet), when the pulse is lost (PULSE_LOST_THRESHOLD_MS)
+// or when no speed command arrived for FAN_COMMAND_TIMEOUT_MS.
+// ---------------------------------------------------------------------
+#define FAN_PWM_FREQ_HZ 25000       // if the speed does not regulate (only on / off) or it whistles - try 100-1000
+#define FAN_COMMAND_TIMEOUT_MS 10000
+#define FAN_MIN_DUTY_PERCENT 20     // lowest duty that keeps it turning; 1..min -> min, 0 -> stop
+#define FAN_KICKSTART_MS 1000       // from a stop: 100 % for this long, then the set duty

@@ -9,6 +9,8 @@ nach Zeitplan (täglich, alle N Stunden, wöchentlich, monatlich), z. B. der
 Tagesplan des Energy Ledgers oder der Heizplan. Die Warnungen einer Ausführung
 verweisen auf ihre Unterhaltung.
 
+![Der Kalender des Energy Ledger: der Tagesplan alle zwei Stunden und der Tagesbericht, jeder mit nächstem und letztem Lauf](screen:ai-schedule)
+
 **Geplante Ausführung hinzufügen**: die Arbeitsart (nur die, die ihr Paket nach
 Zeitplan erlaubt), **Wiederholen** - jeden Tag, alle N Stunden, jede Woche (die
 Tage), jeden Monat (der Tag), jedes Jahr; die Uhrzeit. Die Liste: die nächste und

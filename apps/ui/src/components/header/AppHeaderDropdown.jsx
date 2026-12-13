@@ -26,6 +26,7 @@ import { userInitials, userTitle } from '../../utils/format'
 import { api } from '../../api/client'
 import { markRoleSwitch } from '../../roleSwitch'
 import { HOME_HOST, homeUrl } from '../../homeSite'
+import { THEME_KEY, chooseTheme } from '../../theme'
 import ProfileForm from './ProfileForm'
 import { Flag, useLanguageChoice } from './LanguageSelector'
 import { useTranslation } from 'react-i18next'
@@ -51,7 +52,7 @@ const AppHeaderDropdown = () => {
   const dispatch = useDispatch()
   // the language and the theme - here on a phone (their own buttons in the header from sm up; the theme's
   // storage key - AppHeader.jsx's)
-  const { colorMode, setColorMode } = useColorModes('coreui-free-react-admin-template-theme')
+  const { colorMode, setColorMode } = useColorModes(THEME_KEY)
   const { languages, current: currentLanguage, choose: chooseLanguage } = useLanguageChoice()
   const navigate = useNavigate()
   // the person's own profile (2026-10-28) - not the guest's
@@ -193,7 +194,7 @@ const AppHeaderDropdown = () => {
                 type="button"
                 active={colorMode === mode}
                 className="d-flex align-items-center"
-                onClick={() => setColorMode(mode)}
+                onClick={() => chooseTheme(setColorMode, mode)}
               >
                 <CIcon icon={icon} className="me-2" />
                 {t(label)}

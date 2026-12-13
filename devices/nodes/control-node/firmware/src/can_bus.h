@@ -14,11 +14,11 @@
 
 void canBusInit();
 
-// Non-blocking - true and fills outData/outLen if a frame with the given
-// id was received since the last poll. Only CAN_ID_PULSE is ever
-// received by this node (see config.h) - its payload is never inspected,
-// only its arrival matters (see main.cpp).
-bool canBusReceive(uint32_t id, uint8_t *outData, uint8_t *outLen);
+// Non-blocking - drains every frame received since the last poll.
+// `pulseReceived` - a CAN_ID_PULSE frame arrived (payload never inspected,
+// only its arrival matters). `fanCommandReceived` + `fanPercent` - the
+// latest CAN_ID_FAN_COMMAND frame (Uint32 @0). Other ids are discarded.
+void canBusPoll(bool *pulseReceived, bool *fanCommandReceived, uint8_t *fanPercent);
 
 // Single-value telemetry frames (CAN_ID_HEARTBEAT, CAN_ID_BUZZER,
 // CAN_ID_BUTTON - see config.h) - fire-and-forget, no peer ACK awaited
@@ -41,3 +41,11 @@ void canSendEnv(float temperatureC, float humidityPercent, bool hasHumidity);
 // never writes to this id, it only ever reads the state this firmware
 // already autonomously decided (see led_state.h).
 void canSendLeds(bool green, bool yellow, bool red);
+
+// Two Float32 fields @0 / @4 (CAN_ID_PI_POWER_VI, CAN_ID_BUS_POWER_VI:
+// voltage, current) and one Float32 @0 (power). NaN = no value.
+void canSendFloatPair(uint32_t id, float first, float second);
+void canSendFloat(uint32_t id, float value);
+
+// CAN_ID_FAN_STATE: applied duty Uint32 @0 (%), failsafe Bool @4.
+void canSendFanState(uint8_t dutyPercent, bool failsafe);

@@ -8,6 +8,11 @@
     "path": "/dashboard/16"
   },
   {
+    "name": "dashboard-factory",
+    "path": "/dashboard/320",
+    "waitMs": 5000
+  },
+  {
     "name": "energy-overview",
     "path": "/dashboard/16",
     "clip": "section.mt-4",
@@ -48,11 +53,13 @@
   },
   {
     "name": "nodes",
-    "path": "/nodes"
+    "path": "/nodes",
+    "guest": "admin"
   },
   {
     "name": "devices",
-    "path": "/devices"
+    "path": "/devices",
+    "guest": "admin"
   },
   {
     "name": "simulator",
@@ -227,7 +234,8 @@
       {
         "wait": 2000
       }
-    ]
+    ],
+    "guest": "admin"
   },
   {
     "name": "config-energy-field",
@@ -301,6 +309,132 @@
       },
       {
         "wait": 1200
+      }
+    ],
+    "clip": ".modal-content",
+    "clipLast": true
+  },
+  {
+    "name": "factory-shop",
+    "path": "/dashboard/320",
+    "width": 1600,
+    "height": 1000,
+    "waitMs": 5000,
+    "clip": ".ms-plan"
+  },
+  {
+    "name": "factory-line",
+    "path": "/dashboard/320",
+    "width": 1600,
+    "height": 1000,
+    "steps": [
+      {
+        "wait": 4000
+      },
+      {
+        "js": "(()=>{const z=document.querySelector('.ms-plan polygon[aria-label=\"Anodizing line and oven\"]');z&&z.dispatchEvent(new MouseEvent('click',{bubbles:true}))})()"
+      },
+      {
+        "wait": 4000
+      }
+    ],
+    "clip": ".modal-content",
+    "clipLast": true
+  },
+  {
+    "name": "factory-cnc",
+    "path": "/dashboard/320",
+    "width": 1600,
+    "height": 1000,
+    "steps": [
+      {
+        "wait": 4000
+      },
+      {
+        "js": "(()=>{const z=document.querySelector('.ms-plan polygon[aria-label=\"CNC machining\"]');z&&z.dispatchEvent(new MouseEvent('click',{bubbles:true}))})()"
+      },
+      {
+        "wait": 4000
+      }
+    ],
+    "clip": ".modal-content",
+    "clipLast": true
+  },
+  {
+    "name": "factory-chem",
+    "path": "/dashboard/320",
+    "width": 1600,
+    "height": 1000,
+    "steps": [
+      {
+        "wait": 4000
+      },
+      {
+        "js": "(()=>{const z=document.querySelector('.ms-plan polygon[aria-label=\"Chemistry and wastewater\"]');z&&z.dispatchEvent(new MouseEvent('click',{bubbles:true}))})()"
+      },
+      {
+        "wait": 4000
+      }
+    ],
+    "clip": ".modal-content",
+    "clipLast": true
+  },
+  {
+    "name": "profile",
+    "path": "/dashboard",
+    "width": 1440,
+    "height": 900,
+    "steps": [
+      {
+        "wait": 1500
+      },
+      {
+        "js": "(()=>{const t=document.querySelector('.header-nav .dropdown-toggle .avatar, .avatar')?.closest('.dropdown-toggle, a, button');t&&t.click()})()"
+      },
+      {
+        "wait": 800
+      },
+      {
+        "click": "Profile"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "clip": ".modal-content",
+    "clipLast": true
+  },
+  {
+    "name": "ai-panel",
+    "path": "/dashboard/1",
+    "waitMs": 3000,
+    "steps": [
+      {
+        "wait": 2500
+      },
+      {
+        "js": "document.querySelector('button[title^=\"Ask the AI\"]')?.click()"
+      },
+      {
+        "wait": 3500
+      }
+    ]
+  },
+  {
+    "name": "ai-schedule",
+    "path": "/service",
+    "steps": [
+      {
+        "click": "AI"
+      },
+      {
+        "wait": 1500
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/Energy Ledger/.test(t.textContent)&&t.querySelector('button[title=\"Scheduled runs\"]'));(r||document).querySelector('button[title=\"Scheduled runs\"]')?.click()})()"
+      },
+      {
+        "wait": 2500
       }
     ],
     "clip": ".modal-content",

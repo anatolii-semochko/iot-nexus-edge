@@ -45,7 +45,10 @@ die Absenkung eines geschlossenen Raums (K); der COP auf der Karte.
 Der Planer erstellt den Plan der Wärmepumpen voraus, Slot für Slot, für jedes
 Heizungssystem - Wärme, Geräte, Speicher, die Komfortreserve der Räume - gegen
 die Preise, die Sonne und das Signal des Ledgers, und zeigt, was er gegenüber
-der einfachen Bandregelung spart.
+der einfachen Bandregelung spart. Er beginnt bei den Räumen, wie sie sind: Ein
+Raum, der kälter als sein Sollwert ist, wird zuerst zurückgeholt - ein kleines
+Defizit aus der Komfortreserve der Räume, der Rest als zusätzliche Wärme für
+die nächsten zwei Stunden.
 
 | Strategie | Was sie tut |
 |---|---|
@@ -54,6 +57,9 @@ der einfachen Bandregelung spart.
 | Komfort | Die Räume immer am Sollwert - die teuren Stunden tragen allein die Speicher |
 | Die Sonne | Der Sonnenüberschuss als Wärme gespeichert - die Speicher höher gefüllt, solange sie scheint |
 
-Die Strategie ist **fest** (Sie wählen sie) oder **am günstigsten** - bei
-jedem Plan die mit dem geringsten Strom. Die KI kann den Heizplan des Tages
-nach Zeitplan erstellen.
+Die Strategie ist **fest** (Sie wählen sie), **am günstigsten** - bei jedem
+Plan die mit dem geringsten Strom - oder **ausgewogen**: bei jedem Plan die,
+bei der Strom, Verschleiß der Wärmepumpen (Starts, Betriebsstunden) und
+Raumkomfort zusammen am wenigsten kosten, jedes nach den Gewichten der Anlage.
+Ausgewogen spart keine paar Cent mit zusätzlichen Starts oder zu kühlen
+Räumen. Die KI kann den Heizplan des Tages nach Zeitplan erstellen.

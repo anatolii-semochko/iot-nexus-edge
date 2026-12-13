@@ -17,6 +17,7 @@
 import React, { Suspense, useEffect } from 'react'
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import { useSelector } from 'react-redux'
+import { THEME_KEY, chosenTheme } from './theme'
 
 import { CSpinner, useColorModes } from '@coreui/react'
 import './scss/style.scss'
@@ -42,7 +43,7 @@ const Page500 = React.lazy(() => import('./views/pages/page500/Page500'))
  *
  * Theme priority:
  * 1. URL parameter (?theme=dark)
- * 2. Redux stored theme
+ * 2. The person's own choice (theme.js), else the stack's default (DEFAULT_THEME)
  * 3. Browser/system preference (auto)
  *
  * @component
@@ -54,21 +55,14 @@ const Page500 = React.lazy(() => import('./views/pages/page500/Page500'))
  * ReactDOM.render(<App />, document.getElementById('root'))
  */
 const App = () => {
-  const { isColorModeSet, setColorMode } = useColorModes('coreui-free-react-admin-template-theme')
-  const storedTheme = useSelector((state) => state.theme)
+  const { setColorMode } = useColorModes(THEME_KEY)
+  const defaultTheme = useSelector((state) => state.theme)
 
   useEffect(() => {
+    // ?theme=... (a link, the screenshots) wins; then the person's own choice; then the stack's default (theme.js)
     const urlParams = new URLSearchParams(window.location.href.split('?')[1])
     const theme = urlParams.get('theme') && urlParams.get('theme').match(/^[A-Za-z0-9\s]+/)[0]
-    if (theme) {
-      setColorMode(theme)
-    }
-
-    if (isColorModeSet()) {
-      return
-    }
-
-    setColorMode(storedTheme)
+    setColorMode(theme || chosenTheme() || defaultTheme)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
