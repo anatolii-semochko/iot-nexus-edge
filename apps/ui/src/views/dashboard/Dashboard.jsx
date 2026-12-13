@@ -147,8 +147,9 @@ const FitBox = ({ factor = 1, children }) => {
         ref={inner}
         style={{
           position: 'absolute',
-          left: size ? (size.width - PREVIEW_WIDTH * scale) / 2 : 0,
-          top: size ? (size.height - size.natural * scale) / 2 : 0,
+          // on whole pixels - a fractional offset of a scaled text shimmers beside the animations (2026-10-30)
+          left: size ? Math.round((size.width - PREVIEW_WIDTH * scale) / 2) : 0,
+          top: size ? Math.round((size.height - size.natural * scale) / 2) : 0,
           width: PREVIEW_WIDTH,
           transform: `scale(${scale})`,
           transformOrigin: '0 0',
@@ -172,18 +173,25 @@ const FitBox = ({ factor = 1, children }) => {
 const StretchBox = ({ grow = true, factor = 1, children }) => {
   const box = useRef(null)
   const inner = useRef(null)
-  // the zoom now applied - the natural size is the drawn one over it
-  const applied = useRef(1)
   const [size, setSize] = useState(null)
   useLayoutEffect(() => {
     const measure = () => {
       if (!box.current || !inner.current) return
-      const rect = inner.current.getBoundingClientRect()
+      // the natural size measured at zoom 1 - the zoom set back before anything is painted (2026-12-13, an
+      // iPhone: the size read through the zoom and divided by it came out otherwise in Safari, whose zoom is
+      // not Chrome's - each zoom gave the next one, the picture jumped between two sizes, appeared and
+      // vanished); offsetWidth / offsetHeight - layout pixels, the same in every engine
+      const el = inner.current
+      const drawn = el.style.zoom
+      el.style.zoom = '1'
+      const naturalWidth = el.offsetWidth
+      const naturalHeight = el.offsetHeight
+      el.style.zoom = drawn
       const next = {
         width: box.current.clientWidth,
         height: box.current.clientHeight,
-        naturalWidth: Math.round(rect.width / applied.current),
-        naturalHeight: Math.round(rect.height / applied.current),
+        naturalWidth,
+        naturalHeight,
       }
       // the same within a pixel - no new render (the zoom's own rounding never loops)
       setSize((prev) =>
@@ -210,8 +218,6 @@ const StretchBox = ({ grow = true, factor = 1, children }) => {
           grow ? Infinity : 1,
         ) * factor
       : 0
-  // eslint-disable-next-line react-hooks/refs -- the zoom drawn this render, read by the next measure
-  applied.current = scale || 1
   return (
     <div
       ref={box}
@@ -488,6 +494,19 @@ const Level = ({ cards, items, layout, scale = 1, processes }) => {
 // scaled down (never up) until it fits the height left under it - no
 // vertical scrolling; narrower then, centered. Measured live (the window,
 // the component's own height as it loads and changes).
+// The window's height that stays while scrolling (2026-12-13): a phone's browser grows innerHeight as its toolbar
+// hides on a scroll - the scene was scaled again on every scroll (an iPhone); the small viewport (100svh) is the
+// height with the toolbar shown, the same all the time; innerHeight where svh is unknown
+const steadyViewportHeight = () => {
+  const probe = document.createElement('div')
+  probe.style.cssText =
+    'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none'
+  document.body.appendChild(probe)
+  const h = probe.offsetHeight
+  probe.remove()
+  return h || window.innerHeight
+}
+
 const FitHeight = ({ children }) => {
   const outer = useRef(null)
   const inner = useRef(null)
@@ -497,7 +516,8 @@ const FitHeight = ({ children }) => {
       if (!outer.current || !inner.current) return
       // the page footer stays visible under the component
       const footer = document.querySelector('.footer')?.offsetHeight ?? 0
-      const available = window.innerHeight - outer.current.getBoundingClientRect().top - footer - 16
+      const available =
+        steadyViewportHeight() - outer.current.getBoundingClientRect().top - footer - 16
       setBox({ available, height: inner.current.offsetHeight, width: outer.current.clientWidth })
     }
     measure()
