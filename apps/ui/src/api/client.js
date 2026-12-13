@@ -257,6 +257,9 @@ export const api = {
       body: JSON.stringify(client ? { path, client } : { path }),
     }),
   listVisits: (days) => request(`/visits?${new URLSearchParams({ days })}`),
+  // the interface's own error (components/AppErrorBoundary.jsx) - logged into api_errors
+  reportClientError: (report) =>
+    request('/client-errors', { method: 'POST', body: JSON.stringify(report) }),
   listAiLogs: ({ page, pageSize }) =>
     request(`/ai/logs?${new URLSearchParams({ page, pageSize })}`),
   listAiReports: ({ page, pageSize }) =>

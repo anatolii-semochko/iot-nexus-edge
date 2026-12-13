@@ -33,6 +33,8 @@ const EXACT: Record<string, RoutePermission> = {
   // the administrator's (users.manage - "users, roles, the guest")
   "POST /visits/page": "authenticated",
   "GET /visits": "users.manage",
+  // the interface's own errors (routes/clientErrors.ts) - any signed-in session, logged into api_errors
+  "POST /client-errors": "authenticated",
 
   // the orchestrator, simulations and device pushes
   "POST /system/tick": "service",

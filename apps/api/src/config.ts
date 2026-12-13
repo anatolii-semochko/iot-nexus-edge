@@ -160,6 +160,11 @@ export const config = {
   },
   // the API's errors in the database (errorLog.ts; 0 - kept)
   apiErrorRetentionDays: Number(process.env.API_ERROR_RETENTION_DAYS ?? 30),
+  // the interface's error reports a session may send in a window (routes/clientErrors.ts)
+  clientErrors: {
+    maxPerWindow: Number(process.env.CLIENT_ERRORS_MAX ?? 10),
+    windowMs: Number(process.env.CLIENT_ERRORS_WINDOW_MIN ?? 10) * 60_000,
+  },
   // the guests' visits kept (routes/visits.ts), days; 0 - kept for ever
   guestVisitsRetentionDays: Number(
     process.env.GUEST_VISITS_RETENTION_DAYS ?? 365,

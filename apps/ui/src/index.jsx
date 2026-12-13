@@ -11,9 +11,12 @@ import './pluginProcessTypes'
 import './builtinDashboardComponents'
 import App from './App'
 import store from './store'
+import AppErrorBoundary from './components/AppErrorBoundary'
 
 createRoot(document.getElementById('root')).render(
-  <Provider store={store}>
-    <App />
-  </Provider>,
+  <AppErrorBoundary>
+    <Provider store={store}>
+      <App />
+    </Provider>
+  </AppErrorBoundary>,
 )

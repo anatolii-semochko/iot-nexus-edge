@@ -972,5 +972,9 @@
   "Duration": "Тривалість",
   "Time zone": "Часовий пояс",
   "Came from": "Звідки прийшов",
-  "phone": "телефон"
+  "phone": "телефон",
+  "Something went wrong on this page": "На цій сторінці сталася помилка",
+  "The browser translated the page and the interface lost its place. Turn the translation off for this site - the interface has its own languages.": "Браузер переклав сторінку, і інтерфейс збився. Вимкніть переклад для цього сайту - інтерфейс має власні мови.",
+  "The error has been reported. Loading the page again usually helps.": "Про помилку вже повідомлено. Зазвичай допомагає завантажити сторінку ще раз.",
+  "Reload the page": "Перезавантажити сторінку"
 }
