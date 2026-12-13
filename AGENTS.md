@@ -7983,7 +7983,9 @@ subtree, POST `/:id/move {up|down}`).
   item / DNP names bold.
 - "fit-height" (Dashboard.jsx `FitHeight`): the component drawn at the
   page's width, scaled down (never up) to the height left above the
-  footer, centered - measured live (ResizeObserver, window resize).
+  footer, centered - measured live (ResizeObserver, window resize); the
+  window's height is the small viewport (100svh), not innerHeight, which
+  grows as a phone's toolbar hides on a scroll (2026-12-13).
 - A component card's own parameters (`dashboard_cards.params`, migration
   084, 2026-10-21): a component declares them in the registry (`params:
   (process) => [{ key, label, required, hint, options }]`), the card popup
@@ -8173,7 +8175,10 @@ Migration 064 (nexus-edge-aquarium AGENTS_TO_DO.md tech debt 6):
   2026-10-23; on a framed one - as it is, only shrunk when larger than the
   block; scaled by CSS `zoom`, not a transform - 2026-10-30: a transformed
   picture's text shimmered beside the cards' animations on a GPU; its place
-  on whole pixels, no pointer events inside); a `fit` one is a full view scaled into it (FitBox). A card's `preview` (migration 066 - any key): "auto" (the first
+  on whole pixels, no pointer events inside; its natural size measured at
+  `zoom: 1` by offsetWidth / offsetHeight - 2026-12-13: measured through the
+  zoom and divided by it, it looped on an iPhone, Safari's zoom not being
+  Chrome's, the pictures appeared and vanished, texts doubled); a `fit` one is a full view scaled into it (FitBox, its offsets on whole pixels). A card's `preview` (migration 066 - any key): "auto" (the first
   avatar, else a scaled copy), "scaled", or an avatar's key; Service ->
   Config -> Dashboard -> a card's "Avatar". The core's: Resource monitor -
   `chart` (its live chart only, ResourceMonitorAvatar - the history hook
@@ -9782,6 +9787,16 @@ Energy Ledger's README has the details.
   aquarium's five plugins; found at build time like `register.js`); a
   package file: `const t = packageT('<pkg>')` (or `tr` where `t` is taken);
   the core's words found too. Words shared by packages live in the core.
+- **No machine translation** (2026-12-13): `index.html` says `translate="no"` and
+  `<meta name="google" content="notranslate">` - a phone's Chrome translated the
+  demo by itself, Google Translate moved React's text nodes and React 18
+  unmounted the whole interface (an empty screen). `translationGuard.js`
+  (imported first) leaves a node a translator moved alone instead of React
+  throwing (React issue 11538). `components/AppErrorBoundary.jsx` over the
+  whole interface: what broke - a message and a reload instead of an empty
+  page, reported to `POST /client-errors` (routes/clientErrors.ts, any
+  signed-in session, `CLIENT_ERRORS_MAX` in `CLIENT_ERRORS_WINDOW_MIN`),
+  logged at the error level, so it lands in `api_errors` with the API's own.
 - **Not translated**: user data (names, titles, roles); the server's texts
   (logs, alerts, API errors, day notes, the plans' reasons) - English for now
   (the journal's to-do); texts for the AI (the page context it is sent -
