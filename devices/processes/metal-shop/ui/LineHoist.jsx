@@ -107,6 +107,8 @@ export const Sprite = ({ src, home, from, to, move, shown, children }) => {
     // the first place laid out (a reflow) before the move starts - not on the next frame: a hidden tab has none,
     // a sprite mounted there stood still while the rest moved (the cable apart from its carriage, 2026-11-25)
     ref.current?.getBoundingClientRect()
+    // deliberate: the first place laid out, then the move - one extra render on mount, never a cascade
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setStarted(true)
   }, [])
   const style = {
@@ -130,6 +132,8 @@ const Cable = ({ home, full, from, to, move }) => {
   const [started, setStarted] = useState(false)
   useLayoutEffect(() => {
     ref.current?.getBoundingClientRect()
+    // deliberate: the first place laid out, then the move - one extra render on mount, never a cascade
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setStarted(true)
   }, [])
   return (

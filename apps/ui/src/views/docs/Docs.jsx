@@ -18,21 +18,27 @@ import { t } from 'src/i18n'
 // the core's pages, then a target project's guide part over them (`guide-part/` - vite.config.mjs
 // UI_GUIDE_PART_DIR, for the dev server; an image copies the part into docs/guide itself)
 const FILES = {
-  ...import.meta.glob('../../../../../docs/guide/**/*.md', { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob('../../../../../docs/guide/**/*.md', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }),
   ...import.meta.glob('guide-part/**/*.md', { query: '?raw', import: 'default', eager: true }),
 }
 // a file's path inside its guide
-const guidePath = (file) => (file.includes('/docs/guide/') ? file.split('/docs/guide/')[1] : file.split('guide-part/')[1])
+const guidePath = (file) =>
+  file.includes('/docs/guide/') ? file.split('/docs/guide/')[1] : file.split('guide-part/')[1]
 const LOCALES = ['uk', 'de', 'es']
 // the guide's screenshots - one English set, a light and a dark one each (docs/guide/_screens/<name>-<theme>.webp,
 // taken by nexus-edge-tech scripts/capture-docs-screens.mjs); a page writes ![caption](screen:<name>)
 const SHOTS = Object.fromEntries(
-  Object.entries(
-    {
-      ...import.meta.glob('../../../../../docs/guide/_screens/*.webp', { eager: true, import: 'default' }),
-      ...import.meta.glob('guide-part/_screens/*.webp', { eager: true, import: 'default' }),
-    },
-  ).map(([file, url]) => [file.match(/([^/]+)\.webp$/)[1], url]),
+  Object.entries({
+    ...import.meta.glob('../../../../../docs/guide/_screens/*.webp', {
+      eager: true,
+      import: 'default',
+    }),
+    ...import.meta.glob('guide-part/_screens/*.webp', { eager: true, import: 'default' }),
+  }).map(([file, url]) => [file.match(/([^/]+)\.webp$/)[1], url]),
 )
 
 /** A page's front matter (title, description, order) and its body. */
