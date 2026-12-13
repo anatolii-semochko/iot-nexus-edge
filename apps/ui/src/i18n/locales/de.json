@@ -972,5 +972,9 @@
   "Duration": "Dauer",
   "Time zone": "Zeitzone",
   "Came from": "Herkunft",
-  "phone": "Telefon"
+  "phone": "Telefon",
+  "Something went wrong on this page": "Auf dieser Seite ist ein Fehler aufgetreten",
+  "The browser translated the page and the interface lost its place. Turn the translation off for this site - the interface has its own languages.": "Der Browser hat die Seite übersetzt, und die Oberfläche ist durcheinandergeraten. Schalten Sie die Übersetzung für diese Website aus - die Oberfläche hat eigene Sprachen.",
+  "The error has been reported. Loading the page again usually helps.": "Der Fehler wurde gemeldet. Meist hilft es, die Seite neu zu laden.",
+  "Reload the page": "Seite neu laden"
 }
