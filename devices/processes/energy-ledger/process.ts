@@ -115,7 +115,7 @@ export default function registerEnergyLedger(register: any, { apiClient, logger,
       plan: { madeAt: number; reason: string; strategy: StrategyKey; slots: PlanSlot[]; planned: PlannedSlot[]; results: StrategyResult[]; signals: (1 | 2 | 3)[]; floorPct: number; hardMinPct: number } | null;
       sources: { at: number; prices: PriceSlot[]; weather: Record<string, number | null>[]; history: (LedgerDay & { hindsight?: { best: string } })[]; corrections: Corrections } | null;
       // L4: the slot being recorded (its forecast, its actual means so far) and today's samples
-      slot: { t: number; end: number; pvF: number; windF: number; loadF: number; buy: number; sell: number; socStart: number; pv: number; wind: number; load: number; bat: number; hours: number } | null;
+      slot: { t: number; end: number; pvF: number; windF: number; loadF: number; pvR?: number; windR?: number; loadR?: number; buy: number; sell: number; socStart: number; pv: number; wind: number; load: number; bat: number; hours: number } | null;
       samples: Sample[];
       samplesLoaded: boolean;
       // the cost accounts' day so far (the last run's - the day's record takes it when it closes)
@@ -625,6 +625,9 @@ export default function registerEnergyLedger(register: any, { apiClient, logger,
           windA: r(c.wind / c.hours, 2),
           loadF: r(c.loadF, 2),
           loadA: r(c.load / c.hours, 2),
+          ...(c.pvR !== undefined ? { pvR: r(c.pvR, 2) } : {}),
+          ...(c.windR !== undefined ? { windR: r(c.windR, 2) } : {}),
+          ...(c.loadR !== undefined ? { loadR: r(c.loadR, 2) } : {}),
           batA: r(c.bat / c.hours, 2),
           buy: c.buy,
           sell: c.sell,
@@ -646,6 +649,7 @@ export default function registerEnergyLedger(register: any, { apiClient, logger,
         pvF: slotNow.pvKw ?? 0,
         windF: slotNow.windKw ?? 0,
         loadF: slotNow.loadKw,
+        ...(slotNow.rawPvKw !== undefined ? { pvR: slotNow.rawPvKw, windR: slotNow.rawWindKw ?? 0, loadR: slotNow.rawLoadKw ?? slotNow.loadKw } : {}),
         buy: slotNow.buyCtKwh,
         sell: slotNow.sellCtKwh,
         socStart: socField,

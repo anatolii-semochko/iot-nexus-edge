@@ -17,6 +17,11 @@ export interface PlanSlot {
   pvKw?: number; // its parts (the learning compares each with the actual)
   windKw?: number;
   loadKw: number; // the forecast - the site's consumption (the heating included)
+  // the same forecasts before the learnt corrections (L4) - the learning compares the actual with these: against
+  // the corrected ones it learnt only what was left over and dropped its own correction the next round (2026-12-13)
+  rawPvKw?: number;
+  rawWindKw?: number;
+  rawLoadKw?: number;
   heatKw?: number; // its heating part (the heating planner's plan, else the degree-hour model)
   gridOff?: boolean; // an outage (the day's notes): no import, no export - the batteries carry the site
   batteryFactor?: number; // the batteries' power share left (units in maintenance), 1 - all

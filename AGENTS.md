@@ -9058,7 +9058,11 @@ package documents itself in its `docs/README.md`; here - what exists:
   Config level is the permission), the heating's SG-Ready signal that
   heating-control follows. L4 - the learning (`learning.ts`): a sample per
   slot - forecast vs actual (`ledger_samples`, migration 083) -> the PV /
-  wind factors and the consumption by weekday-hour in the forecast, the
+  wind factors and the consumption by weekday-hour in the forecast (learnt
+  against the forecast before the corrections - the plan's slot keeps
+  `rawPvKw` / `rawWindKw` / `rawLoadKw`, the sample `pvR` / `windR` /
+  `loadR`; against the corrected one the learning saw only the leftover
+  and dropped its own correction every other round - 2026-12-13), the
   day's forecast accuracy, the best strategy in hindsight (the selection
   proposes one best on most recent days). L5 - the AI's daily report: the
   work type `daily-report` (the package's prompt), the tool

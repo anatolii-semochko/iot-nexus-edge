@@ -3,7 +3,7 @@
 The notable changes of Nexus Edge, newest first. The dated decisions behind
 them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 
-## 1.1.0 - the metal shop, the Control Node, the light on CAN, public readiness (unreleased)
+## 1.1.0 - the metal shop, the Control Node, the light on CAN, public readiness (2026-12-13)
 
 ### The metal shop (a new example site)
 
@@ -42,6 +42,9 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 - **Energy** - self-sufficiency from the own generation used ((PV + wind - export -
   curtailed) / load), shared by the energy field and the ledger; the heating planner's
   Balanced choice and making up a deficit.
+- **The Energy Ledger's learning** - the forecast's corrections (the consumption by
+  weekday-hour, the PV and wind factors) learnt against the forecast before them: they
+  no longer cancel themselves every other round (the consumption fell 5-15 % short).
 - **The interface** - tables fit a phone, a hover line and pulse dot on the charts,
   a title on every dashboard page, the batteries' chart both ways; the Simulator
   opens with `simulation.view` (the guest engineer and administrator roles); the new
