@@ -52,7 +52,7 @@ const Communication = () => {
           </CTabList>
         </CTabs>
         {activeTab === 'buses' && <BusesTab />}
-        {activeTab === 'events' && <LiveEvents embedded />}
+        {activeTab === 'events' && <LiveEvents />}
       </CCardBody>
     </CCard>
   )

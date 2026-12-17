@@ -11,6 +11,7 @@ import {
   CTableRow,
 } from '@coreui/react'
 import { request } from '../../api/client'
+import ExpandToggleButton from '../../components/table/ExpandToggleButton'
 import { formatSmartDateTime } from '../../utils/format'
 import { NARROW_ONLY, WIDE_ONLY } from '../../components/table/narrow'
 import { t as tr } from 'src/i18n'
@@ -33,6 +34,15 @@ const COUNTER_LABELS = {
 const BusesTab = () => {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
+  // the links whose devices are shown (a link may serve dozens - the row stays one line)
+  const [expanded, setExpanded] = useState(() => new Set())
+  const toggle = (key) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
 
   useEffect(() => {
     let alive = true
@@ -88,6 +98,7 @@ const BusesTab = () => {
           <CTableHeaderCell>{tr('Errors')}</CTableHeaderCell>
           <CTableHeaderCell className={WIDE_ONLY}>{tr('Last activity')}</CTableHeaderCell>
           <CTableHeaderCell>{tr('Devices')}</CTableHeaderCell>
+          <CTableHeaderCell />
         </CTableRow>
       </CTableHead>
       <CTableBody>
@@ -95,57 +106,73 @@ const BusesTab = () => {
           const counters = Object.entries(l.counters ?? {}).filter(
             ([k, v]) => v > 0 && COUNTER_LABELS[k],
           )
+          const key = `${l.transport} ${l.link}`
+          const open = expanded.has(key)
           return (
-            <CTableRow key={`${l.transport} ${l.link}`}>
-              <CTableDataCell>
-                <CBadge color="secondary" className="me-2">
-                  {TRANSPORT_LABEL[l.transport] ?? l.transport}
-                </CBadge>
-                <span className="font-monospace small">{l.link}</span>
-                {l.lastLatencyMs > 0 && (
-                  <div className="small text-body-secondary">
-                    {tr('answer')} {l.lastLatencyMs.toFixed(1)} {tr('ms')}
+            <React.Fragment key={key}>
+              <CTableRow>
+                <CTableDataCell>
+                  <CBadge color="secondary" className="me-2">
+                    {TRANSPORT_LABEL[l.transport] ?? l.transport}
+                  </CBadge>
+                  <span className="font-monospace small">{l.link}</span>
+                  {l.lastLatencyMs > 0 && (
+                    <div className="small text-body-secondary">
+                      {tr('answer')} {l.lastLatencyMs.toFixed(1)} {tr('ms')}
+                    </div>
+                  )}
+                </CTableDataCell>
+                <CTableDataCell>
+                  <CBadge color={l.up ? 'success' : 'danger'}>
+                    {l.up ? tr('open') : tr('down')}
+                  </CBadge>
+                  <div className={`${NARROW_ONLY} small text-body-secondary`}>
+                    {l.received} / {l.sent}
                   </div>
-                )}
-              </CTableDataCell>
-              <CTableDataCell>
-                <CBadge color={l.up ? 'success' : 'danger'}>
-                  {l.up ? tr('open') : tr('down')}
-                </CBadge>
-                <div className={`${NARROW_ONLY} small text-body-secondary`}>
-                  {l.received} / {l.sent}
-                </div>
-              </CTableDataCell>
-              <CTableDataCell className={WIDE_ONLY}>{l.received}</CTableDataCell>
-              <CTableDataCell className={WIDE_ONLY}>{l.sent}</CTableDataCell>
-              <CTableDataCell>
-                <span className={l.errors ? 'text-danger fw-semibold' : ''}>{l.errors}</span>
-                {counters.length > 0 && (
-                  <div className="small text-body-secondary">
-                    {counters.map(([k, v]) => `${COUNTER_LABELS[k]()} ${v}`).join(', ')}
-                  </div>
-                )}
-                {l.lastError && (
-                  <div className="small text-body-secondary" title={l.lastError}>
-                    {formatSmartDateTime(l.lastErrorAt)}:{' '}
-                    {l.lastError.length > 60 ? `${l.lastError.slice(0, 60)}...` : l.lastError}
-                  </div>
-                )}
-              </CTableDataCell>
-              <CTableDataCell className={WIDE_ONLY}>
-                {l.lastActivity ? formatSmartDateTime(l.lastActivity) : '-'}
-              </CTableDataCell>
-              <CTableDataCell>
-                {l.devices.length === 0
-                  ? '-'
-                  : l.devices.map((d) => (
-                      <div key={d.id} className="small">
-                        {d.name}
-                        {d.nodeName && <span className="text-body-secondary"> - {d.nodeName}</span>}
-                      </div>
-                    ))}
-              </CTableDataCell>
-            </CTableRow>
+                </CTableDataCell>
+                <CTableDataCell className={WIDE_ONLY}>{l.received}</CTableDataCell>
+                <CTableDataCell className={WIDE_ONLY}>{l.sent}</CTableDataCell>
+                <CTableDataCell>
+                  <span className={l.errors ? 'text-danger fw-semibold' : ''}>{l.errors}</span>
+                  {counters.length > 0 && (
+                    <div className="small text-body-secondary">
+                      {counters.map(([k, v]) => `${COUNTER_LABELS[k]()} ${v}`).join(', ')}
+                    </div>
+                  )}
+                  {l.lastError && (
+                    <div className="small text-body-secondary" title={l.lastError}>
+                      {formatSmartDateTime(l.lastErrorAt)}:{' '}
+                      {l.lastError.length > 60 ? `${l.lastError.slice(0, 60)}...` : l.lastError}
+                    </div>
+                  )}
+                </CTableDataCell>
+                <CTableDataCell className={WIDE_ONLY}>
+                  {l.lastActivity ? formatSmartDateTime(l.lastActivity) : '-'}
+                </CTableDataCell>
+                <CTableDataCell>{l.devices.length}</CTableDataCell>
+                <CTableDataCell className="text-end">
+                  {l.devices.length > 0 && (
+                    <ExpandToggleButton expanded={open} onClick={() => toggle(key)} />
+                  )}
+                </CTableDataCell>
+              </CTableRow>
+              {open && (
+                <CTableRow>
+                  <CTableDataCell colSpan={8} className="bg-body-tertiary">
+                    <div className="d-flex flex-wrap gap-2 py-1">
+                      {l.devices.map((d) => (
+                        <span key={d.id} className="badge text-bg-light border fw-normal">
+                          {d.name}
+                          {d.nodeName && (
+                            <span className="text-body-secondary"> - {d.nodeName}</span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  </CTableDataCell>
+                </CTableRow>
+              )}
+            </React.Fragment>
           )
         })}
       </CTableBody>

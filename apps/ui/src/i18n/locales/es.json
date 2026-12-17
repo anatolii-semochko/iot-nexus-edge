@@ -993,5 +993,6 @@
   "reconnects": "reconexiones",
   "Bus traffic is not available": "El tráfico de los buses no está disponible",
   "Bus traffic is not available: the device service address is not configured.": "El tráfico de los buses no está disponible: no se ha configurado la dirección del servicio de dispositivos.",
-  "No bus has been used yet - a link appears with its first device.": "Todavía no se ha usado ningún bus: cada enlace aparece con su primer dispositivo."
+  "No bus has been used yet - a link appears with its first device.": "Todavía no se ha usado ningún bus: cada enlace aparece con su primer dispositivo.",
+  "Last {{count}}": "Últimos {{count}}"
 }

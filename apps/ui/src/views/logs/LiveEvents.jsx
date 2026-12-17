@@ -1,11 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { cilTrash } from '@coreui/icons'
 import {
   CAlert,
   CBadge,
-  CButton,
-  CCard,
-  CCardBody,
-  CCardHeader,
   CCol,
   CFormSelect,
   CRow,
@@ -23,7 +20,7 @@ import ResetFiltersButton from '../../components/ResetFiltersButton'
 import TableSearchInput from '../../components/table/TableSearchInput'
 import { usePersistedState } from '../../hooks/usePersistedState'
 import LiveBadge from '../devices/LiveBadge'
-import PageTitle from '../../components/PageTitle'
+import IconButton from '../../components/IconButton'
 import { t as tr } from 'src/i18n'
 
 // How many recent messages to keep in the buffer - client-side only (no
@@ -92,9 +89,49 @@ const entityKey = (event) => `${event.domain}.${event.entityId}`
  * whole buffer; "Reset filters" (only shown once a filter is active) just
  * narrows/widens what's shown of what's already buffered.
  */
-// embedded - a tab of the Communication page (its own title not shown)
-const LiveEvents = ({ embedded = false }) => {
+// The Communication page's Events tab (2026-12-17 - the former Live Events page).
+// Two buffers of `limit` events each: every event, and the events matching the
+// filters - a filter on one device keeps `limit` events of that device, not the
+// few of them left among the last `limit` of all (a filter change re-seeds it
+// from the first buffer).
+const matches = (filters, { routingKey, event }) => {
+  const { domainFilter, entityFilter, modeFilter, sourceFilter, search } = filters
+  if (domainFilter && event.domain !== domainFilter) return false
+  if (entityFilter && entityKey(event) !== entityFilter) return false
+  if (modeFilter && event.mode !== modeFilter) return false
+  if (sourceFilter && event.source !== sourceFilter) return false
+  if (search) {
+    const haystack = [
+      routingKey,
+      event.domain,
+      event.entityId,
+      event.value,
+      event.mode,
+      event.source,
+    ]
+      .filter((value) => value !== undefined && value !== null)
+      .join(' ')
+      .toLowerCase()
+    if (!haystack.includes(search.toLowerCase())) return false
+  }
+  return true
+}
+
+// an event's time as ISO - the system tick sends epoch milliseconds, the others ISO text
+const eventTime = (event) =>
+  typeof event.timestamp === 'number' ? new Date(event.timestamp).toISOString() : event.timestamp
+
+// a value as people read it: a float's binary noise trimmed (2784.9900000000002 -> 2784.99)
+const showValue = (value) => {
+  if (value === undefined) return '-'
+  if (typeof value === 'number' && !Number.isInteger(value))
+    return String(Number(value.toPrecision(12)))
+  return String(value)
+}
+
+const LiveEvents = () => {
   const [rows, setRows] = useState([])
+  const [matched, setMatched] = useState([])
   const [pageState, setPageState] = usePersistedState(
     'nexusedge.liveEventsPage',
     PERSISTED_DEFAULTS,
@@ -113,6 +150,9 @@ const LiveEvents = ({ embedded = false }) => {
   // restored buffer-size preference applies from the very first live
   // event, not only after the next manual change.
   const limitRef = useRef(limit)
+  // the subscription below reads the filters through this ref (kept current by the
+  // filter effect further down) - no resubscribing to the socket on every change
+  const filtersRef = useRef({ domainFilter, entityFilter, modeFilter, sourceFilter, search })
   // Bumped on reset to force TableSearchInput to remount with a blank
   // value - same pattern already established elsewhere (it owns its own
   // typing state after mount and never resyncs from a changed `value` prop).
@@ -122,12 +162,22 @@ const LiveEvents = ({ embedded = false }) => {
   useEffect(
     () =>
       subscribeToLiveEvents(({ routingKey, event }) => {
-        setRows((prev) =>
-          [{ id: nextRowId++, routingKey, event }, ...prev].slice(0, limitRef.current),
-        )
+        const row = { id: nextRowId++, routingKey, event }
+        setRows((prev) => [row, ...prev].slice(0, limitRef.current))
+        if (matches(filtersRef.current, row)) {
+          setMatched((prev) => [row, ...prev].slice(0, limitRef.current))
+        }
       }),
     [],
   )
+
+  // a filter changed - its buffer starts from what the full one holds
+  useEffect(() => {
+    const filters = { domainFilter, entityFilter, modeFilter, sourceFilter, search }
+    filtersRef.current = filters
+    setMatched(rows.filter((row) => matches(filters, row)).slice(0, limitRef.current))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [domainFilter, entityFilter, modeFilter, sourceFilter, search])
 
   // Not a filter (excluded from hasActiveFilters/resetFilters below) - this
   // changes what's actually kept in the buffer, not just what's shown of
@@ -138,6 +188,12 @@ const LiveEvents = ({ embedded = false }) => {
     limitRef.current = nextLimit
     setPageState({ limit: nextLimit })
     setRows((prev) => prev.slice(0, nextLimit))
+    setMatched((prev) => prev.slice(0, nextLimit))
+  }
+
+  const clear = () => {
+    setRows([])
+    setMatched([])
   }
 
   const domains = useMemo(() => distinctValues(rows.map((row) => row.event.domain)), [rows])
@@ -151,38 +207,19 @@ const LiveEvents = ({ embedded = false }) => {
               row.event.entityId !== null &&
               row.event.entityId !== '',
           )
-          .map((row) => entityKey(row.event)),
+          .map((row) => entityKey(row.event))
+          // the chosen one stays in the list after it left the full buffer
+          .concat(entityFilter ? [entityFilter] : []),
       ),
-    [rows],
+    [rows, entityFilter],
   )
   const modes = useMemo(() => distinctValues(rows.map((row) => row.event.mode)), [rows])
   const sources = useMemo(() => distinctValues(rows.map((row) => row.event.source)), [rows])
 
-  const filtered = rows.filter(({ routingKey, event }) => {
-    if (domainFilter && event.domain !== domainFilter) return false
-    if (entityFilter && entityKey(event) !== entityFilter) return false
-    if (modeFilter && event.mode !== modeFilter) return false
-    if (sourceFilter && event.source !== sourceFilter) return false
-    if (search) {
-      const haystack = [
-        routingKey,
-        event.domain,
-        event.entityId,
-        event.value,
-        event.mode,
-        event.source,
-      ]
-        .filter((value) => value !== undefined && value !== null)
-        .join(' ')
-        .toLowerCase()
-      if (!haystack.includes(search.toLowerCase())) return false
-    }
-    return true
-  })
-
   const hasActiveFilters = Boolean(
     domainFilter || entityFilter || modeFilter || sourceFilter || search,
   )
+  const filtered = hasActiveFilters ? matched : rows
   const resetFilters = () => {
     setPageState({
       domainFilter: '',
@@ -195,165 +232,148 @@ const LiveEvents = ({ embedded = false }) => {
   }
 
   return (
-    <CCard className={embedded ? 'border-0' : 'mb-4'}>
-      <CCardHeader className="d-flex justify-content-between align-items-center">
-        <div className="d-flex align-items-center gap-2">
-          {!embedded && <PageTitle title={tr('Live Events')} />}
-          <small>{tr('last')}</small>
+    <>
+      <CRow className="mb-2 mx-1 g-2 align-items-center">
+        <CCol xs="auto">
           <CFormSelect
             size="sm"
-            className="w-auto d-inline-block"
             value={limit}
             onChange={(e) => changeLimit(Number(e.target.value))}
             aria-label={tr('Buffer size')}
           >
             {LIMIT_OPTIONS.map((n) => (
               <option key={n} value={n}>
-                {n}
+                {tr('Last {{count}}', { count: n })}
               </option>
             ))}
           </CFormSelect>
+        </CCol>
+        <CCol xs="auto">
+          <CFormSelect
+            size="sm"
+            value={domainFilter}
+            onChange={(e) => setDomainFilter(e.target.value)}
+          >
+            <option value="">{tr('All domains')}</option>
+            {domains.map((domain) => (
+              <option key={domain} value={domain}>
+                {domain}
+              </option>
+            ))}
+          </CFormSelect>
+        </CCol>
+        <CCol xs="auto">
+          <CFormSelect
+            size="sm"
+            value={entityFilter}
+            onChange={(e) => setEntityFilter(e.target.value)}
+          >
+            <option value="">{tr('All entities')}</option>
+            {entities.map((entity) => (
+              <option key={entity} value={entity}>
+                {entity}
+              </option>
+            ))}
+          </CFormSelect>
+        </CCol>
+        <CCol xs="auto">
+          <CFormSelect size="sm" value={modeFilter} onChange={(e) => setModeFilter(e.target.value)}>
+            <option value="">{tr('All modes')}</option>
+            {modes.map((mode) => (
+              <option key={mode} value={mode}>
+                {mode}
+              </option>
+            ))}
+          </CFormSelect>
+        </CCol>
+        <CCol xs="auto">
+          <CFormSelect
+            size="sm"
+            value={sourceFilter}
+            onChange={(e) => setSourceFilter(e.target.value)}
+          >
+            <option value="">{tr('All sources')}</option>
+            {sources.map((source) => (
+              <option key={source} value={source}>
+                {source}
+              </option>
+            ))}
+          </CFormSelect>
+        </CCol>
+        <CCol xs="auto">
+          <TableSearchInput
+            key={searchResetToken}
+            value={search}
+            onSearch={setSearch}
+            placeholder={tr('Search...')}
+          />
+        </CCol>
+        <CCol className="d-flex justify-content-end align-items-center gap-2">
           <LiveBadge />
-        </div>
-        <CButton size="sm" color="secondary" variant="outline" onClick={() => setRows([])}>
-          {tr('Clear')}
-        </CButton>
-      </CCardHeader>
-      <CCardBody>
-        <CRow className="mb-2 mx-1 g-2 align-items-center">
-          <CCol xs="auto">
-            <CFormSelect
-              size="sm"
-              value={domainFilter}
-              onChange={(e) => setDomainFilter(e.target.value)}
-            >
-              <option value="">{tr('All domains')}</option>
-              {domains.map((domain) => (
-                <option key={domain} value={domain}>
-                  {domain}
-                </option>
-              ))}
-            </CFormSelect>
-          </CCol>
-          <CCol xs="auto">
-            <CFormSelect
-              size="sm"
-              value={entityFilter}
-              onChange={(e) => setEntityFilter(e.target.value)}
-            >
-              <option value="">{tr('All entities')}</option>
-              {entities.map((entity) => (
-                <option key={entity} value={entity}>
-                  {entity}
-                </option>
-              ))}
-            </CFormSelect>
-          </CCol>
-          <CCol xs="auto">
-            <CFormSelect
-              size="sm"
-              value={modeFilter}
-              onChange={(e) => setModeFilter(e.target.value)}
-            >
-              <option value="">{tr('All modes')}</option>
-              {modes.map((mode) => (
-                <option key={mode} value={mode}>
-                  {mode}
-                </option>
-              ))}
-            </CFormSelect>
-          </CCol>
-          <CCol xs="auto">
-            <CFormSelect
-              size="sm"
-              value={sourceFilter}
-              onChange={(e) => setSourceFilter(e.target.value)}
-            >
-              <option value="">{tr('All sources')}</option>
-              {sources.map((source) => (
-                <option key={source} value={source}>
-                  {source}
-                </option>
-              ))}
-            </CFormSelect>
-          </CCol>
-          <CCol xs="auto">
-            <TableSearchInput
-              key={searchResetToken}
-              value={search}
-              onSearch={setSearch}
-              placeholder={tr('Search...')}
-            />
-          </CCol>
-          <CCol className="d-flex justify-content-end">
-            <ResetFiltersButton active={hasActiveFilters} onClick={resetFilters} />
-          </CCol>
-        </CRow>
+          <IconButton icon={cilTrash} size="sm" center onClick={clear} ariaLabel={tr('Clear')} />
+          <ResetFiltersButton active={hasActiveFilters} onClick={resetFilters} />
+        </CCol>
+      </CRow>
 
-        {rows.length === 0 ? (
-          <p className="text-body-secondary mb-0">
-            {tr('No messages yet - waiting for live events...')}
-          </p>
-        ) : filtered.length === 0 ? (
-          <CAlert color="info">{tr('No events match this filter.')}</CAlert>
-        ) : (
-          <CTable hover responsive small>
-            <CTableHead>
-              <CTableRow>
-                <CTableHeaderCell scope="col">{tr('Time')}</CTableHeaderCell>
-                <CTableHeaderCell scope="col" className={WIDE_ONLY}>
-                  {tr('Routing key')}
-                </CTableHeaderCell>
-                <CTableHeaderCell scope="col">{tr('Entity')}</CTableHeaderCell>
-                <CTableHeaderCell scope="col">{tr('Value')}</CTableHeaderCell>
-                <CTableHeaderCell scope="col" className={WIDE_ONLY}>
-                  {tr('Mode')}
-                </CTableHeaderCell>
-                <CTableHeaderCell scope="col" className={WIDE_ONLY}>
-                  {tr('Source')}
-                </CTableHeaderCell>
+      {rows.length === 0 ? (
+        <p className="text-body-secondary mb-0">
+          {tr('No messages yet - waiting for live events...')}
+        </p>
+      ) : filtered.length === 0 ? (
+        <CAlert color="info">{tr('No events match this filter.')}</CAlert>
+      ) : (
+        <CTable hover responsive small>
+          <CTableHead>
+            <CTableRow>
+              <CTableHeaderCell scope="col">{tr('Time')}</CTableHeaderCell>
+              <CTableHeaderCell scope="col" className={WIDE_ONLY}>
+                {tr('Routing key')}
+              </CTableHeaderCell>
+              <CTableHeaderCell scope="col">{tr('Entity')}</CTableHeaderCell>
+              <CTableHeaderCell scope="col">{tr('Value')}</CTableHeaderCell>
+              <CTableHeaderCell scope="col" className={WIDE_ONLY}>
+                {tr('Mode')}
+              </CTableHeaderCell>
+              <CTableHeaderCell scope="col" className={WIDE_ONLY}>
+                {tr('Source')}
+              </CTableHeaderCell>
+            </CTableRow>
+          </CTableHead>
+          <CTableBody>
+            {filtered.map((row) => (
+              <CTableRow key={row.id}>
+                <CTableDataCell>
+                  <code className={WIDE_ONLY_INLINE}>{eventTime(row.event) ?? '-'}</code>
+                  {/* a phone: the time alone (the day is today's - a live stream) */}
+                  <code className={NARROW_ONLY}>{smartDateTimeParts(eventTime(row.event))[1]}</code>
+                </CTableDataCell>
+                <CTableDataCell className={WIDE_ONLY}>
+                  <code>{row.routingKey}</code>
+                </CTableDataCell>
+                <CTableDataCell className="text-break">
+                  {row.event.domain}.{row.event.entityId}
+                  {/* a phone: the mode and the source under the entity - no columns of their own */}
+                  <div className={cx(NARROW_ONLY, 'small text-body-secondary')}>
+                    {[row.event.mode, row.event.source].filter(Boolean).join(' - ')}
+                  </div>
+                </CTableDataCell>
+                <CTableDataCell className="text-break">{showValue(row.event.value)}</CTableDataCell>
+                <CTableDataCell className={WIDE_ONLY}>
+                  {row.event.mode ? (
+                    <CBadge color={modeColor(row.event.mode)} className="mb-1">
+                      {row.event.mode}
+                    </CBadge>
+                  ) : (
+                    '-'
+                  )}
+                </CTableDataCell>
+                <CTableDataCell className={WIDE_ONLY}>{row.event.source ?? '-'}</CTableDataCell>
               </CTableRow>
-            </CTableHead>
-            <CTableBody>
-              {filtered.map((row) => (
-                <CTableRow key={row.id}>
-                  <CTableDataCell>
-                    <code className={WIDE_ONLY_INLINE}>{row.event.timestamp ?? '-'}</code>
-                    {/* a phone: the time alone (the day is today's - a live stream) */}
-                    <code className={NARROW_ONLY}>
-                      {smartDateTimeParts(row.event.timestamp)[1]}
-                    </code>
-                  </CTableDataCell>
-                  <CTableDataCell className={WIDE_ONLY}>
-                    <code>{row.routingKey}</code>
-                  </CTableDataCell>
-                  <CTableDataCell className="text-break">
-                    {row.event.domain}.{row.event.entityId}
-                    {/* a phone: the mode and the source under the entity - no columns of their own */}
-                    <div className={cx(NARROW_ONLY, 'small text-body-secondary')}>
-                      {[row.event.mode, row.event.source].filter(Boolean).join(' - ')}
-                    </div>
-                  </CTableDataCell>
-                  <CTableDataCell className="text-break">
-                    {row.event.value !== undefined ? String(row.event.value) : '-'}
-                  </CTableDataCell>
-                  <CTableDataCell className={WIDE_ONLY}>
-                    {row.event.mode ? (
-                      <CBadge color={modeColor(row.event.mode)} className="mb-1">
-                        {row.event.mode}
-                      </CBadge>
-                    ) : (
-                      '-'
-                    )}
-                  </CTableDataCell>
-                  <CTableDataCell className={WIDE_ONLY}>{row.event.source ?? '-'}</CTableDataCell>
-                </CTableRow>
-              ))}
-            </CTableBody>
-          </CTable>
-        )}
-      </CCardBody>
-    </CCard>
+            ))}
+          </CTableBody>
+        </CTable>
+      )}
+    </>
   )
 }
 
