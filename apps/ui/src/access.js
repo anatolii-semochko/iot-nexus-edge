@@ -48,6 +48,7 @@ export const SECTION_PERMISSIONS = {
   // but with devices.simulate only - a configuration right - it said "no access")
   '/simulator': ['devices.simulate', 'simulation.view'],
   '/processes': ['processes.view'],
+  '/communication': ['devices.view'],
   '/live-events': ['devices.view'],
   '/logs': ['logs.view'],
   '/library': ['library.view'],

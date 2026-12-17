@@ -976,5 +976,22 @@
   "Something went wrong on this page": "На цій сторінці сталася помилка",
   "The browser translated the page and the interface lost its place. Turn the translation off for this site - the interface has its own languages.": "Браузер переклав сторінку, і інтерфейс збився. Вимкніть переклад для цього сайту - інтерфейс має власні мови.",
   "The error has been reported. Loading the page again usually helps.": "Про помилку вже повідомлено. Зазвичай допомагає завантажити сторінку ще раз.",
-  "Reload the page": "Перезавантажити сторінку"
+  "Reload the page": "Перезавантажити сторінку",
+  "Communication": "Зв'язок",
+  "Buses": "Шини",
+  "Events": "Події",
+  "Bus": "Шина",
+  "Received": "Отримано",
+  "Sent": "Надіслано",
+  "Last activity": "Остання активність",
+  "answer": "відповідь",
+  "ms": "мс",
+  "open": "працює",
+  "down": "не працює",
+  "timeouts": "таймаути",
+  "exceptions": "винятки",
+  "reconnects": "перепідключення",
+  "Bus traffic is not available": "Дані про обмін на шинах недоступні",
+  "Bus traffic is not available: the device service address is not configured.": "Дані про обмін на шинах недоступні: адресу сервісу пристроїв не налаштовано.",
+  "No bus has been used yet - a link appears with its first device.": "Жодна шина ще не працювала - з'єднання з'явиться разом з першим пристроєм на ньому."
 }

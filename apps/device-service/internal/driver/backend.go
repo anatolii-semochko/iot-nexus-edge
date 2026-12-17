@@ -25,10 +25,9 @@ const (
 	protocolBackend = "backend"
 	// protocolTransport is the protocol properties key physical-backend
 	// devices must additionally declare, naming which PhysicalTransport
-	// (see internal/transport) serves them - "can" today, others (RS485,
-	// Modbus, MQTT, ...) later. The remaining properties in this same
-	// block are transport-specific and are parsed only by the matching
-	// transport implementation, not here.
+	// (see internal/transport) serves them - "can", "modbus", "mqtt". The
+	// remaining properties in this same block are transport-specific and are
+	// parsed only by the matching transport implementation, not here.
 	protocolTransport = "transport"
 	// protocolVirtual is the optional protocol properties key virtual
 	// devices may declare, to seed the Virtual Node Runtime's initial

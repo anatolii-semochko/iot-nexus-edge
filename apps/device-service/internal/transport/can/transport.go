@@ -9,26 +9,30 @@ package can
 
 import (
 	"fmt"
+	"sort"
 	"sync"
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/clients/logger"
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
 
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
+
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
 )
 
 // Transport is the CAN implementation of transport.PhysicalTransport.
 type Transport struct {
 	lc logger.LoggingClient
 
-	mu  sync.Mutex
-	bus map[string]*busConn // CAN interface name -> shared open connection
+	mu       sync.Mutex
+	bus      map[string]*busConn      // CAN interface name -> shared open connection
+	counters map[string]*linkCounters // CAN interface name -> its traffic
 }
 
 // New creates a CAN Transport. Bus connections are opened lazily, on first
 // device bound to a given interface.
 func New(lc logger.LoggingClient) *Transport {
-	return &Transport{lc: lc, bus: make(map[string]*busConn)}
+	return &Transport{lc: lc, bus: make(map[string]*busConn), counters: make(map[string]*linkCounters)}
 }
 
 // Name implements transport.PhysicalTransport.
@@ -46,6 +50,7 @@ func (t *Transport) Read(deviceName string, props models.ProtocolProperties, req
 	if err != nil {
 		return nil, err
 	}
+	bus.counters.served(deviceName)
 
 	results := make([]*sdkModels.CommandValue, 0, len(reqs))
 
@@ -95,6 +100,7 @@ func (t *Transport) Write(deviceName string, props models.ProtocolProperties, re
 	if err != nil {
 		return err
 	}
+	bus.counters.served(deviceName)
 
 	for i, req := range reqs {
 		mapping, err := cfg.mappingOf(req.Attributes, req.Type)
@@ -169,6 +175,7 @@ func (t *Transport) ensureBus(ifaceName string) (*busConn, error) {
 			return b, nil
 		}
 		t.lc.Infof("CAN bus %s: the interface changed or its reader stopped - reopening", ifaceName)
+		b.counters.reopened()
 		latest = b.frames()
 		if err := b.Close(); err != nil {
 			t.lc.Debugf("closing stale CAN bus %s: %s", ifaceName, err.Error())
@@ -176,10 +183,29 @@ func (t *Transport) ensureBus(ifaceName string) (*busConn, error) {
 		delete(t.bus, ifaceName)
 	}
 
-	b, err := newBusConn(ifaceName, t.lc, latest)
+	counters, ok := t.counters[ifaceName]
+	if !ok {
+		counters = newLinkCounters()
+		t.counters[ifaceName] = counters
+	}
+	b, err := newBusConn(ifaceName, t.lc, latest, counters)
 	if err != nil {
+		counters.failed(err)
 		return nil, fmt.Errorf("open CAN bus %s: %w", ifaceName, err)
 	}
 	t.bus[ifaceName] = b
 	return b, nil
+}
+
+// Links implements transport.StatsReporter: every interface used so far.
+func (t *Transport) Links() []transport.LinkStats {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := make([]transport.LinkStats, 0, len(t.counters))
+	for name, c := range t.counters {
+		b, open := t.bus[name]
+		out = append(out, c.snapshot(name, open && !b.dead.Load()))
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Link < out[j].Link })
+	return out
 }

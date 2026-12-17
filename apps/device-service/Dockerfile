@@ -6,7 +6,16 @@ COPY apps/device-service/go.mod apps/device-service/go.sum ./
 RUN go mod download
 
 COPY apps/device-service .
-RUN CGO_ENABLED=0 go build -trimpath -o /out/device-service ./cmd
+RUN CGO_ENABLED=0 go build -trimpath -o /out/device-service ./cmd \
+ && CGO_ENABLED=0 go build -trimpath -o /out/modbus-sim ./cmd/modbus-sim
+
+# The Modbus device simulator (cmd/modbus-sim) - a demo's "plant behind the bus":
+# `target: modbus-sim` in a compose file; the default target stays the service.
+FROM alpine:3.22 AS modbus-sim
+RUN apk add --no-cache dumb-init && apk --no-cache upgrade
+COPY --from=build /out/modbus-sim /usr/local/bin/modbus-sim
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["modbus-sim"]
 
 FROM alpine:3.22 AS runtime
 RUN apk add --no-cache dumb-init && apk --no-cache upgrade

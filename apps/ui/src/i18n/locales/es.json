@@ -976,5 +976,22 @@
   "Something went wrong on this page": "Algo ha fallado en esta página",
   "The browser translated the page and the interface lost its place. Turn the translation off for this site - the interface has its own languages.": "El navegador tradujo la página y la interfaz se desordenó. Desactive la traducción para este sitio: la interfaz tiene sus propios idiomas.",
   "The error has been reported. Loading the page again usually helps.": "El error ya se ha notificado. Normalmente basta con cargar la página de nuevo.",
-  "Reload the page": "Recargar la página"
+  "Reload the page": "Recargar la página",
+  "Communication": "Comunicación",
+  "Buses": "Buses",
+  "Events": "Eventos",
+  "Bus": "Bus",
+  "Received": "Recibidos",
+  "Sent": "Enviados",
+  "Last activity": "Última actividad",
+  "answer": "respuesta",
+  "ms": "ms",
+  "open": "activo",
+  "down": "caído",
+  "timeouts": "tiempos agotados",
+  "exceptions": "excepciones",
+  "reconnects": "reconexiones",
+  "Bus traffic is not available": "El tráfico de los buses no está disponible",
+  "Bus traffic is not available: the device service address is not configured.": "El tráfico de los buses no está disponible: no se ha configurado la dirección del servicio de dispositivos.",
+  "No bus has been used yet - a link appears with its first device.": "Todavía no se ha usado ningún bus: cada enlace aparece con su primer dispositivo."
 }

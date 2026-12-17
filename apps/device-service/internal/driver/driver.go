@@ -5,8 +5,8 @@
 //
 //   - modePhysical: whichever PhysicalTransport (see internal/transport) is
 //     named by the device's `transport.type` protocol property: CAN
-//     (internal/transport/can) always, MQTT (internal/transport/mqtt) when
-//     a device broker is configured.
+//     (internal/transport/can) and Modbus TCP / RTU (internal/transport/modbus)
+//     always, MQTT (internal/transport/mqtt) when a device broker is configured.
 //   - modeVirtual: the generic Virtual Node Runtime (package virtual).
 //
 // See AGENTS.md section 6 for why the physical/virtual switch lives here
@@ -16,15 +16,19 @@ package driver
 
 import (
 	"fmt"
+	"net/http"
+	"sort"
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/clients/logger"
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
 
 	"github.com/edgexfoundry/device-sdk-go/v4/pkg/interfaces"
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
+	"github.com/labstack/echo/v4"
 
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/modbus"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/mqtt"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/virtual"
 )
@@ -54,8 +58,15 @@ func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 	d.sdk = sdk
 
 	canTransport := can.New(d.lc)
+	// Modbus TCP / RTU client (meters, inverters, controllers) - links open
+	// lazily, so a stack without Modbus devices only pays a map entry
+	modbusTransport, err := modbus.New(d.lc)
+	if err != nil {
+		return err
+	}
 	d.transports = map[string]transport.PhysicalTransport{
-		canTransport.Name(): canTransport,
+		canTransport.Name():    canTransport,
+		modbusTransport.Name(): modbusTransport,
 	}
 
 	// MQTT (network nodes, AGENTS.md section 79) only when a device broker
@@ -68,6 +79,12 @@ func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 			return err
 		}
 		d.transports[mqttTransport.Name()] = mqttTransport
+	}
+
+	// The links' traffic for the Communication -> Buses page (the API reads it
+	// inside the stack's network; the port is not published beyond localhost)
+	if err := sdk.AddCustomRoute(BusesRoute, interfaces.Unauthenticated, d.busesHandler, http.MethodGet); err != nil {
+		return fmt.Errorf("adding %s: %w", BusesRoute, err)
 	}
 
 	// Pushed values become EdgeX async readings (AGENTS.md section 80).
@@ -262,4 +279,24 @@ func (d *NexusDriver) transportFor(name string) (transport.PhysicalTransport, er
 		return nil, fmt.Errorf("unknown transport %q", name)
 	}
 	return t, nil
+}
+
+// BusesRoute serves every bus link's traffic (transport.LinkStats), the links
+// of all transports that count it, sorted by transport and link.
+const BusesRoute = "/api/v3/nexus/buses"
+
+func (d *NexusDriver) busesHandler(e echo.Context) error {
+	links := []transport.LinkStats{}
+	for _, t := range d.transports {
+		if r, ok := t.(transport.StatsReporter); ok {
+			links = append(links, r.Links()...)
+		}
+	}
+	sort.Slice(links, func(i, j int) bool {
+		if links[i].Transport != links[j].Transport {
+			return links[i].Transport < links[j].Transport
+		}
+		return links[i].Link < links[j].Link
+	})
+	return e.JSON(http.StatusOK, map[string]any{"links": links})
 }

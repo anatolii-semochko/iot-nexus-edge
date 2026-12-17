@@ -92,7 +92,8 @@ const entityKey = (event) => `${event.domain}.${event.entityId}`
  * whole buffer; "Reset filters" (only shown once a filter is active) just
  * narrows/widens what's shown of what's already buffered.
  */
-const LiveEvents = () => {
+// embedded - a tab of the Communication page (its own title not shown)
+const LiveEvents = ({ embedded = false }) => {
   const [rows, setRows] = useState([])
   const [pageState, setPageState] = usePersistedState(
     'nexusedge.liveEventsPage',
@@ -194,10 +195,10 @@ const LiveEvents = () => {
   }
 
   return (
-    <CCard className="mb-4">
+    <CCard className={embedded ? 'border-0' : 'mb-4'}>
       <CCardHeader className="d-flex justify-content-between align-items-center">
         <div className="d-flex align-items-center gap-2">
-          <PageTitle title={tr('Live Events')} />
+          {!embedded && <PageTitle title={tr('Live Events')} />}
           <small>{tr('last')}</small>
           <CFormSelect
             size="sm"

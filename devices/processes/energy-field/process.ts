@@ -329,7 +329,8 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
       const grid = processes.find((p: any) => p.id === config.gridProcessId);
       strategy.maxImportKw = grid?.config?.limits?.maxImportKw ?? null;
       strategy.maxExportKw = grid?.config?.limits?.maxExportKw ?? null;
-      gridPowerId = grid?.config?.powerDeviceId;
+      // only a simulated meter is told the balance - a real one measures it itself
+      if (nodes.get(grid?.config?.nodeId)?.simulated === true) gridPowerId = grid?.config?.powerDeviceId;
     }
     // a unit whose SoC isn't readable now (a device not ready, a read error)
     // sits this round out - never dispatched or integrated on a guess

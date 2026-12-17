@@ -60,12 +60,15 @@ type busConn struct {
 	latest map[frameKey]cachedFrame
 
 	stop chan struct{}
+
+	// counters is the interface's traffic (shared by its reopened connections)
+	counters *linkCounters
 }
 
 // newBusConn opens `ifaceName`; `latest` - the frames a previous
 // connection to it had cached (kept across a reopen - each still carries
 // its true receipt time), nil for none.
-func newBusConn(ifaceName string, lc logger.LoggingClient, latest map[frameKey]cachedFrame) (*busConn, error) {
+func newBusConn(ifaceName string, lc logger.LoggingClient, latest map[frameKey]cachedFrame, counters *linkCounters) (*busConn, error) {
 	conn, err := Open(ifaceName)
 	if err != nil {
 		return nil, err
@@ -75,11 +78,12 @@ func newBusConn(ifaceName string, lc logger.LoggingClient, latest map[frameKey]c
 	}
 
 	b := &busConn{
-		conn:   conn,
-		lc:     lc,
-		name:   ifaceName,
-		latest: latest,
-		stop:   make(chan struct{}),
+		conn:     conn,
+		lc:       lc,
+		name:     ifaceName,
+		latest:   latest,
+		stop:     make(chan struct{}),
+		counters: counters,
 	}
 	go b.readLoop(ifaceName)
 	return b, nil
@@ -95,12 +99,15 @@ func (b *busConn) readLoop(ifaceName string) {
 				return
 			default:
 				b.lc.Errorf("CAN bus %s: read error, stopping bus reader (reopened on next use): %s", ifaceName, err.Error())
+				b.counters.failed(err)
 				b.dead.Store(true)
 				return
 			}
 		}
 
-		b.store(frame, time.Now())
+		at := time.Now()
+		b.store(frame, at)
+		b.counters.frameIn(at)
 	}
 }
 
@@ -166,7 +173,12 @@ func (b *busConn) frames() map[frameKey]cachedFrame {
 
 // Send writes a frame to the bus.
 func (b *busConn) Send(f Frame) error {
-	return b.conn.Send(f)
+	if err := b.conn.Send(f); err != nil {
+		b.counters.failed(err)
+		return err
+	}
+	b.counters.frameOut()
+	return nil
 }
 
 // Close stops the reader goroutine and closes the underlying socket.

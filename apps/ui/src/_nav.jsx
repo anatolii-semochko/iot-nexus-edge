@@ -71,6 +71,12 @@ const _nav = [
   },
   {
     component: CNavItem,
+    name: tKey('Communication'),
+    to: '/communication',
+    icon: <CIcon icon={cilBell} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
     name: tKey('Simulator'),
     to: '/simulator',
     icon: <CIcon icon={cilBug} customClassName="nav-icon" />,
@@ -88,12 +94,6 @@ const _nav = [
   {
     component: CNavTitle,
     name: tKey('Logs'),
-  },
-  {
-    component: CNavItem,
-    name: tKey('Live Events'),
-    to: '/live-events',
-    icon: <CIcon icon={cilBell} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,

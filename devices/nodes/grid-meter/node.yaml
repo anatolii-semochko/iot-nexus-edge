@@ -10,6 +10,25 @@ description: >
   then). Driven by the `energy-grid` process.
 bus:
   type: modbus-tcp
+# Its register map (the Modbus transport, AGENTS_TO_DO 2026-12-17 "Етап 1
+# Modbus"): where each device's value lives, by the role its device plays -
+# merged into a physical device's transport properties (unit id and host are
+# the installation's). Janitza's "frequently required readings" block:
+# float32, holding registers (function 03), big-endian, the values already
+# with the transformer ratios; W / Wh scaled to the profiles' kW / kWh.
+# Sources: Janitza UMG 96RM-E Modbus address list (as quoted by Cybus,
+# docs.cybus.io - connecting a Janitza UMG power analyzer), AGG Software's
+# UMG604 register map (aggsoft.com). To confirm against Janitza's own UMG 604-PRO
+# list before a real meter - 19068 is the rate-1 import register there.
+modbus:
+  registers:
+    voltage-l1: { table: holding, register: 19000, rawType: float32 }
+    voltage-l2: { table: holding, register: 19002, rawType: float32 }
+    voltage-l3: { table: holding, register: 19004, rawType: float32 }
+    power:      { table: holding, register: 19026, rawType: float32, scale: 0.001 }
+    frequency:  { table: holding, register: 19050, rawType: float32 }
+    import:     { table: holding, register: 19068, rawType: float32, scale: 0.001 }
+    export:     { table: holding, register: 19076, rawType: float32, scale: 0.001 }
 supports:
   - voltage
   - frequency
