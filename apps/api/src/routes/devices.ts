@@ -549,6 +549,16 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
           .send({ error: `device '${device.name}' is not read-only`, hint: "use PUT /devices/:id/auto instead" });
       }
 
+      if (!cacheIsSourceFor(device, device.resolvedEdgexName)) {
+        const resource = device.capabilities.edgexResource;
+        if (!resource) return reply.code(400).send({ error: `device '${device.name}' has no EdgeX resource` });
+        try {
+          await dualDevicesModel.publishReading(device.id, await simulateOverBus(device.resolvedEdgexName, resource, value), "process");
+        } catch (err) {
+          return reply.code(502).send({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return { status: "ok" };
+      }
       if (edgexSyncDue(device.id) && !(await writeOrReject(reply, device.resolvedEdgexName, device.capabilities.edgexResource, value))) return;
       await dualDevicesModel.publishReading(device.id, value, "process");
       return { status: "ok" };
@@ -579,6 +589,10 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
           const edgexName = resolveEdgexName(device);
           if (!edgexName || !device.capabilities.edgexResource) return { id, ok: false, error: "device is not backed by EdgeX" };
           if (!device.capabilities.readOnly) return { id, ok: false, error: "device is not read-only" };
+          if (!cacheIsSourceFor(device, edgexName)) {
+            published.push({ deviceId: device.id, value: await simulateOverBus(edgexName, device.capabilities.edgexResource, value) });
+            return { id, ok: true };
+          }
           if (edgexSyncDue(device.id)) await writeValue(edgexName, device.capabilities.edgexResource, value);
           published.push({ deviceId: device.id, value });
           return { id, ok: true };
@@ -964,6 +978,17 @@ function auditable(policy: string, previous: unknown, value: unknown): boolean {
   if (policy === "never") return false;
   if (policy === "transition") return isOn(previous) !== isOn(value);
   return JSON.stringify(previous) !== JSON.stringify(value);
+}
+
+// A simulation behind a real bus (2026-12-17, the Modbus plan's simulator): a node
+// whose world is simulated but whose devices are physical, with no simulated twin -
+// the demo's grid meter on the Modbus simulator. The simulation's value goes out
+// over the bus every time (no EdgeX sync throttle - the bus is the point), and
+// the reading published is what the bus answers, not what was sent: the value
+// takes the real path, device-service -> the bus -> the simulator and back.
+async function simulateOverBus(edgexName: string, resource: string, value: unknown): Promise<unknown> {
+  await writeValue(edgexName, resource, value);
+  return (await readValue(edgexName, resource)).value;
 }
 
 // The device's value lives in this API's cache, not behind EdgeX: a virtual
