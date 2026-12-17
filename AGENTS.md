@@ -10141,3 +10141,34 @@ orders, the parts in turn, due at the forecast times `slack` +- `slackSpread`); 
 **The guide:** `docs/guide/modules/factory.md` (4 languages), screenshots `factory-shop`, `-line`, `-cnc`,
 `-chem`. **The demo:** nexus-edge-tech `demo/scripts/gen-factory.py` and migrations 061-072 (072 - the dosing seen
 often, hand-written); the site's Factory section - nexus-edge-tech AGENTS.md.
+
+## Modbus transport (2026-12-17)
+
+The second bus behind `PhysicalTransport` (iot AGENTS_TO_DO 2026-12-17, "Етап 1 Modbus", stage 1a / 1b):
+`apps/device-service/internal/transport/modbus` - a Modbus TCP / RTU client (library `simonvetter/modbus`, MIT -
+client and server, the server side meant for the coming simulator and the northbound interfaces).
+
+- **A device's link** - its `protocols.transport`: `type: modbus`, `mode: tcp` (`host`, `port` - 502) or `rtu`
+  (`serial`, `baud` - 9600, `parity` N / E / O, `stopBits` - 1), `unitId` - 1.
+- **A value's place** - the mapping keys `table` (holding - default / input / coil / discrete), `register`
+  (0-based protocol address, decimal or 0x hex; "30001"-style reference numbers are not accepted), `rawType`
+  (int16 ... float64), `wordOrder` (big - the high word first / little), `scale`, `offset` (value = raw * scale +
+  offset), `scaleFactorRegister` (SunSpec: an int16 power of ten the device reports beside the value; read-only).
+  They come from the profile's attributes, and the device's own transport properties override them - every
+  NexusEdge device is atomic on a shared profile (NexusEdge-Power ...), so the place on a particular meter is the
+  device's, as CAN's device-level `canId`.
+- **A node type's register map** - node.yaml `modbus.registers`, by device role (grid-meter: Janitza's 19000 float
+  block, sources in the file). The place keys a physical device of that role takes.
+- **Links**: one connection per link (TCP host:port, or a serial line with its settings), shared by every device
+  behind it (several unit ids on one RS-485 bus, a gateway); requests strictly one at a time (RS-485 is
+  half-duplex). A link failure (timeout, a dropped connection) is retried on a fresh connection, a device's
+  Modbus exception (illegal address, busy ...) is not. Env `MODBUS_TIMEOUT_MS` (1000), `MODBUS_RETRIES` (1).
+- **Counters** per link (`Transport.Stats()`: requests, errors, timeouts, exceptions, reconnects, the last
+  latency, the last error) - for the Communication -> Buses page.
+- **Writes**: holding registers (function 06 for one register, 10 for more) and coils (05); input / discrete
+  tables and SunSpec scaled values refuse a write.
+- **Polling** - EdgeX's own (a physical sensor read live when its cache is older than `DEVICE_VALUES_MAX_AGE_MS`;
+  AutoEvents per device where a series must be kept without a reader).
+- Tests: `codec_test.go` (word orders, ranges, the config and the mapping), `transport_test.go` (against the
+  library's own TCP server: float / scaled / SunSpec reads, int32 little-endian and coil writes, an exception, an
+  unreachable link).
