@@ -10172,3 +10172,13 @@ client and server, the server side meant for the coming simulator and the northb
 - Tests: `codec_test.go` (word orders, ranges, the config and the mapping), `transport_test.go` (against the
   library's own TCP server: float / scaled / SunSpec reads, int32 little-endian and coil writes, an exception, an
   unreachable link).
+- **The simulator** (`apps/device-service/cmd/modbus-sim`, Dockerfile target `modbus-sim`): a Modbus TCP server
+  standing in for meters and inverters - a register memory per unit id, writes stored, input / discrete tables
+  mirroring holding / coils (a client can't write those, a simulation must), unknown addresses read 0, the
+  registers kept across restarts (`MODBUS_SIM_STATE_FILE`, `_SAVE_SECONDS`); `MODBUS_SIM_LISTEN`,
+  `_MAX_CLIENTS`, `_IDLE_SECONDS`. It knows no device.
+- **A simulation behind a real bus** (API `simulate-auto`, single and batch): a node whose world is simulated but
+  whose device is physical with no simulated twin - the value goes out over the bus every time (no
+  `simulatedEdgexSyncMs` throttle) and the reading published is what the bus read back answers. A twin would take
+  the values off the bus, so such a node has none. The demo's grid meter (nexus-edge-tech AGENTS.md) is the first.
+- energy-field writes the site's balance to the grid meter only while the meter's node is simulated.
