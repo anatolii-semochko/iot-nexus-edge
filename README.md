@@ -21,6 +21,23 @@ computer, with no cloud needed.
   [system examples](https://nexus-edge.tech/docs/examples/).
 - **Quick start** - `cp .env.example .env && make up-all` ([below](#quick-start)).
 
+Designed and built end to end by one engineer - from the CAN node's firmware
+to the UI and the AI ([the author](#author)).
+
+**For reviewers - start here:**
+
+1. [Architecture](#architecture) - the layers from a node to a person, on one page.
+2. [The bus transport](apps/device-service/internal/transport/transport.go) -
+   Go: the `PhysicalTransport` interface and its
+   [CAN implementation](apps/device-service/internal/transport/can/transport.go).
+3. [A control process](devices/processes/heating-control/) - heating:
+   `model.ts` (the decisions, with tests), `process.ts` (the tick), `ui/`.
+4. [A node's firmware](devices/nodes/control-node/firmware/src/) - C++ on an
+   STM32: CAN, watchdog, power monitor.
+5. [The AI over MCP](apps/api/src/ai/mcp.ts) - the platform's MCP server: tools
+   by role; a change is a proposal - applied at once or after a person's Accept,
+   by the account's level.
+
 ![The demo in motion - the Dashboard, the navigator, energy, heating, the AI Assistant](docs/readme/demo-walk.gif)
 
 ## Contents
