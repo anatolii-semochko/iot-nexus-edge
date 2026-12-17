@@ -1,7 +1,7 @@
 // Package transport defines the boundary every physical bus/protocol
-// backend must implement. CAN (package transport/can) and MQTT (package
-// transport/mqtt) implement it today; RS485, Modbus etc. are meant to
-// satisfy the same interface later without touching internal/driver.
+// backend must implement. CAN (package transport/can), Modbus TCP / RTU
+// (package transport/modbus) and MQTT (package transport/mqtt) implement it;
+// the next bus satisfies the same interface without touching internal/driver.
 package transport
 
 import (

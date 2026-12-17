@@ -5,8 +5,8 @@
 //
 //   - modePhysical: whichever PhysicalTransport (see internal/transport) is
 //     named by the device's `transport.type` protocol property: CAN
-//     (internal/transport/can) always, MQTT (internal/transport/mqtt) when
-//     a device broker is configured.
+//     (internal/transport/can) and Modbus TCP / RTU (internal/transport/modbus)
+//     always, MQTT (internal/transport/mqtt) when a device broker is configured.
 //   - modeVirtual: the generic Virtual Node Runtime (package virtual).
 //
 // See AGENTS.md section 6 for why the physical/virtual switch lives here
@@ -25,6 +25,7 @@ import (
 
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/modbus"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/mqtt"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/virtual"
 )
@@ -54,8 +55,15 @@ func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 	d.sdk = sdk
 
 	canTransport := can.New(d.lc)
+	// Modbus TCP / RTU client (meters, inverters, controllers) - links open
+	// lazily, so a stack without Modbus devices only pays a map entry
+	modbusTransport, err := modbus.New(d.lc)
+	if err != nil {
+		return err
+	}
 	d.transports = map[string]transport.PhysicalTransport{
-		canTransport.Name(): canTransport,
+		canTransport.Name():    canTransport,
+		modbusTransport.Name(): modbusTransport,
 	}
 
 	// MQTT (network nodes, AGENTS.md section 79) only when a device broker

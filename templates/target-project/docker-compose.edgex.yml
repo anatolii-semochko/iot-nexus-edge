@@ -297,6 +297,9 @@ services:
       DEVICE_MEDIA_UPLOAD_TIMEOUT_SECONDS: ${DEVICE_MEDIA_UPLOAD_TIMEOUT_SECONDS}
       # the Devices API accepts the internal services by this token (access/guard.ts)
       SERVICE_API_TOKEN: ${SERVICE_API_TOKEN}
+      # Modbus transport (TCP / RTU client) - empty = the service's fallbacks
+      MODBUS_TIMEOUT_MS: ${MODBUS_TIMEOUT_MS:-}
+      MODBUS_RETRIES: ${MODBUS_RETRIES:-}
       EXTRA_RES_DIR: /extra-res
     volumes:
       - ./extra-res:/extra-res:ro
