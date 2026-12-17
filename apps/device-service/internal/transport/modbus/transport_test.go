@@ -81,7 +81,8 @@ func TestTransportAgainstServer(t *testing.T) {
 	dev := &fakeDevice{
 		holding: map[uint16]uint16{},
 		// 0x0C-0x0D: power as float32 1500.5 W (0x44BB9000); 0x20: energy as uint16 in 0.1 kWh
-		input: map[uint16]uint16{0x0C: 0x44BB, 0x0D: 0x9000, 0x20: 1234},
+		// 0x30 / 0x31: SunSpec-style power 12345 with scale factor -2 (123.45)
+		input: map[uint16]uint16{0x0C: 0x44BB, 0x0D: 0x9000, 0x20: 1234, 0x30: 12345, 0x31: 0xFFFE},
 		coils: map[uint16]bool{},
 	}
 	port := freePort(t)
@@ -117,6 +118,13 @@ func TestTransportAgainstServer(t *testing.T) {
 		t.Errorf("energy: %v", e)
 	}
 
+	// SunSpec: the value with its own scale-factor register, the place on the device
+	sunspec := models.ProtocolProperties{"type": "modbus", "host": "127.0.0.1", "port": strconv.Itoa(port), "table": "input", "register": "0x30", "rawType": "int16", "scaleFactorRegister": "0x31"}
+	ss, err := tr.Read("inverter", sunspec, []sdkModels.CommandRequest{{DeviceResourceName: "Power", Type: "Float32", Attributes: map[string]any{}}})
+	if err != nil || ss[0].Value.(float32) < 123.44 || ss[0].Value.(float32) > 123.46 {
+		t.Errorf("sunspec: %v %v", ss, err)
+	}
+
 	// a setpoint as int32 in 0.01 units, little word order; then read back
 	sp := sdkModels.CommandRequest{DeviceResourceName: "Setpoint", Type: "Float32", Attributes: map[string]any{"register": "100", "rawType": "int32", "wordOrder": "little", "scale": "0.01"}}
 	v, _ := sdkModels.NewCommandValue("Setpoint", "Float32", float32(-21.5))
@@ -149,7 +157,7 @@ func TestTransportAgainstServer(t *testing.T) {
 		t.Error("missing register: expected an error")
 	}
 	st := tr.Stats()
-	if len(st) != 1 || st[0].Exceptions != 1 || st[0].Errors != 1 || st[0].Requests < 6 {
+	if len(st) != 1 || st[0].Exceptions != 1 || st[0].Errors != 1 || st[0].Requests < 7 {
 		t.Errorf("stats: %+v", st)
 	}
 }

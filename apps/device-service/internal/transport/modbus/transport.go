@@ -7,6 +7,7 @@ package modbus
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"sync"
 	"time"
@@ -82,7 +83,15 @@ func (t *Transport) Read(deviceName string, props models.ProtocolProperties, req
 				if rerr != nil {
 					return rerr
 				}
-				value = decodeRaw(m, regs)*m.Scale + m.Offset
+				raw := decodeRaw(m, regs)
+				if m.ScaleFactor != nil {
+					sf, rerr := c.ReadRegister(*m.ScaleFactor, regType)
+					if rerr != nil {
+						return rerr
+					}
+					raw *= math.Pow10(int(int16(sf)))
+				}
+				value = raw*m.Scale + m.Offset
 				return nil
 			}
 		})
@@ -115,6 +124,9 @@ func (t *Transport) Write(deviceName string, props models.ProtocolProperties, re
 		m, err := cfg.mappingOf(req.Attributes)
 		if err != nil {
 			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
+		}
+		if m.ScaleFactor != nil {
+			return fmt.Errorf("resource %s: writing a SunSpec value with a scale factor is not supported", req.DeviceResourceName)
 		}
 		if !m.writable() {
 			return fmt.Errorf("resource %s: the %s table is read-only", req.DeviceResourceName, m.Table)

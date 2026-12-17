@@ -127,10 +127,12 @@ func TestConfigAndMapping(t *testing.T) {
 		t.Error("no register: expected an error")
 	}
 
-	// a device-level register wins over the profile's one
-	r := uint16(40)
-	cfg.Register = &r
-	if m, _ := cfg.mappingOf(map[string]any{"register": "1"}); m.Register != 40 {
-		t.Errorf("device register: %d", m.Register)
+	// the device's own place keys win over the profile's
+	dev, err := configFrom(models.ProtocolProperties{"host": "x", "register": "40", "rawType": "int32", "scaleFactorRegister": "41"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, err := dev.mappingOf(map[string]any{"register": "1", "rawType": "uint16", "scale": "2"}); err != nil || m.Register != 40 || m.RawType != rawInt32 || m.Scale != 2 || m.ScaleFactor == nil || *m.ScaleFactor != 41 {
+		t.Errorf("device place: %+v %v", m, err)
 	}
 }

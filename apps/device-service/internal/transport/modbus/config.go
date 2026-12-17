@@ -71,10 +71,13 @@ const (
 //	  parity: N            # rtu, N / E / O, optional - N
 //	  stopBits: "1"        # rtu, optional - 1
 //	  unitId: "1"          # optional - 1
-//	  register: "12"       # optional - places a one-resource profile's value
+//	  register: "12"       # the value's place - any key of mapping.go's
+//	  rawType: float32     # attributes, overriding the profile's
 //
-// `register` serves the same purpose as CAN's device-level canId: one shared
-// one-value profile, many devices at different addresses.
+// The place keys serve the same purpose as CAN's device-level canId: every
+// NexusEdge device is atomic on one shared profile (NexusEdge-Power, ...),
+// and its node's register map (node.yaml `modbus.registers`) says where each
+// device's value lives on this particular meter or inverter.
 type deviceConfig struct {
 	Mode     string
 	Host     string
@@ -84,7 +87,8 @@ type deviceConfig struct {
 	Parity   string
 	StopBits int
 	UnitID   uint8
-	Register *uint16
+	// Place is the device-level mapping keys (mapping.go), over the profile's
+	Place map[string]any
 }
 
 // Modbus defaults set by the standard and by common practice - not tunables.
@@ -147,12 +151,13 @@ func configFrom(props models.ProtocolProperties) (deviceConfig, error) {
 	}
 	cfg.UnitID = uint8(unit)
 
-	if raw := str(props, "register"); raw != "" {
-		r, err := parseRegister(raw)
-		if err != nil {
-			return deviceConfig{}, err
+	for _, key := range placeKeys {
+		if v := str(props, key); v != "" {
+			if cfg.Place == nil {
+				cfg.Place = map[string]any{}
+			}
+			cfg.Place[key] = v
 		}
-		cfg.Register = &r
 	}
 	return cfg, nil
 }

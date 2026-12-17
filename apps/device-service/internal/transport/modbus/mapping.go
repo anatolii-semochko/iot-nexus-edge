@@ -31,6 +31,8 @@ const (
 //	      wordOrder: big      # big (default): the high word first / little
 //	      scale: "1"          # value = raw * scale + offset
 //	      offset: "0"
+//	      scaleFactorRegister: "40084" # SunSpec: an int16 register in the same
+//	                          # table, value = raw * 10^sf * scale + offset
 //
 // Register maps state their own word order and scaling (a meter's energy as
 // uint32 in 0.1 kWh, an inverter's power as int16 with a scale factor) - the
@@ -42,15 +44,32 @@ type resourceMapping struct {
 	WordOrder string
 	Scale     float64
 	Offset    float64
+	// ScaleFactor is the SunSpec scale-factor register (nil - none): the
+	// device reports its own power of ten next to the value
+	ScaleFactor *uint16
 }
+
+// placeKeys are the mapping keys a device's transport properties may set
+// over its profile's attributes.
+var placeKeys = []string{"table", "register", "rawType", "wordOrder", "scale", "offset", "scaleFactorRegister"}
 
 func (m resourceMapping) isBit() bool { return m.Table == tableCoil || m.Table == tableDiscrete }
 
 func (m resourceMapping) writable() bool { return m.Table == tableHolding || m.Table == tableCoil }
 
-// mappingOf resolves a resource's location from its attributes; a
-// device-level `register` overrides the profile's one.
-func (c deviceConfig) mappingOf(attrs map[string]any) (resourceMapping, error) {
+// mappingOf resolves a resource's location from its attributes; the
+// device's own place keys override the profile's.
+func (c deviceConfig) mappingOf(profileAttrs map[string]any) (resourceMapping, error) {
+	attrs := profileAttrs
+	if len(c.Place) > 0 {
+		attrs = make(map[string]any, len(profileAttrs)+len(c.Place))
+		for k, v := range profileAttrs {
+			attrs[k] = v
+		}
+		for k, v := range c.Place {
+			attrs[k] = v
+		}
+	}
 	m := resourceMapping{Table: tableHolding, WordOrder: "big", Scale: 1}
 
 	if t := strings.ToLower(attr(attrs, "table")); t != "" {
@@ -62,18 +81,14 @@ func (c deviceConfig) mappingOf(attrs map[string]any) (resourceMapping, error) {
 		}
 	}
 
-	switch {
-	case c.Register != nil:
-		m.Register = *c.Register
-	case attr(attrs, "register") != "":
-		r, err := parseRegister(attr(attrs, "register"))
-		if err != nil {
-			return resourceMapping{}, err
-		}
-		m.Register = r
-	default:
+	if attr(attrs, "register") == "" {
 		return resourceMapping{}, fmt.Errorf("resource is missing required %q attribute", "register")
 	}
+	r, err := parseRegister(attr(attrs, "register"))
+	if err != nil {
+		return resourceMapping{}, err
+	}
+	m.Register = r
 
 	if m.isBit() {
 		m.RawType = rawBool
@@ -95,7 +110,17 @@ func (c deviceConfig) mappingOf(attrs map[string]any) (resourceMapping, error) {
 		m.WordOrder = w
 	}
 
-	var err error
+	if raw := attr(attrs, "scaleFactorRegister"); raw != "" {
+		if m.Table != tableHolding && m.Table != tableInput {
+			return resourceMapping{}, fmt.Errorf("%q needs a register table", "scaleFactorRegister")
+		}
+		sf, err := parseRegister(raw)
+		if err != nil {
+			return resourceMapping{}, err
+		}
+		m.ScaleFactor = &sf
+	}
+
 	if m.Scale, err = floatAttr(attrs, "scale", 1); err != nil {
 		return resourceMapping{}, err
 	}
