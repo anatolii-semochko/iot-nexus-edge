@@ -16,7 +16,7 @@ page.
 ![The Dashboard with the menu and the header](screen:dashboard)
 
 - **The menu** on the left - Dashboard, AI Assistant, Devices (Nodes,
-  Devices, Simulator), Orchestration (Processes), Logs (Live Events, Logs),
+  Devices, Communication, Simulator), Orchestration (Processes), Logs,
   Settings (Service, Users, Library, Docs). It shows what your role allows; a
   role may show the Dashboard only - then there is no menu.
 - **The header** - the Simulation badge (some node is simulated), the system

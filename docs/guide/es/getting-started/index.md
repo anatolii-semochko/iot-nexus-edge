@@ -16,8 +16,8 @@ a la página de inicio de sesión.
 ![El Panel con el menú y la cabecera](screen:dashboard)
 
 - **El menú** de la izquierda: Panel, Asistente de IA, Dispositivos (Nodos,
-  Dispositivos, Simulador), Orquestación (Procesos), Registros (Eventos en
-  vivo, Registros), Ajustes (Servicio, Usuarios, Biblioteca, Documentación).
+  Dispositivos, Comunicación, Simulador), Orquestación (Procesos),
+  Registros, Ajustes (Servicio, Usuarios, Biblioteca, Documentación).
   Muestra lo que permite su rol; un rol puede mostrar solo el Panel, y
   entonces no hay menú.
 - **La cabecera**: la insignia «Simulación» (algún nodo está simulado), el

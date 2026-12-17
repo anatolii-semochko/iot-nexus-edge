@@ -15,6 +15,8 @@ and the simulator that can stand in for any of them.
 - **Devices** - every sensor and actuator with its live value, the node it is
   on and the backend that reads it; a row opens its value, its history and
   its settings.
+- **Communication** - the buses' traffic (CAN, Modbus: each link's state,
+  errors and devices) and the platform's own events as they come.
 - **Simulator** - simulated nodes and devices with their values, for a site
   that is still being built or a demo without hardware.
 

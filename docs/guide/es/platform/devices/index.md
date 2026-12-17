@@ -15,6 +15,9 @@ ellos y el simulador, que puede sustituir a cualquiera de ellos.
 - **Dispositivos** - cada sensor y actuador con su valor en vivo, el nodo en
   el que está y el backend que lo lee; una fila abre su valor, su historial y
   sus ajustes.
+- **Comunicación** - el tráfico de los buses (CAN, Modbus: el estado, los
+  errores y los dispositivos de cada enlace) y los eventos de la plataforma
+  según llegan.
 - **Simulador** - nodos y dispositivos simulados con sus valores, para un
   sitio que aún se está construyendo o una demo sin hardware.
 
