@@ -993,5 +993,6 @@
   "reconnects": "Neuverbindungen",
   "Bus traffic is not available": "Der Busverkehr ist nicht abrufbar",
   "Bus traffic is not available: the device service address is not configured.": "Der Busverkehr ist nicht abrufbar: Die Adresse des Gerätedienstes ist nicht eingestellt.",
-  "No bus has been used yet - a link appears with its first device.": "Noch kein Bus war aktiv - eine Verbindung erscheint mit ihrem ersten Gerät."
+  "No bus has been used yet - a link appears with its first device.": "Noch kein Bus war aktiv - eine Verbindung erscheint mit ihrem ersten Gerät.",
+  "Last {{count}}": "Letzte {{count}}"
 }
