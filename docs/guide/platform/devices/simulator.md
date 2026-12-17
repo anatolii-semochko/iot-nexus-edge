@@ -1,7 +1,7 @@
 ---
 title: "Simulator"
 description: "Driving simulated devices by hand - develop and demonstrate without hardware."
-order: 3
+order: 4
 ---
 
 ![The Simulator page](screen:simulator)

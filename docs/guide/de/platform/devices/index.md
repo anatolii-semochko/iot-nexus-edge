@@ -15,6 +15,9 @@ Simulator, der jeden von ihnen vertreten kann.
 - **Geräte** - jeder Sensor und Aktor mit seinem Live-Wert, dem Knoten, an dem
   er hängt, und dem Backend, das ihn liest; eine Zeile öffnet Wert, Verlauf und
   Einstellungen.
+- **Kommunikation** - der Verkehr auf den Bussen (CAN, Modbus: Zustand,
+  Fehler und Geräte jeder Verbindung) und die Ereignisse der Plattform, sobald
+  sie ankommen.
 - **Simulator** - simulierte Knoten und Geräte mit ihren Werten, für einen
   Standort im Bau oder eine Demo ohne Hardware.
 

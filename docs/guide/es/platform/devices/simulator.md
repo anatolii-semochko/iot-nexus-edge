@@ -1,7 +1,7 @@
 ---
 title: "Simulador"
 description: "Manejar a mano los dispositivos simulados: desarrollar y mostrar sin hardware."
-order: 3
+order: 4
 ---
 
 ![La página «Simulador»](screen:simulator)

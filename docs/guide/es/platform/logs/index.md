@@ -1,16 +1,14 @@
 ---
 title: "Registros"
-description: "Los eventos en vivo y los registros: comandos, dispositivos, mensajes, propuestas e informes de la IA."
+description: "Los registros: comandos, dispositivos, mensajes, propuestas e informes de la IA."
 order: 4
 ---
 
-Qué pasó y quién lo hizo: en vivo y como historial.
+Qué pasó y quién lo hizo, como historial. Los eventos en vivo están en
+Dispositivos - Comunicación, en la pestaña Eventos.
 
 ![Los registros: los comandos, los dispositivos, los mensajes y la IA, cada uno en su pestaña](screen:logs)
 
-- **Eventos en vivo** - cada valor y cada comando según llega, con un filtro:
-  para ver respirar al sistema o encontrar un dispositivo que habla demasiado
-  o demasiado poco.
 - **Registros** - el historial en pestañas: los comandos con sus autores, los
   valores registrados de los dispositivos, los mensajes de los procesos, las
   propuestas y los informes de la IA, su consumo en tokens, las llamadas de los

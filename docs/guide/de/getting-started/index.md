@@ -16,8 +16,7 @@ führt zur Anmeldeseite.
 ![Das Dashboard mit Menü und Kopfzeile](screen:dashboard)
 
 - **Das Menü** links - Dashboard, KI-Assistent, Geräte (Knoten, Geräte,
-  Simulator), Orchestrierung (Prozesse), Protokolle (Live-Ereignisse,
-  Protokolle), Einstellungen (Service, Benutzer, Bibliothek, Dokumentation).
+  Kommunikation, Simulator), Orchestrierung (Prozesse), Protokolle, Einstellungen (Service, Benutzer, Bibliothek, Dokumentation).
   Es zeigt, was Ihre Rolle erlaubt; eine Rolle kann nur das Dashboard zeigen -
   dann gibt es kein Menü.
 - **Die Kopfzeile** - das Abzeichen „Simulation“ (ein Knoten ist simuliert),
