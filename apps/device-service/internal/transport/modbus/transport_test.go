@@ -156,8 +156,8 @@ func TestTransportAgainstServer(t *testing.T) {
 	if _, err := tr.Read("meter", props, []sdkModels.CommandRequest{{DeviceResourceName: "X", Type: "Uint16", Attributes: map[string]any{"table": "input", "register": "999"}}}); err == nil {
 		t.Error("missing register: expected an error")
 	}
-	st := tr.Stats()
-	if len(st) != 1 || st[0].Exceptions != 1 || st[0].Errors != 1 || st[0].Requests < 7 {
+	st := tr.Links()
+	if len(st) != 1 || st[0].Counters["exceptions"] != 1 || st[0].Errors != 1 || st[0].Sent < 7 || len(st[0].Devices) != 3 {
 		t.Errorf("stats: %+v", st)
 	}
 }
@@ -174,7 +174,7 @@ func TestTransportUnreachable(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected an error")
 	}
-	if st := tr.Stats(); st[0].Errors != 2 {
+	if st := tr.Links(); st[0].Errors != 2 || st[0].Up {
 		t.Errorf("one try + one retry: %+v", st[0])
 	}
 }

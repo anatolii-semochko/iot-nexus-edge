@@ -1,0 +1,77 @@
+package can
+
+import (
+	"sync"
+	"time"
+
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+)
+
+// linkCounters is one CAN interface's traffic, kept across reopens of its
+// connection (a re-plugged adapter is the same link).
+type linkCounters struct {
+	mu          sync.Mutex
+	received    uint64
+	sent        uint64
+	errors      uint64
+	reconnects  uint64
+	lastFrame   time.Time
+	lastError   string
+	lastErrorAt time.Time
+	devices     map[string]struct{}
+}
+
+func newLinkCounters() *linkCounters {
+	return &linkCounters{devices: map[string]struct{}{}}
+}
+
+func (c *linkCounters) frameIn(at time.Time) {
+	c.mu.Lock()
+	c.received++
+	c.lastFrame = at
+	c.mu.Unlock()
+}
+
+func (c *linkCounters) frameOut() {
+	c.mu.Lock()
+	c.sent++
+	c.mu.Unlock()
+}
+
+func (c *linkCounters) failed(err error) {
+	c.mu.Lock()
+	c.errors++
+	c.lastError = err.Error()
+	c.lastErrorAt = time.Now()
+	c.mu.Unlock()
+}
+
+func (c *linkCounters) reopened() {
+	c.mu.Lock()
+	c.reconnects++
+	c.mu.Unlock()
+}
+
+func (c *linkCounters) served(device string) {
+	c.mu.Lock()
+	c.devices[device] = struct{}{}
+	c.mu.Unlock()
+}
+
+func (c *linkCounters) snapshot(link string, up bool) transport.LinkStats {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return transport.LinkStats{
+		Transport:    "can",
+		Link:         link,
+		Up:           up,
+		Received:     c.received,
+		Sent:         c.sent,
+		Errors:       c.errors,
+		Counters:     map[string]uint64{"reconnects": c.reconnects},
+		LastActivity: transport.TimePtr(c.lastFrame),
+		LastError:    c.lastError,
+		LastErrorAt:  transport.TimePtr(c.lastErrorAt),
+		Devices:      transport.SortedKeys(c.devices),
+	}
+}

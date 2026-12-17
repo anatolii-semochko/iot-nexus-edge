@@ -1,0 +1,156 @@
+import React, { useEffect, useState } from 'react'
+import {
+  CAlert,
+  CBadge,
+  CSpinner,
+  CTable,
+  CTableBody,
+  CTableDataCell,
+  CTableHead,
+  CTableHeaderCell,
+  CTableRow,
+} from '@coreui/react'
+import { request } from '../../api/client'
+import { formatSmartDateTime } from '../../utils/format'
+import { NARROW_ONLY, WIDE_ONLY } from '../../components/table/narrow'
+import { t as tr } from 'src/i18n'
+
+// Communication -> Buses (2026-12-17, the Modbus plan's stage 1e): every bus
+// link the device-service has used - a CAN interface, a Modbus TCP host, a
+// serial line - with its traffic, its errors and the devices served over it
+// (API GET /buses). Re-read every REFRESH_MS while the tab is open.
+const REFRESH_MS = 5000
+
+const TRANSPORT_LABEL = { can: 'CAN', modbus: 'Modbus', mqtt: 'MQTT' }
+
+// the transport's own counters, in the order worth reading
+const COUNTER_LABELS = {
+  timeouts: () => tr('timeouts'),
+  exceptions: () => tr('exceptions'),
+  reconnects: () => tr('reconnects'),
+}
+
+const BusesTab = () => {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    let timer
+    const load = async () => {
+      try {
+        const res = await request('/buses')
+        if (!alive) return
+        setData(res)
+        setError(null)
+      } catch (err) {
+        if (alive) setError(err.message ?? String(err))
+      }
+      if (alive) timer = setTimeout(load, REFRESH_MS)
+    }
+    load()
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+  }, [])
+
+  if (error)
+    return (
+      <CAlert color="warning">
+        {tr('Bus traffic is not available')}: {error}
+      </CAlert>
+    )
+  if (!data) return <CSpinner size="sm" />
+  if (!data.available) {
+    return (
+      <CAlert color="info">
+        {tr('Bus traffic is not available: the device service address is not configured.')}
+      </CAlert>
+    )
+  }
+  if (!data.links.length) {
+    return (
+      <div className="text-body-secondary">
+        {tr('No bus has been used yet - a link appears with its first device.')}
+      </div>
+    )
+  }
+
+  return (
+    <CTable hover responsive small className="align-middle">
+      <CTableHead>
+        <CTableRow>
+          <CTableHeaderCell>{tr('Bus')}</CTableHeaderCell>
+          <CTableHeaderCell>{tr('State')}</CTableHeaderCell>
+          <CTableHeaderCell className={WIDE_ONLY}>{tr('Received')}</CTableHeaderCell>
+          <CTableHeaderCell className={WIDE_ONLY}>{tr('Sent')}</CTableHeaderCell>
+          <CTableHeaderCell>{tr('Errors')}</CTableHeaderCell>
+          <CTableHeaderCell className={WIDE_ONLY}>{tr('Last activity')}</CTableHeaderCell>
+          <CTableHeaderCell>{tr('Devices')}</CTableHeaderCell>
+        </CTableRow>
+      </CTableHead>
+      <CTableBody>
+        {data.links.map((l) => {
+          const counters = Object.entries(l.counters ?? {}).filter(
+            ([k, v]) => v > 0 && COUNTER_LABELS[k],
+          )
+          return (
+            <CTableRow key={`${l.transport} ${l.link}`}>
+              <CTableDataCell>
+                <CBadge color="secondary" className="me-2">
+                  {TRANSPORT_LABEL[l.transport] ?? l.transport}
+                </CBadge>
+                <span className="font-monospace small">{l.link}</span>
+                {l.lastLatencyMs > 0 && (
+                  <div className="small text-body-secondary">
+                    {tr('answer')} {l.lastLatencyMs.toFixed(1)} {tr('ms')}
+                  </div>
+                )}
+              </CTableDataCell>
+              <CTableDataCell>
+                <CBadge color={l.up ? 'success' : 'danger'}>
+                  {l.up ? tr('open') : tr('down')}
+                </CBadge>
+                <div className={`${NARROW_ONLY} small text-body-secondary`}>
+                  {l.received} / {l.sent}
+                </div>
+              </CTableDataCell>
+              <CTableDataCell className={WIDE_ONLY}>{l.received}</CTableDataCell>
+              <CTableDataCell className={WIDE_ONLY}>{l.sent}</CTableDataCell>
+              <CTableDataCell>
+                <span className={l.errors ? 'text-danger fw-semibold' : ''}>{l.errors}</span>
+                {counters.length > 0 && (
+                  <div className="small text-body-secondary">
+                    {counters.map(([k, v]) => `${COUNTER_LABELS[k]()} ${v}`).join(', ')}
+                  </div>
+                )}
+                {l.lastError && (
+                  <div className="small text-body-secondary" title={l.lastError}>
+                    {formatSmartDateTime(l.lastErrorAt)}:{' '}
+                    {l.lastError.length > 60 ? `${l.lastError.slice(0, 60)}...` : l.lastError}
+                  </div>
+                )}
+              </CTableDataCell>
+              <CTableDataCell className={WIDE_ONLY}>
+                {l.lastActivity ? formatSmartDateTime(l.lastActivity) : '-'}
+              </CTableDataCell>
+              <CTableDataCell>
+                {l.devices.length === 0
+                  ? '-'
+                  : l.devices.map((d) => (
+                      <div key={d.id} className="small">
+                        {d.name}
+                        {d.nodeName && <span className="text-body-secondary"> - {d.nodeName}</span>}
+                      </div>
+                    ))}
+              </CTableDataCell>
+            </CTableRow>
+          )
+        })}
+      </CTableBody>
+    </CTable>
+  )
+}
+
+export default BusesTab

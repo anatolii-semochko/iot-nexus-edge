@@ -128,6 +128,8 @@ services:
     # hostname from this service under load would have hit the same
     # queueing, this just happened to be the first one added.
     environment:
+      # the Communication page's bus traffic (routes/buses.ts) - an existing .env may predate it
+      EDGEX_DEVICE_SERVICE_HOST: ${EDGEX_DEVICE_SERVICE_HOST:-device-service}
       # Host timezone (.env TZ) - "now" (minute of day, day of week/
       # month/year) is computed in it; without it the container runs
       # in UTC and light output shifts by the host's UTC offset.

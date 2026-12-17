@@ -5,6 +5,9 @@
 package transport
 
 import (
+	"sort"
+	"time"
+
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
 
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
@@ -56,4 +59,49 @@ type Pusher interface {
 	Unbind(deviceName string)
 	// SetPushSink sets where pushed values go. Called once, before any Bind.
 	SetPushSink(sink func(*sdkModels.AsyncValues))
+}
+
+// LinkStats is one physical link's traffic - a CAN interface, a Modbus TCP
+// host, a serial line - for the Communication -> Buses page (served by the
+// driver's /api/v3/nexus/buses route).
+type LinkStats struct {
+	Transport string `json:"transport"`
+	Link      string `json:"link"`
+	// Up - the link is open now (a CAN interface read, a Modbus connection held)
+	Up bool `json:"up"`
+	// Received / Sent - CAN frames; Modbus answers / requests
+	Received uint64 `json:"received"`
+	Sent     uint64 `json:"sent"`
+	Errors   uint64 `json:"errors"`
+	// Counters - the transport's own (Modbus: timeouts, exceptions, reconnects)
+	Counters      map[string]uint64 `json:"counters,omitempty"`
+	LastLatencyMs float64           `json:"lastLatencyMs,omitempty"`
+	LastActivity  *time.Time        `json:"lastActivity,omitempty"`
+	LastError     string            `json:"lastError,omitempty"`
+	LastErrorAt   *time.Time        `json:"lastErrorAt,omitempty"`
+	// Devices - the EdgeX devices served over the link so far
+	Devices []string `json:"devices"`
+}
+
+// StatsReporter is implemented by a transport that counts its links' traffic.
+type StatsReporter interface {
+	Links() []LinkStats
+}
+
+// TimePtr is t, or nil for the zero time (never happened).
+func TimePtr(t time.Time) *time.Time {
+	if t.IsZero() {
+		return nil
+	}
+	return &t
+}
+
+// SortedKeys is a set's members in order.
+func SortedKeys(set map[string]struct{}) []string {
+	out := make([]string, 0, len(set))
+	for k := range set {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }

@@ -16,12 +16,15 @@ package driver
 
 import (
 	"fmt"
+	"net/http"
+	"sort"
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/clients/logger"
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
 
 	"github.com/edgexfoundry/device-sdk-go/v4/pkg/interfaces"
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
+	"github.com/labstack/echo/v4"
 
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
@@ -76,6 +79,12 @@ func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 			return err
 		}
 		d.transports[mqttTransport.Name()] = mqttTransport
+	}
+
+	// The links' traffic for the Communication -> Buses page (the API reads it
+	// inside the stack's network; the port is not published beyond localhost)
+	if err := sdk.AddCustomRoute(BusesRoute, interfaces.Unauthenticated, d.busesHandler, http.MethodGet); err != nil {
+		return fmt.Errorf("adding %s: %w", BusesRoute, err)
 	}
 
 	// Pushed values become EdgeX async readings (AGENTS.md section 80).
@@ -270,4 +279,24 @@ func (d *NexusDriver) transportFor(name string) (transport.PhysicalTransport, er
 		return nil, fmt.Errorf("unknown transport %q", name)
 	}
 	return t, nil
+}
+
+// BusesRoute serves every bus link's traffic (transport.LinkStats), the links
+// of all transports that count it, sorted by transport and link.
+const BusesRoute = "/api/v3/nexus/buses"
+
+func (d *NexusDriver) busesHandler(e echo.Context) error {
+	links := []transport.LinkStats{}
+	for _, t := range d.transports {
+		if r, ok := t.(transport.StatsReporter); ok {
+			links = append(links, r.Links()...)
+		}
+	}
+	sort.Slice(links, func(i, j int) bool {
+		if links[i].Transport != links[j].Transport {
+			return links[i].Transport < links[j].Transport
+		}
+		return links[i].Link < links[j].Link
+	})
+	return e.JSON(http.StatusOK, map[string]any{"links": links})
 }

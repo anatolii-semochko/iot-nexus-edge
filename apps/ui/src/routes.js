@@ -14,6 +14,7 @@
  */
 
 import React from 'react'
+import { Navigate } from 'react-router-dom'
 import { t } from 'src/i18n'
 
 const Dashboard = React.lazy(() => import('./views/dashboard/Dashboard'))
@@ -32,7 +33,9 @@ const LibraryBrowser = React.lazy(() => import('./views/library/LibraryBrowser')
 const ProcessesList = React.lazy(() => import('./views/processes/ProcessesList'))
 
 // Logs
-const LiveEvents = React.lazy(() => import('./views/logs/LiveEvents'))
+const Communication = React.lazy(() => import('./views/communication/Communication'))
+const LiveEventsRedirect = () =>
+  React.createElement(Navigate, { to: '/communication?tab=events', replace: true })
 const LogsList = React.lazy(() => import('./views/logs/LogsList'))
 
 // Users
@@ -79,7 +82,9 @@ export const routes = [
   { path: '/simulator', name: t('Simulator'), element: Simulator },
   { path: '/library', name: t('Library'), element: LibraryBrowser },
   { path: '/processes', name: t('Processes'), element: ProcessesList },
-  { path: '/live-events', name: t('Live Events'), element: LiveEvents },
+  { path: '/communication', name: t('Communication'), element: Communication },
+  // the former Live Events page - now Communication's Events tab
+  { path: '/live-events', name: t('Communication'), element: LiveEventsRedirect },
   { path: '/logs', name: t('Logs'), element: LogsList },
   { path: '/users', name: t('Users'), element: UsersPage },
   { path: '/service', name: t('Service'), element: Service },

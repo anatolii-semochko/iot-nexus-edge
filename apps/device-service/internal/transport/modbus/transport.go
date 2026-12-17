@@ -16,6 +16,8 @@ import (
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
 	mb "github.com/simonvetter/modbus"
 
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
 )
 
@@ -59,7 +61,7 @@ func (t *Transport) Read(deviceName string, props models.ProtocolProperties, req
 		}
 
 		var value float64
-		err = ep.do(cfg.UnitID, func(c *mb.ModbusClient) error {
+		err = ep.do(deviceName, cfg.UnitID, func(c *mb.ModbusClient) error {
 			switch m.Table {
 			case tableCoil, tableDiscrete:
 				var bit bool
@@ -137,7 +139,7 @@ func (t *Transport) Write(deviceName string, props models.ProtocolProperties, re
 		}
 
 		if m.Table == tableCoil {
-			err = ep.do(cfg.UnitID, func(c *mb.ModbusClient) error { return c.WriteCoil(m.Register, value != 0) })
+			err = ep.do(deviceName, cfg.UnitID, func(c *mb.ModbusClient) error { return c.WriteCoil(m.Register, value != 0) })
 		} else {
 			regs, eerr := encodeRaw(m, (value-m.Offset)/m.Scale)
 			if eerr != nil {
@@ -145,9 +147,9 @@ func (t *Transport) Write(deviceName string, props models.ProtocolProperties, re
 			}
 			// one register - function 0x06 (every device has it), more - 0x10
 			if len(regs) == 1 {
-				err = ep.do(cfg.UnitID, func(c *mb.ModbusClient) error { return c.WriteRegister(m.Register, regs[0]) })
+				err = ep.do(deviceName, cfg.UnitID, func(c *mb.ModbusClient) error { return c.WriteRegister(m.Register, regs[0]) })
 			} else {
-				err = ep.do(cfg.UnitID, func(c *mb.ModbusClient) error { return c.WriteRegisters(m.Register, regs) })
+				err = ep.do(deviceName, cfg.UnitID, func(c *mb.ModbusClient) error { return c.WriteRegisters(m.Register, regs) })
 			}
 		}
 		if err != nil {
@@ -169,14 +171,8 @@ func (t *Transport) Close() error {
 	return nil
 }
 
-// LinkStats is one link's traffic, keyed for display.
-type LinkStats struct {
-	Link string `json:"link"`
-	Stats
-}
-
-// Stats reports every link opened so far, sorted by link.
-func (t *Transport) Stats() []LinkStats {
+// Links implements transport.StatsReporter: every link opened so far, by link.
+func (t *Transport) Links() []transport.LinkStats {
 	t.mu.Lock()
 	eps := make([]*endpoint, 0, len(t.endpoints))
 	for _, ep := range t.endpoints {
@@ -184,9 +180,9 @@ func (t *Transport) Stats() []LinkStats {
 	}
 	t.mu.Unlock()
 
-	out := make([]LinkStats, 0, len(eps))
+	out := make([]transport.LinkStats, 0, len(eps))
 	for _, ep := range eps {
-		out = append(out, LinkStats{Link: ep.key, Stats: ep.snapshot()})
+		out = append(out, ep.snapshot())
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Link < out[j].Link })
 	return out

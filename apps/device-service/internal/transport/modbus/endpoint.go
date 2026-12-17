@@ -7,19 +7,22 @@ import (
 	"time"
 
 	mb "github.com/simonvetter/modbus"
+
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
 )
 
-// Stats is one link's traffic - for the Buses page (Communication) and the logs.
-type Stats struct {
-	Requests    uint64        `json:"requests"`
-	Errors      uint64        `json:"errors"`
-	Timeouts    uint64        `json:"timeouts"`
-	Exceptions  uint64        `json:"exceptions"` // the device answered with a Modbus exception
-	Reconnects  uint64        `json:"reconnects"`
-	LastLatency time.Duration `json:"lastLatencyNs"`
-	LastOK      time.Time     `json:"lastOk"`
-	LastError   string        `json:"lastError,omitempty"`
-	LastErrorAt time.Time     `json:"lastErrorAt"`
+// stats is one link's traffic - for the Buses page (Communication) and the logs.
+type stats struct {
+	Requests    uint64
+	Answers     uint64
+	Errors      uint64
+	Timeouts    uint64
+	Exceptions  uint64 // the device answered with a Modbus exception
+	Reconnects  uint64
+	LastLatency time.Duration
+	LastOK      time.Time
+	LastError   string
+	LastErrorAt time.Time
 }
 
 // endpoint is one physical link (a TCP connection, a serial line) shared by
@@ -31,21 +34,23 @@ type endpoint struct {
 	timeout time.Duration
 	retries int
 
-	mu     sync.Mutex
-	client *mb.ModbusClient
-	stats  Stats
+	mu      sync.Mutex
+	client  *mb.ModbusClient
+	stats   stats
+	devices map[string]struct{}
 }
 
 func newEndpoint(key string, conf deviceConfig, svc serviceConfig) *endpoint {
-	return &endpoint{key: key, conf: conf, timeout: svc.Timeout, retries: svc.Retries}
+	return &endpoint{key: key, conf: conf, timeout: svc.Timeout, retries: svc.Retries, devices: map[string]struct{}{}}
 }
 
 // do runs one request for a unit id; a link failure closes the connection and
 // the request is repeated on a fresh one (up to retries), a Modbus exception
 // is returned at once.
-func (e *endpoint) do(unitID uint8, req func(c *mb.ModbusClient) error) error {
+func (e *endpoint) do(device string, unitID uint8, req func(c *mb.ModbusClient) error) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	e.devices[device] = struct{}{}
 
 	var err error
 	for attempt := 0; attempt <= e.retries; attempt++ {
@@ -55,6 +60,7 @@ func (e *endpoint) do(unitID uint8, req func(c *mb.ModbusClient) error) error {
 				err = req(e.client)
 				e.stats.Requests++
 				if err == nil {
+					e.stats.Answers++
 					e.stats.LastLatency = time.Since(start)
 					e.stats.LastOK = time.Now()
 					return nil
@@ -112,10 +118,24 @@ func (e *endpoint) close() error {
 	return err
 }
 
-func (e *endpoint) snapshot() Stats {
+func (e *endpoint) snapshot() transport.LinkStats {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return e.stats
+	st := e.stats
+	return transport.LinkStats{
+		Transport:     "modbus",
+		Link:          e.key,
+		Up:            e.client != nil,
+		Received:      st.Answers,
+		Sent:          st.Requests,
+		Errors:        st.Errors,
+		Counters:      map[string]uint64{"timeouts": st.Timeouts, "exceptions": st.Exceptions, "reconnects": st.Reconnects},
+		LastLatencyMs: float64(st.LastLatency.Microseconds()) / 1000,
+		LastActivity:  transport.TimePtr(st.LastOK),
+		LastError:     st.LastError,
+		LastErrorAt:   transport.TimePtr(st.LastErrorAt),
+		Devices:       transport.SortedKeys(e.devices),
+	}
 }
 
 // isException reports a device's own Modbus exception answer - the link

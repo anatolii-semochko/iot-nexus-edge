@@ -127,6 +127,7 @@ const PREFIX: [string, RoutePermission, RoutePermission][] = [
   ["/map", "authenticated", "service"],
   ["/node-groups", "nodes.view", "nodes.manage"],
   ["/devices", "devices.view", "devices.manage"],
+  ["/buses", "devices.view", "devices.manage"],
   ["/device-groups", "devices.view", "devices.manage"],
   ["/processes", "processes.view", "processes.manage"],
   ["/process-groups", "processes.view", "processes.manage"],

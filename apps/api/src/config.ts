@@ -77,6 +77,12 @@ export const config = {
     // device registered through the API (registry.ts) is bound to
     deviceServiceName:
       process.env.EDGEX_DEVICE_SERVICE_NAME ?? "device-nexus-edge",
+    // the device-service's own HTTP address (its bus links' traffic -
+    // routes/buses.ts); unset - the Buses page says it is not available
+    deviceServiceUrl: process.env.EDGEX_DEVICE_SERVICE_HOST
+      ? `http://${process.env.EDGEX_DEVICE_SERVICE_HOST}:${process.env.EDGEX_DEVICE_SERVICE_PORT ?? 59999}`
+      : null,
+    deviceServiceTimeoutMs: Number(process.env.EDGEX_DEVICE_SERVICE_TIMEOUT_MS ?? 3000),
     // EdgeX's own internal message bus (edgex-mqtt-broker) - read by the
     // device push bridge (edgexPushBridge.ts, AGENTS.md section 80).
     // Optional: unset = pushes not bridged, polling still works as before.
