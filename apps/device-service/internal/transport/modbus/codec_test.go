@@ -85,8 +85,8 @@ func TestConfigAndMapping(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Mode != modeTCP || cfg.Port != 502 || cfg.UnitID != 3 || cfg.endpointKey() != "tcp://meter.local:502" {
-		t.Errorf("tcp defaults: %+v %s", cfg, cfg.endpointKey())
+	if cfg.Mode != modeTCP || cfg.Port != 502 || cfg.UnitID != 3 || cfg.line().key() != "tcp://meter.local:502" {
+		t.Errorf("tcp defaults: %+v %s", cfg, cfg.line().key())
 	}
 
 	rtu, err := configFrom(models.ProtocolProperties{"mode": "rtu", "serial": "/dev/ttyUSB0", "parity": "e"})

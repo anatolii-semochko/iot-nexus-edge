@@ -1,0 +1,5 @@
+{
+  "id": "process-modbus-server",
+  "name": "Modbus TCP Server",
+  "description": "Nexus Edge as a Modbus device for someone else's SCADA, PLC or BMS: the export map (tags) puts chosen device values at holding / input registers, coils and discrete inputs of one unit id, served by the interface-service over Modbus TCP. A write from outside goes the way a person's command does - with the rights of the person the process acts for, into the command log, through the interlocks; writes are off until enabled."
+}

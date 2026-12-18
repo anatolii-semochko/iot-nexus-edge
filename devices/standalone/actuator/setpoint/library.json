@@ -1,0 +1,5 @@
+{
+  "id": "device-setpoint",
+  "name": "Set point",
+  "description": "A set point written to a controller - a PLC's, a drive's, a thermostat's target (a temperature, a speed, a pressure): one Float32 value, commanded like any actuator; the controller holds its process at it."
+}

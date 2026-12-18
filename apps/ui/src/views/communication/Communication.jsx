@@ -4,17 +4,22 @@ import { CCard, CCardBody, CCardHeader, CTab, CTabList, CTabs } from '@coreui/re
 import PageTitle from '../../components/PageTitle'
 import { usePersistedState } from '../../hooks/usePersistedState'
 import BusesTab from './BusesTab'
+import FramesTab from './FramesTab'
+import InterfacesTab from './InterfacesTab'
 import LiveEvents from '../logs/LiveEvents'
 import { t as tr } from 'src/i18n'
 
 // Communication (2026-12-17, the Modbus plan's stage 1e): how the installation
 // talks - the physical buses (CAN, Modbus: traffic, errors, the devices on
 // each link) and the platform's own event bus (the former Live Events page).
-// The path the data takes reads left to right: a frame on a bus -> an event
-// on the event bus. `?tab=` opens a tab (the old /live-events link lands on Events).
+// The path the data takes reads left to right: a link on a bus -> the frames
+// on it (the live frame monitor) -> an event on the event bus -> what a system
+// outside reads and writes (Interfaces - the interface-service's adapters). `?tab=` opens a tab (the old /live-events link lands on Events).
 const TABS = [
   { key: 'buses', label: () => tr('Buses') },
+  { key: 'frames', label: () => tr('Frames') },
   { key: 'events', label: () => tr('Events') },
+  { key: 'interfaces', label: () => tr('Interfaces') },
 ]
 
 const PERSISTED_DEFAULTS = { activeTab: TABS[0].key }
@@ -52,7 +57,9 @@ const Communication = () => {
           </CTabList>
         </CTabs>
         {activeTab === 'buses' && <BusesTab />}
+        {activeTab === 'frames' && <FramesTab />}
         {activeTab === 'events' && <LiveEvents />}
+        {activeTab === 'interfaces' && <InterfacesTab />}
       </CCardBody>
     </CCard>
   )

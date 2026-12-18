@@ -82,9 +82,14 @@ are separate repositories/projects built on top of this platform.
 - `apps/ui` — local React web interface (CoreUI-based), must remain usable
   without any cloud dependency.
 - `apps/device-service` — Go, EdgeX Device SDK. The custom EdgeX
-  device-service from sections 5-6: hosts the CAN bus transport and the
-  Virtual Node Runtime side by side, switching per device. The only non-Node
-  service in the repo, and the only one with its own `go.mod`.
+  device-service from sections 5-6: hosts the bus transports (CAN, Modbus,
+  MQTT) and the Virtual Node Runtime side by side, switching per device. Go,
+  with its own `go.mod`.
+- `apps/interface-service` — Go, its own `go.mod` (2026-12-18). Nexus Edge
+  seen from outside: the Modbus TCP server of the modbus-server processes'
+  export maps, the Sparkplug B edge nodes of the sparkplug-b processes and
+  the OPC UA server of the opcua-server processes (see "The
+  interface-service and the Modbus TCP server").
 - `apps/messaging-gateway` — Node.js. The realtime messaging service from
   section 9: consumes the shared RabbitMQ event bus and fans events out to
   the UI over WebSocket. No database, no EdgeX client — deliberately the
@@ -10159,11 +10164,12 @@ client and server, the server side meant for the coming simulator and the northb
   device's, as CAN's device-level `canId`.
 - **A node type's register map** - node.yaml `modbus.registers`, by device role (grid-meter: Janitza's 19000 float
   block, sources in the file). The place keys a physical device of that role takes.
-- **Links**: one connection per link (TCP host:port, or a serial line with its settings), shared by every device
-  behind it (several unit ids on one RS-485 bus, a gateway); requests strictly one at a time (RS-485 is
-  half-duplex). A link failure (timeout, a dropped connection) is retried on a fresh connection, a device's
+- **Links**: one connection per link (a TCP host:port, or a serial port - since 2026-12-18 one port is one line
+  whatever speed its devices ask: `rtu:///dev/ttyUSB0`), shared by every device behind it (several unit ids on one
+  RS-485 bus, a gateway); requests strictly one at a time (RS-485 is half-duplex). Without a bus record the line
+  runs as its first device opened it; a device asking another speed / framing is a link conflict. A link failure (timeout, a dropped connection) is retried on a fresh connection, a device's
   Modbus exception (illegal address, busy ...) is not. Env `MODBUS_TIMEOUT_MS` (1000), `MODBUS_RETRIES` (1).
-- **Counters** per link (`Transport.Stats()`: requests, errors, timeouts, exceptions, reconnects, the last
+- **Counters** per link (`Transport.Links()`: requests, errors, timeouts, exceptions, reconnects, the last
   latency, the last error) - for the Communication -> Buses page.
 - **Writes**: holding registers (function 06 for one register, 10 for more) and coils (05); input / discrete
   tables and SunSpec scaled values refuse a write.
@@ -10182,3 +10188,176 @@ client and server, the server side meant for the coming simulator and the northb
   `simulatedEdgexSyncMs` throttle) and the reading published is what the bus read back answers. A twin would take
   the values off the bus, so such a node has none. The demo's grid meter (nexus-edge-tech AGENTS.md) is the first.
 - energy-field writes the site's balance to the grid meter only while the meter's node is simulated.
+
+### The Communication page and the frame monitor (2026-12-17 / 12-18, stage 1e)
+
+- **Communication** (`apps/ui/src/views/communication/`, under Devices; `/live-events` redirects to its Events
+  tab): Buses (`BusesTab` - the links), Frames (`FramesTab` - the live frame monitor), Events (`LiveEvents` - the
+  platform's event bus). Two buffers in Frames and Events: all records, and the ones matching the filters, each up
+  to the chosen limit (a filter on one device keeps `limit` records of it).
+- **Link stats**: `transport.LinkStats` / `StatsReporter` - CAN per interface (frames in / out, errors, reopens,
+  the devices), Modbus per endpoint, MQTT - the one broker link (messages in / out, lost connections, reconnects,
+  the bound devices). Driver route `/api/v3/nexus/buses`; API `GET /buses` resolves the EdgeX names to devices and
+  nodes and applies the person's scope (env `EDGEX_DEVICE_SERVICE_HOST` / `_PORT` / `_TIMEOUT_MS`).
+- **The frame monitor**: `transport.FrameLog` (`framelog.go`) - one ring of `FrameRecord`s for every transport
+  (`FrameLogger.SetFrameLog`, set by the driver at Initialize), env `BUS_MONITOR_FRAMES` (2000; 0 - off). A
+  record: seq, time, transport, link, dir (`in` / `out` - CAN and MQTT, `req` - a Modbus request with its
+  answer), address (a CAN ID, `unit N`, a topic), op (Modbus: `03 holding 19026 x2`, `16 ...` for a multi-register
+  write, `+ sf N` for a SunSpec scale factor read with it), data (hex bytes / registers, MQTT text cut to 120
+  characters, a media payload as its size), error, latency, devices. CAN names a frame's devices by the IDs its
+  devices were read / written on (`linkCounters.servedID`) - a frame of an ID nobody reads yet has none. Every
+  Modbus attempt is a record (a retried timeout shows twice). Driver route `/api/v3/nexus/buses/frames?after=
+  <seq>&limit=`; API `GET /buses/frames` (at most 500 a read, devices resolved, scoped); the page polls every
+  second for what came after the last seq (Pause stops it; a restarted device-service - the seq starts over).
+
+### Bus records (2026-12-18)
+
+A bus as an entity (the user, 2026-12-18: the buses configured in Nexus Edge, not repeated per device).
+- **The record** - table `buses` (migration 114): name (unique), transport (`modbus` / `can` / `mqtt`), link,
+  description, settings (jsonb); unique (transport, link). A record is named by the link exactly as the
+  device-service names it (`tcp://host:502`, `rtu:///dev/ttyUSB0`, `tcp://can-hub:7000`, the broker's URL) - no
+  device changes, the existing devices join it. CANopen devices run on the `can` links.
+- **The settings** (`apps/api/src/busSettings.ts` - the checks): Modbus only - `timeoutMs` (50..60000), `retries`
+  (0..10), `gapMs` (0..10000, a pause after each answer), and for `rtu://` links `baud`, `parity` N / E / O,
+  `stopBits` 1 / 2. CAN's bit rate is the OS's (`ip link`), the MQTT broker the service's - their records are a
+  name and a description.
+- **API**: `GET /buses/settings` (the device-service reads it with `SERVICE_API_TOKEN`), `POST`, `PUT /:id`,
+  `DELETE /:id` (devices.manage); `GET /buses` gives each link its `bus`, its `line` ("9600 8N1") and its
+  `conflicts` (devices resolved), and lists the records no device uses yet (`idle`, unscoped persons only).
+- **The device-service**: `transport.BusRegistry` (`bussettings.go`) re-reads the records every
+  `BUS_SETTINGS_REFRESH_MS` (10000) from `BUS_SETTINGS_URL` (compose: `http://api:${API_PORT}/buses/settings`;
+  unset - no records). The Modbus endpoint (`endpoint.configure`) takes the record's line and timing over the
+  devices' properties and env (a change reopens the connection; a removed record - the line as the asking device
+  has it), sleeps `gapMs` between requests, and reports `Line` and `Conflicts` in `LinkStats`. Test
+  `TestBusSettings`.
+- **UI**: Buses - the record's name over its link, the line, the conflicts ("Asks for another line"), a gear per row
+  and "New bus" (`BusModal` - only the settings the link takes).
+
+### Process settings from the config schema; the Interfaces tab's settings (2026-12-18)
+
+- **SchemaConfigSection** (`apps/ui/src/views/processes/`): a kind without its own settings section whose config
+  schema has `"x-ui": "form"` at the root gets its form built from the schema in the process's Settings popup
+  (`xl`): scalars by type / enum (`title` - the label, translated; an unset choice shows the schema's default),
+  objects as groups, arrays of objects as a table (a `deviceId` - a device by a part of its name or its node's, a
+  datalist), arrays of strings with `"x-choices": "tags"` - a SearchChecklist of the config's tag names. The whole
+  config is staged ("*"), empty fields left out; the API checks it against the same schema. Opted in: the four
+  interface adapters (modbus-server, sparkplug-b, opcua-server, canopen-device).
+- **Interfaces tab**: a gear per map opens that process's Settings popup on the tab; each adapter shows the
+  service's own env settings read-only (interface-service `/status` `settings`: the listen address, the broker,
+  the client id and user name - never the password -, the OPC UA port / hosts / namespace, the CANopen vendor id).
+
+## The interface-service and the Modbus TCP server (2026-12-18, the Modbus plan's stage 2)
+
+Nexus Edge seen from outside (iot AGENTS_TO_DO "А3": one service for the outside integrations, a tag map and an
+adapter per protocol). `apps/interface-service` - a Go service of its own (its own go.mod; CI job, image in
+build-push), separate from the device-service on purpose: a failing or overloaded outside interface must not touch
+the control loop.
+- **The tag map is a process's config**: kind `modbus-server` (`devices/processes/modbus-server` - the schema in
+  api.ts, a no-op process.ts so the orchestrator knows the kind, docs/README.md). So the map gets the config
+  system as is: the schema check, the section stamps, `config_propose` for the AI, the rights. One process - one
+  unit id; several processes share the port.
+- **Reads**: the service re-reads the maps (`GET /processes`, every `INTERFACE_CONFIG_REFRESH_MS`) and the
+  exported devices' values (`POST /devices/values`, every `INTERFACE_VALUES_REFRESH_MS` - the API's cache rules),
+  answers from that cache (`exportmap.Encode`: value / scale, int16 ... float32, word order). Whole tags only; a
+  tag with no value - exception 04.
+- **Writes** = the device's command as the person the process acts for: `PUT /devices/:id` with
+  `X-Service-Token` + `X-Acting-Process` (the guard's "process acts for a person", 2026-11-06) - their rights, the
+  command log ("<roles>, via <process>"), `checkForbidden`, MANUAL. Off unless the map's `writes` and the tag's
+  `write`; refusals map to exceptions (rights - 01, a value / an interlock - 03, the API - 04).
+- **Reports**: each process's metrics (`POST /processes/:id/metrics`), its warnings (`/messages`, type warning:
+  the map's problems - overlaps, bad types, a unit id taken, the tags without a value) and the flag, every
+  `INTERFACE_REPORT_MS`.
+- Env: `INTERFACE_API_URL` (compose: http://api:${API_PORT}), `SERVICE_API_TOKEN`, `INTERFACE_API_TIMEOUT_MS`,
+  `MODBUS_SERVER_LISTEN` (tcp://0.0.0.0:502 in the container; empty - no server), `MODBUS_SERVER_MAX_CLIENTS`,
+  `MODBUS_SERVER_IDLE_MS`; published on `MODBUS_SERVER_BIND` (127.0.0.1 - default; the LAN address for a SCADA on
+  the network) : `MODBUS_SERVER_HOST_PORT` (5020).
+- Tests: `exportmap_test.go` (the map, overlaps, coverage, the codec), `server_test.go` (a real Modbus client
+  against the server over a fake API: block reads, exceptions 01 / 02 / 03 / 04, writes as commands of the acting
+  process, read back, two processes on one unit id, the reports). Checked live on the demo (nexus-edge-tech
+  migration 087): an outside client read the grid meter, the oven, the compressor; a coil write went into the
+  command log as "Service technician, via SCADA (Modbus TCP)".
+- **Communication -> Interfaces** (`InterfacesTab.jsx`, every 5 s): the service's `GET /status` on
+  `INTERFACE_HTTP_LISTEN` (compose `:${INTERFACE_SERVICE_PORT:-8080}`, the network only) - per adapter (`modbus-tcp`)
+  the maps (process, unit id, tags, writes enabled, requests / writes / refused / errors, problems), the clients
+  seen within `MODBUS_SERVER_IDLE_MS` (the library reports no connections - a client is an address that asked),
+  the last `INTERFACE_RECENT_WRITES` writes (50; done or refused - the tag, the device, the value asked, the
+  exception and why); API `GET /interfaces` (`INTERFACE_SERVICE_HOST` / `_PORT`; devices.view; the writes' devices
+  and the processes' names and "acts as" resolved; a limited person - the writes on their devices only).
+  After a map refresh the values are re-read at once (no round of exception 04 at start).
+- **Sparkplug B** (the second adapter, `internal/sparkplug`; kind `sparkplug-b` - `devices/processes/sparkplug-b`,
+  docs/README.md): one process = one edge node on `SPARKPLUG_BROKER_URL` (`_CLIENT_ID` prefix -
+  "<prefix>-<process id>", `_USERNAME` / `_PASSWORD`; empty URL - no adapter). Its own MQTT session (paho, no
+  automatic reconnect - each new session's Will carries the next bdSeq), NDEATH as the Will (QoS 1), NBIRTH (seq 0,
+  `bdSeq` Int64, `Node Control/Rebirth`, the node's metrics) and a DBIRTH per Sparkplug device - name + alias +
+  type (Double / Boolean / String; unknown - null); NDATA / DDATA by exception, alias only; seq 0-255 across all;
+  a changed map, a value changing type or a host's rebirth NCMD - the births again in the session; an intentional
+  stop (process removed, service stopped) - NDEATH first. NCMD / DCMD (QoS 1) by name or alias -> the device's
+  command as the acting person (off unless the map's `commands` and the tag's `write`). The protobuf payload with
+  `protowire` (no generated code), the fields of Eclipse Tahu's sparkplug_b.proto; the rules - the Sparkplug 3.0
+  spec (tck ids in the code's comments' terms). The same `values.Cache` feeds both adapters (one API read for
+  both), the same `adapter.Ring` of writes. Tests: `sparkplug_test.go` (the codec round trip; a node on a fake
+  session: the Will, births, data by exception, commands by alias, read-only, refused, rebirth, a new session's
+  bdSeq, NDEATH on close, no reconnect after close).
+  Checked live on the demo (nexus-edge-tech migration 088, `spBv1.0/NexusEdgeDemo/*/MetalShop` on the demo's device
+  broker): a test host saw NBIRTH / 3 DBIRTH / DDATA by alias with growing seq after its rebirth request; a DCMD
+  with commands off - refused; with them on - the relay switched, the command log "Service technician, via Unified
+  Namespace (Sparkplug B)", the DDATA of the new value at once.
+- **OPC UA** (the third adapter, `internal/opcua`; kind `opcua-server` - `devices/processes/opcua-server`,
+  docs/README.md): gopcua's server (v0.9.5, `github.com/gopcua/opcua/server` - security None, anonymous; its
+  `NodeNameSpace` can't drop nodes, so the namespace is our own `server.NameSpace` over a snapshot tree swapped on
+  a map change): one namespace `OPCUA_NAMESPACE_URI` (urn:nexus-edge); a process = a folder Objects / NexusEdge /
+  <folder>, its tags variables in subfolders ("/" in a name); string node ids `p<pid>/<path>` (stable). Attributes:
+  Double / Boolean / String by the value, AccessLevel read (+ write for a writable tag), the unit in the
+  description, no value - BadWaitingForInitialData, MinimumSamplingInterval = the values' refresh. Subscriptions:
+  `Notify` after every values refresh -> `ChangeNotification` of the changed variables. Writes (`SetAttribute`) ->
+  the acting person's command; BadNotWritable / BadTypeMismatch / BadUserAccessDenied / BadOutOfRange /
+  BadInvalidState / BadInternalError. Env `OPCUA_LISTEN_PORT` (compose 4840; empty - none), `OPCUA_ADVERTISE_HOSTS`
+  (the endpoints' host names - the published host's, localhost by default), published on `OPCUA_SERVER_BIND`
+  (127.0.0.1) : `OPCUA_SERVER_HOST_PORT` (4840 - keep it equal: the endpoints carry the port). Tests:
+  `opcua_test.go` (a real gopcua client: browse to a variable, read, writes off / read-only / type mismatch /
+  commands / an interlock, the status). Checked live on the demo (nexus-edge-tech migration 089): the whole tree
+  browsed and read from the host, units in the descriptions, a subscription got the changes, a write (writes on)
+  -> "Service technician, via SCADA (OPC UA)" in the command log.
+- **Stage 4 - a PLC under Nexus Edge** (2026-12-18): the `drying-oven` process's `oven.control: "plc"` - the oven's
+  own controller switches the heater (the band) and trips it (over-temperature), the process writes the set point
+  and reads the heater and the trip (`model.ts ovenTick(..., heating)` - an outside controller's heater instead of
+  the band); new Library device type `setpoint` (devices/standalone/actuator/setpoint, profile NexusEdge-Setpoint -
+  Float32 RW); the drying-oven node type supports `setpoint` / `switch` and names the reference PLC program's
+  register map (`modbus.registers`: temperature holding 1024, setpoint 1025 - int16 x 0.1; heater coil 0, trip
+  coil 1). The demo runs it on OpenPLC Runtime v3 (nexus-edge-tech `demo/openplc/`, `oven_control.st`). OpenPLC's
+  Modbus map (its `webserver/core/modbus.cpp`): coil n = `%QX(n/8).(n%8)`, holding n < 1024 = `%QWn`, holding
+  1024 + n = `%MWn` (so `%QX100.0` is coil 800, not 0).
+- **CANopen** (2026-12-18, both ways, CiA 301 basics):
+  - **The software CAN bus**: `cmd/can-hub` (`internal/canhub`, Dockerfile target `can-hub`) - a TCP server whose
+    clients are the bus's nodes, each frame (the 16 bytes of a SocketCAN can_frame) to every other client in order;
+    env `CAN_HUB_LISTEN`, `_MAX_CLIENTS`. The CAN transport opens a bus named `tcp://host:port` on it (`link.go`:
+    `Link` - a SocketCAN socket or a hub connection; `OpenLink` for programs of their own). For a stack without a CAN
+    interface or the right to create vcan (root) - the demo on a server.
+  - **The CAN transport's exchanges**: `Transport.Exchange(bus, device, req, answerID, timeout)` (the next frame of
+    the answer id; one at a time per bus and id) and `Send` - for the CANopen transport, on the same shared bus
+    connection as the platform's own nodes (the same counters, frame monitor and devices).
+  - **The `canopen` transport** (`internal/transport/canopen`, the master): a device's value is an object (`bus`,
+    `nodeId`, `index`, `subindex`, `dataType` bool / int8 ... uint32 / real32, `scale`, `offset` - the profile's
+    attributes, the device's properties win), expedited SDO upload / download (segmented - an error), aborts as
+    `*AbortError` with CiA 301's texts; NMT "start" to a node on first contact (`CANOPEN_NMT_START`, default true);
+    `CANOPEN_SDO_TIMEOUT_MS` (500). PDO values - the CAN transport by COB-ID / byteOffset.
+  - **`cmd/canopen-sim`** (target `canopen-sim`, `canopen.Server`): simulated nodes (`CANOPEN_SIM_NODES`) - mandatory
+    objects, any object written is created (the plant's simulation fills it over the bus), unknown reads aborted,
+    NMT, heartbeat, rejoin with the values kept; `CANOPEN_SIM_NMT_MASTER=true` - the bus's NMT master too ("start
+    all" on joining, "start" to every booting node).
+  - **The `canopen-device` adapter** (interface-service `internal/canopen`, `internal/canbus`; kind
+    `canopen-device` - devices/processes/canopen-device): Nexus Edge as a node - the tags as manufacturer objects
+    (0x2000-0x5FFF; a record's sub 0 = its count), the mandatory objects (`CANOPEN_VENDOR_ID`, product code / serial
+    = the process id), 0x1800 / 0x1A00 for TPDO1 (0x180 + id, the chosen tags, `periodMs`, operational only),
+    boot-up, NMT states, heartbeat; an SDO download -> the acting person's command (writes off - 0x06010002; rights
+    0x08000020, validation 0x06090030, interlock 0x08000022; no value 0x08000024). The EDS (CiA 306) - `GET
+    /canopen/eds/{pid}` -> API `GET /interfaces/canopen/:id/eds` (a file), linked on Communication -> Interfaces.
+  - Tests: `can/hub_test.go` (an exchange over the hub, stats), `canopen/canopen_test.go` (the codec; the master
+    against a simulated node: scaled write / read back, NMT start, read-only / missing aborts, identity, a timeout),
+    interface-service `canopen_test.go` (boot-up, reads incl. a record and the identity, aborts, writes off / on /
+    an interlock, NMT start -> TPDO and the operational heartbeat, the EDS).
+  - Checked live on the demo (nexus-edge-tech migration 091): the compressor read and written over SDO at node 5 on
+    the hub, Nexus Edge node 32 started by the simulated master, its TPDO (the grid power, the oven's temperature),
+    an outside master's SDO reads of node 32, its write refused (writes off), the EDS downloaded.
+- Not done: OPC UA security (Basic256Sha256 with a certificate) and user tokens - the library's server has the
+  first, not the second; the clients of Sparkplug / OPC UA (the broker, the sessions) are not listed.

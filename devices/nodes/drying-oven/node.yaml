@@ -8,7 +8,20 @@ description: >
   heat balance, the door opened for every load).
 bus:
   type: modbus-tcp
+# With its own controller (a PLC - the drying-oven process's `control: "plc"`,
+# 2026-12-18): the PLC switches the heater itself; Nexus Edge writes the set
+# point and reads the heater and the over-temperature trip. The register map
+# of the reference PLC program (OpenPLC - nexus-edge-tech demo/openplc/
+# oven_control.st; 0.1 C in INT registers):
+modbus:
+  registers:
+    temperature: { table: holding, register: 1024, rawType: int16, scale: 0.1 }
+    setpoint:    { table: holding, register: 1025, rawType: int16, scale: 0.1 }
+    heater:      { table: coil, register: 0 }
+    trip:        { table: coil, register: 1 }
 supports:
   - temperature
   - heater
   - power
+  - setpoint
+  - switch

@@ -19,10 +19,35 @@ type linkCounters struct {
 	lastError   string
 	lastErrorAt time.Time
 	devices     map[string]struct{}
+	// ids - the devices read or written by each arbitration ID (the frame monitor's names)
+	ids map[uint32]map[string]struct{}
 }
 
 func newLinkCounters() *linkCounters {
-	return &linkCounters{devices: map[string]struct{}{}}
+	return &linkCounters{devices: map[string]struct{}{}, ids: map[uint32]map[string]struct{}{}}
+}
+
+// servedID records that `device` lives on arbitration ID `id`.
+func (c *linkCounters) servedID(device string, id uint32) {
+	c.mu.Lock()
+	set, ok := c.ids[id]
+	if !ok {
+		set = map[string]struct{}{}
+		c.ids[id] = set
+	}
+	set[device] = struct{}{}
+	c.mu.Unlock()
+}
+
+// devicesOf is the devices known on arbitration ID `id`, nil for none.
+func (c *linkCounters) devicesOf(id uint32) []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	set, ok := c.ids[id]
+	if !ok {
+		return nil
+	}
+	return transport.SortedKeys(set)
 }
 
 func (c *linkCounters) frameIn(at time.Time) {

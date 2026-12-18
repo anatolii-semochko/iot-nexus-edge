@@ -1,0 +1,289 @@
+package canopen
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/edgexfoundry/go-mod-core-contracts/v4/clients/logger"
+	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
+
+	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
+
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
+)
+
+// Env: the SDO answer timeout (ms), whether a node is started (NMT) on first contact.
+const (
+	envTimeout  = "CANOPEN_SDO_TIMEOUT_MS"
+	envNMTStart = "CANOPEN_NMT_START"
+)
+
+// Bus is what the transport needs of the CAN transport (its shared bus connections).
+type Bus interface {
+	Exchange(bus, device string, req can.Frame, answerID uint32, timeout time.Duration) (can.Frame, error)
+	Send(bus, device string, f can.Frame) error
+}
+
+// Transport is the CANopen implementation of transport.PhysicalTransport.
+type Transport struct {
+	lc       logger.LoggingClient
+	bus      Bus
+	timeout  time.Duration
+	nmtStart bool
+
+	mu      sync.Mutex
+	started map[string]bool // bus/node -> the NMT start sent
+}
+
+// New creates the CANopen transport over the CAN transport's buses.
+func New(lc logger.LoggingClient, bus Bus) (*Transport, error) {
+	t := &Transport{lc: lc, bus: bus, timeout: 500 * time.Millisecond, nmtStart: true, started: map[string]bool{}}
+	if raw := strings.TrimSpace(os.Getenv(envTimeout)); raw != "" {
+		ms, err := strconv.Atoi(raw)
+		if err != nil || ms <= 0 {
+			return nil, fmt.Errorf("%s must be a positive integer, got %q", envTimeout, raw)
+		}
+		t.timeout = time.Duration(ms) * time.Millisecond
+	}
+	if raw := strings.TrimSpace(os.Getenv(envNMTStart)); raw != "" {
+		b, err := strconv.ParseBool(raw)
+		if err != nil {
+			return nil, fmt.Errorf("%s must be true or false, got %q", envNMTStart, raw)
+		}
+		t.nmtStart = b
+	}
+	return t, nil
+}
+
+// Name implements transport.PhysicalTransport.
+func (t *Transport) Name() string { return "canopen" }
+
+// place is a value's object on a node, from the profile's attributes and the
+// device's own transport properties (the device's win - one shared profile,
+// many devices on different objects).
+type place struct {
+	bus      string
+	node     uint8
+	index    uint16
+	sub      uint8
+	dataType string
+	scale    float64
+	offset   float64
+}
+
+func pick(key string, props models.ProtocolProperties, attrs map[string]any) (string, bool) {
+	if v, ok := props[key]; ok && fmt.Sprintf("%v", v) != "" {
+		return fmt.Sprintf("%v", v), true
+	}
+	if v, ok := attrs[key]; ok {
+		return fmt.Sprintf("%v", v), true
+	}
+	return "", false
+}
+
+func parseUint(s string, bits int) (uint64, error) {
+	s = strings.TrimSpace(strings.ToLower(s))
+	if strings.HasPrefix(s, "0x") {
+		return strconv.ParseUint(s[2:], 16, bits)
+	}
+	return strconv.ParseUint(s, 10, bits)
+}
+
+func placeOf(props models.ProtocolProperties, attrs map[string]any) (place, error) {
+	p := place{dataType: "real32", scale: 1}
+	var ok bool
+	if p.bus, ok = pick("bus", props, attrs); !ok {
+		return p, errors.New("CANopen transport is missing required \"bus\" property")
+	}
+	raw, ok := pick("nodeId", props, attrs)
+	if !ok {
+		return p, errors.New("CANopen transport is missing required \"nodeId\" property")
+	}
+	n, err := parseUint(raw, 8)
+	if err != nil || n < 1 || n > 127 {
+		return p, fmt.Errorf("nodeId must be 1-127, got %q", raw)
+	}
+	p.node = uint8(n)
+	if raw, ok = pick("index", props, attrs); !ok {
+		return p, errors.New("CANopen transport is missing required \"index\"")
+	}
+	idx, err := parseUint(raw, 16)
+	if err != nil {
+		return p, fmt.Errorf("invalid index %q", raw)
+	}
+	p.index = uint16(idx)
+	if raw, ok = pick("subindex", props, attrs); ok {
+		s, err := parseUint(raw, 8)
+		if err != nil {
+			return p, fmt.Errorf("invalid subindex %q", raw)
+		}
+		p.sub = uint8(s)
+	}
+	if raw, ok = pick("dataType", props, attrs); ok {
+		if _, known := dataTypes[raw]; !known {
+			return p, fmt.Errorf("unknown dataType %q", raw)
+		}
+		p.dataType = raw
+	}
+	for key, dst := range map[string]*float64{"scale": &p.scale, "offset": &p.offset} {
+		if raw, ok = pick(key, props, attrs); ok {
+			f, err := strconv.ParseFloat(raw, 64)
+			if err != nil {
+				return p, fmt.Errorf("invalid %s %q", key, raw)
+			}
+			*dst = f
+		}
+	}
+	if p.scale == 0 {
+		return p, errors.New("scale can't be 0")
+	}
+	return p, nil
+}
+
+// start sends NMT "start remote node" once per node and bus.
+func (t *Transport) start(device string, p place) {
+	if !t.nmtStart {
+		return
+	}
+	key := fmt.Sprintf("%s/%d", p.bus, p.node)
+	t.mu.Lock()
+	done := t.started[key]
+	t.started[key] = true
+	t.mu.Unlock()
+	if !done {
+		if err := t.bus.Send(p.bus, device, can.Frame{ID: cobNMT, Data: []byte{nmtStart, p.node}}); err != nil {
+			t.lc.Warnf("CANopen: starting node %d on %s: %s", p.node, p.bus, err.Error())
+		}
+	}
+}
+
+func (t *Transport) exchange(device string, p place, data []byte, upload bool) ([]byte, error) {
+	t.start(device, p)
+	ans, err := t.bus.Exchange(p.bus, device, can.Frame{ID: cobSDORx + uint32(p.node), Data: data}, cobSDOTx+uint32(p.node), t.timeout)
+	if err != nil {
+		return nil, err
+	}
+	return parseAnswer(ans.Data, p.index, p.sub, upload)
+}
+
+// Read implements transport.PhysicalTransport: an SDO upload per resource.
+func (t *Transport) Read(deviceName string, props models.ProtocolProperties, reqs []sdkModels.CommandRequest) ([]*sdkModels.CommandValue, error) {
+	out := make([]*sdkModels.CommandValue, 0, len(reqs))
+	for _, req := range reqs {
+		p, err := placeOf(props, req.Attributes)
+		if err != nil {
+			return nil, fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
+		}
+		b, err := t.exchange(deviceName, p, uploadRequest(p.index, p.sub), true)
+		if err != nil {
+			return nil, fmt.Errorf("resource %s: node %d 0x%04X:%02X: %w", req.DeviceResourceName, p.node, p.index, p.sub, err)
+		}
+		raw, err := decodeValue(p.dataType, b)
+		if err != nil {
+			return nil, fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
+		}
+		v, err := toResource(req.Type, raw*p.scale+p.offset)
+		if err != nil {
+			return nil, fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
+		}
+		cv, err := sdkModels.NewCommandValueWithOrigin(req.DeviceResourceName, req.Type, v, time.Now().UnixNano())
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, cv)
+	}
+	return out, nil
+}
+
+// Write implements transport.PhysicalTransport: an SDO download per resource.
+func (t *Transport) Write(deviceName string, props models.ProtocolProperties, reqs []sdkModels.CommandRequest, params []*sdkModels.CommandValue) error {
+	for i, req := range reqs {
+		p, err := placeOf(props, req.Attributes)
+		if err != nil {
+			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
+		}
+		v, err := fromResource(params[i].Value)
+		if err != nil {
+			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
+		}
+		b, err := encodeValue(p.dataType, (v-p.offset)/p.scale)
+		if err != nil {
+			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
+		}
+		data, err := downloadRequest(p.index, p.sub, b)
+		if err != nil {
+			return err
+		}
+		if _, err := t.exchange(deviceName, p, data, false); err != nil {
+			return fmt.Errorf("resource %s: node %d 0x%04X:%02X: %w", req.DeviceResourceName, p.node, p.index, p.sub, err)
+		}
+	}
+	return nil
+}
+
+// Close implements transport.PhysicalTransport (the buses are the CAN transport's).
+func (t *Transport) Close() error { return nil }
+
+func toResource(valueType string, v float64) (any, error) {
+	switch valueType {
+	case "Bool":
+		return v != 0, nil
+	case "Float32":
+		return float32(v), nil
+	case "Float64":
+		return v, nil
+	case "Int8":
+		return int8(v), nil
+	case "Int16":
+		return int16(v), nil
+	case "Int32":
+		return int32(v), nil
+	case "Int64":
+		return int64(v), nil
+	case "Uint8":
+		return uint8(v), nil
+	case "Uint16":
+		return uint16(v), nil
+	case "Uint32":
+		return uint32(v), nil
+	case "Uint64":
+		return uint64(v), nil
+	}
+	return nil, fmt.Errorf("value type %s is not a number or a switch", valueType)
+}
+
+func fromResource(v any) (float64, error) {
+	switch x := v.(type) {
+	case bool:
+		if x {
+			return 1, nil
+		}
+		return 0, nil
+	case float32:
+		return float64(x), nil
+	case float64:
+		return x, nil
+	case int8:
+		return float64(x), nil
+	case int16:
+		return float64(x), nil
+	case int32:
+		return float64(x), nil
+	case int64:
+		return float64(x), nil
+	case uint8:
+		return float64(x), nil
+	case uint16:
+		return float64(x), nil
+	case uint32:
+		return float64(x), nil
+	case uint64:
+		return float64(x), nil
+	}
+	return 0, fmt.Errorf("unsupported value %T", v)
+}

@@ -60,6 +60,85 @@ type Transport struct {
 	bindings map[string]binding // state topic -> EdgeX device it pushes as
 	topics   map[string]string  // EdgeX device name -> its state topic
 	sink     func(*sdkModels.AsyncValues)
+
+	// the broker link's traffic (Communication -> Buses) and the frame monitor's log
+	stats mqttStats
+	log   *transport.FrameLog
+}
+
+// mqttStats is the broker link's traffic; guarded by Transport.mu.
+type mqttStats struct {
+	received, sent, errors, reconnects uint64
+	connects                           uint64
+	lastMessage, lastErrorAt           time.Time
+	lastError                          string
+}
+
+// monitorText is how much of a text payload the frame monitor shows.
+const monitorText = 120
+
+// SetFrameLog implements transport.FrameLogger.
+func (t *Transport) SetFrameLog(log *transport.FrameLog) {
+	t.mu.Lock()
+	t.log = log
+	t.mu.Unlock()
+}
+
+// record puts one message into the frame monitor's log; the caller holds no lock.
+func (t *Transport) record(dir, topic string, payload []byte, media bool, device string, err error) {
+	t.mu.RLock()
+	log := t.log
+	t.mu.RUnlock()
+	if log == nil {
+		return
+	}
+	data := string(payload)
+	if media {
+		data = fmt.Sprintf("<%d bytes>", len(payload))
+	} else if len(data) > monitorText {
+		data = data[:monitorText] + "..."
+	}
+	r := transport.FrameRecord{Transport: "mqtt", Link: t.cfg.BrokerURL, Dir: dir, Address: topic, Data: data}
+	if device != "" {
+		r.Devices = []string{device}
+	}
+	if err != nil {
+		r.Error = err.Error()
+	}
+	log.Add(r)
+}
+
+// failed counts a broker-side error (a lost connection, a failed publish).
+func (t *Transport) failed(err error) {
+	t.mu.Lock()
+	t.stats.errors++
+	t.stats.lastError = err.Error()
+	t.stats.lastErrorAt = time.Now()
+	t.mu.Unlock()
+}
+
+// Links implements transport.StatsReporter: the one broker link.
+func (t *Transport) Links() []transport.LinkStats {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	st := t.stats
+	devices := make(map[string]struct{}, len(t.topics))
+	for d := range t.topics {
+		devices[d] = struct{}{}
+	}
+	return []transport.LinkStats{{
+		Transport:    "mqtt",
+		Link:         t.cfg.BrokerURL,
+		Up:           t.client.IsConnectionOpen(),
+		Received:     st.received,
+		Sent:         st.sent,
+		Errors:       st.errors,
+		Counters:     map[string]uint64{"reconnects": st.reconnects},
+		LastActivity: transport.TimePtr(st.lastMessage),
+		LastError:    st.lastError,
+		LastErrorAt:  transport.TimePtr(st.lastErrorAt),
+		Devices:      transport.SortedKeys(devices),
+	}}
 }
 
 var _ transport.Pusher = (*Transport)(nil)
@@ -96,6 +175,7 @@ func New(lc logger.LoggingClient) (*Transport, error) {
 		SetOnConnectHandler(t.onConnect).
 		SetConnectionLostHandler(func(_ paho.Client, err error) {
 			lc.Warnf("MQTT transport: connection to %s lost: %s", cfg.BrokerURL, err.Error())
+			t.failed(err)
 		})
 	t.client = paho.NewClient(opts)
 	t.client.Connect() // non-blocking with ConnectRetry; onConnect fires once up
@@ -104,6 +184,12 @@ func New(lc logger.LoggingClient) (*Transport, error) {
 
 func (t *Transport) onConnect(c paho.Client) {
 	t.lc.Infof("MQTT transport: connected to %s", t.cfg.BrokerURL)
+	t.mu.Lock()
+	if t.stats.connects > 0 {
+		t.stats.reconnects++
+	}
+	t.stats.connects++
+	t.mu.Unlock()
 	topic := stateSubscription(t.cfg.TopicRoot)
 	token := c.Subscribe(topic, qos, t.onState)
 	go func() {
@@ -123,9 +209,12 @@ func (t *Transport) onState(_ paho.Client, msg paho.Message) {
 	payload := append([]byte(nil), msg.Payload()...)
 	receivedAt := time.Now()
 
-	t.mu.RLock()
+	t.mu.Lock()
 	b, bound := t.bindings[msg.Topic()]
-	t.mu.RUnlock()
+	t.stats.received++
+	t.stats.lastMessage = receivedAt
+	t.mu.Unlock()
+	t.record("in", msg.Topic(), payload, bound && b.mediaExt != "", b.deviceName, nil)
 
 	if bound && b.mediaExt != "" {
 		t.onMedia(msg, b, payload, receivedAt)
@@ -292,12 +381,21 @@ func (t *Transport) Write(deviceName string, props models.ProtocolProperties, re
 			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
 		}
 		token := t.client.Publish(topic, qos, false, payload)
+		var perr error
 		if !token.WaitTimeout(publishTimeout) {
-			return fmt.Errorf("resource %s: publish to %s timed out", req.DeviceResourceName, topic)
+			perr = fmt.Errorf("publish to %s timed out", topic)
+		} else if err := token.Error(); err != nil {
+			perr = fmt.Errorf("publish to %s: %w", topic, err)
 		}
-		if err := token.Error(); err != nil {
-			return fmt.Errorf("resource %s: publish to %s: %w", req.DeviceResourceName, topic, err)
+		t.record("out", topic, payload, false, deviceName, perr)
+		if perr != nil {
+			t.failed(perr)
+			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, perr)
 		}
+		t.mu.Lock()
+		t.stats.sent++
+		t.stats.lastMessage = time.Now()
+		t.mu.Unlock()
 	}
 	return nil
 }

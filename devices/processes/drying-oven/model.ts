@@ -53,15 +53,16 @@ export function ovenStep(s: OvenSpec, tempC: number, hours: number, heating: boo
 
 /**
  * The oven over `seconds`: the queue loaded while there is room (each load - the door's and the parts' heat),
- * the drying counted while hot, the dried batches out. Returns the dried ones.
+ * the drying counted while hot, the dried batches out. Returns the dried ones. `heating` - the heater's state
+ * from an outside controller (a PLC, 2026-12-18) instead of the band here.
  */
-export function ovenTick(s: OvenSpec, o: Oven, now: number, seconds: number, doorClosed = true, hold = false): Batch[] {
+export function ovenTick(s: OvenSpec, o: Oven, now: number, seconds: number, doorClosed = true, hold = false, heating?: boolean): Batch[] {
   let extraKwh = 0;
   while (o.queue.length && o.drying.length + (o.out?.length ?? 0) < s.capacity) {
     o.drying.push({ id: o.queue.shift()!, dryS: 0, inSince: now });
     extraKwh += s.doorLossKwh + s.partsKwh;
   }
-  o.heating = heaterOn(s, o.tempC, o.heating);
+  o.heating = heating ?? heaterOn(s, o.tempC, o.heating);
   o.tempC = ovenStep(s, o.tempC, seconds / 3600, o.heating, extraKwh);
   if (doorClosed && o.tempC >= s.setpointC - s.readyBelowK) for (const b of o.drying) b.dryS += seconds;
   const done = o.drying.filter((b) => b.dryS >= s.dryMin * 60);

@@ -1,0 +1,5 @@
+{
+  "id": "process-sparkplug-b",
+  "name": "Sparkplug B Edge Node",
+  "description": "Nexus Edge on an MQTT Unified Namespace: one Sparkplug B edge node (group / node id) publishing the chosen device values as metrics - births, then data by exception, its death as the session's Will - for Ignition, HiveMQ or any Sparkplug host, served by the interface-service. A host's commands (NCMD / DCMD) go the way a person's command does - with the rights of the person the process acts for, into the command log, through the interlocks; commands are off until enabled."
+}

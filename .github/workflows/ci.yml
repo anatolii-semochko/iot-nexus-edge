@@ -60,3 +60,24 @@ jobs:
 
       - name: Test
         run: go test ./...
+
+  interface-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/interface-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/interface-service/go.mod
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test ./...

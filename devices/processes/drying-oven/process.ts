@@ -10,6 +10,10 @@
  *     band, the drying counted while the chamber is hot, the dried batches out (to QC - counted);
  *  3. a simulated oven gets its readings from the model (the temperature, the heaters' power); a physical
  *     one is read and only its heaters are written (AUTO);
+ *     `oven.control: "plc"` (2026-12-18, the Modbus plan's stage 4) - the oven has its own controller: the
+ *     process writes only the set point (`devices.setpoint`, AUTO) and takes the heater's state from it
+ *     (`devices.heater`, read) with its over-temperature trip (`devices.trip`); the PLC does the band and the
+ *     interlock - the model keeps only the chamber's physics;
  *  5. a manned line (its metrics' `crew`, 2026-11-26 - the automation waits for a person): a batch comes in as
  *     the line's worker puts it in (`crew.ovenIn` - the door closed by `closedAt`); the drying counts only with
  *     the door closed; `unloadProcessId` - the process whose person takes the dried batches out (its metrics'
@@ -66,7 +70,12 @@ interface OvenConfig {
   lineProcessId?: number;
   unloadProcessId?: number;
   buttons?: { resetMin?: number };
-  oven?: Partial<OvenSpec> & { nodeId?: number; devices?: { temperature?: number; heater?: number; power?: number } };
+  oven?: Partial<OvenSpec> & {
+    nodeId?: number;
+    // "process" (default) - the band here, the heater written; "plc" - the oven's own controller does it
+    control?: "process" | "plc";
+    devices?: { temperature?: number; heater?: number; power?: number; setpoint?: number; trip?: number };
+  };
   simulation?: { intervalSeconds?: number };
 }
 
@@ -86,7 +95,8 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
     let st = states.get(process.id);
     if (st && !stepDue(process.id, intervalMs, st.lastRun, now)) return;
     const local = localParts(now, config.timeZone || systemTimeZone);
-    const { nodeId, devices = {}, ...given } = config.oven ?? {};
+    const { nodeId, devices = {}, control = "process", ...given } = config.oven ?? {};
+    const plc = control === "plc";
     const spec: OvenSpec = { ...DEFAULTS, ...given };
     if (!st) {
       const m = process.metrics ?? {};
@@ -155,6 +165,20 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
       if (Number.isFinite(t)) st.oven.tempC = t;
     }
 
+    // the oven's own controller (a PLC): the heater as it switched it, its trip; no answer - the heater taken as off
+    let plcState: { heater: boolean; trip: boolean; ok: boolean } | null = null;
+    if (plc) {
+      const ids = [devices.heater, devices.trip].filter((x): x is number => typeof x === "number");
+      const { values } = ids.length ? await apiClient.getDeviceValues(ids) : { values: {} as Record<number, any> };
+      const read = (id?: number) => {
+        const v = typeof id === "number" ? values?.[id] : undefined;
+        return v && v.source !== "error" && typeof v.value === "boolean" ? (v.value as boolean) : null;
+      };
+      const heater = read(devices.heater);
+      const trip = read(devices.trip);
+      plcState = { heater: heater === true, trip: trip === true, ok: heater !== null };
+    }
+
     // 2. the oven
     // the door (2026-11-30, the user: the chamber keeps its heat - the door opened only to load or unload): open
     // while the line's worker loads (till its close) and while the person takes the dried batches out (at the oven,
@@ -175,7 +199,7 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
     );
     const doorOpen = now < st.closeAt || loading || unloading || taken.length > 0;
     const doorClosed = !doorOpen;
-    const done = [...ovenTick(spec, st.oven, now, seconds, doorClosed && !stopped, hold), ...taken];
+    const done = [...ovenTick(spec, st.oven, now, seconds, doorClosed && !stopped, hold, plcState?.heater), ...taken];
     // the door opened to take the dried batches out - the hot air out
     if (taken.length) st.oven.tempC = ovenStep(spec, st.oven.tempC, 0, false, spec.doorLossKwh);
     for (const b of done) st.dried.push({ id: b.id, at: now });
@@ -198,7 +222,14 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
     }
     await Promise.allSettled([
       writes.length ? apiClient.simulateDevices(writes) : Promise.resolve(),
-      typeof devices.heater === "number" ? apiClient.setDeviceAuto(devices.heater, st.oven.heating) : Promise.resolve(),
+      // the heater - written here, or the set point to the oven's PLC, which switches the heater itself
+      plc
+        ? typeof devices.setpoint === "number"
+          ? apiClient.setDeviceAuto(devices.setpoint, spec.setpointC)
+          : Promise.resolve()
+        : typeof devices.heater === "number"
+          ? apiClient.setDeviceAuto(devices.heater, st.oven.heating)
+          : Promise.resolve(),
     ]);
 
     // 4. WEM, metrics, series
@@ -212,6 +243,9 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
     if (st.oven.queue.length >= QUEUE_WARN)
       warnings.push({ code: "queue", level: 1, ...wem("{{n}} batches wait at the oven", { n: st.oven.queue.length }) });
     if (stopped) warnings.push({ code: "oven_stop", level: 2, ...wem("The oven - an alarm stop (its red button), waits for the green one") });
+    if (plcState && !plcState.ok) warnings.push({ code: "plc_lost", level: 2, ...wem("The oven's PLC does not answer - the heater taken as off") });
+    if (plcState?.trip)
+      warnings.push({ code: "plc_trip", level: 2, ...wem("The oven's PLC tripped on over-temperature at {{tempC}} C - the heater held off", { tempC: r(st.oven.tempC, 1) }) });
     await apiClient.syncMessages(process.id, "warning", warnings);
     await apiClient.setWarning(process.id, warnings.length > 0);
     if (!st.declared) {
@@ -229,6 +263,9 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
       tempC: r(st.oven.tempC, 1),
       setC: spec.setpointC,
       heating: st.oven.heating,
+      // who switches the heater: the process, or the oven's PLC (its answer, its trip)
+      control,
+      ...(plcState ? { plc: plcState } : {}),
       // off its band longer than its recovery (the panel's red lamp)
       tempFault,
       // the action panel's presses and stop (the panel lights the buttons)

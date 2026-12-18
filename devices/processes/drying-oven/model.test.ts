@@ -46,3 +46,14 @@ describe("the drying oven's model", () => {
   });
 });
 
+
+describe("an outside controller (a PLC)", () => {
+  it("takes the heater's state from it instead of the band", () => {
+    const cold: Oven = { tempC: 60, heating: false, drying: [], queue: [] };
+    ovenTick(spec, cold, 0, 10, true, false, false);
+    expect(cold.heating).toBe(false); // the band would heat at 60 C - the PLC says off
+    const hot: Oven = { tempC: 90, heating: false, drying: [], queue: [] };
+    ovenTick(spec, hot, 0, 10, true, false, true);
+    expect(hot.heating).toBe(true);
+  });
+});

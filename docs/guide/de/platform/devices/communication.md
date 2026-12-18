@@ -1,19 +1,22 @@
 ---
 title: "Kommunikation"
-description: "Wie die Anlage kommuniziert: der Verkehr auf den Bussen und der interne Ereignisbus der Plattform."
+description: "Wie die Anlage kommuniziert: die Busse und ihre Frames, der interne Ereignisbus der Plattform und Nexus Edge als Modbus-Gerät für ein SCADA."
 order: 3
 ---
 
-Der Weg eines Werts - ein Frame auf einem Bus, dann ein Ereignis in der
-Plattform - auf einer Seite mit zwei Reitern.
+Der Weg eines Werts - eine Verbindung, die Frames darauf, ein Ereignis in der
+Plattform und was ein System von außen liest und schreibt - auf einer Seite mit
+vier Reitern.
 
 ![Die Seite Kommunikation: der Reiter Busse - jede Verbindung mit Zustand, Verkehr, Fehlern und Geräten](screen:communication-buses)
 
 **Busse** - jede Verbindung, die der Gerätedienst benutzt hat: eine
-CAN-Schnittstelle, ein Modbus-TCP-Host, eine serielle Leitung (RS-485).
+CAN-Schnittstelle, ein Modbus-TCP-Host, eine serielle Leitung (RS-485), der
+Broker der Netzwerkknoten (MQTT).
 
 - **Zustand** - aktiv (die Verbindung steht gerade) oder getrennt.
-- **Empfangen / Gesendet** - CAN-Frames; Modbus-Antworten und -Anfragen. Die
+- **Empfangen / Gesendet** - CAN-Frames; Modbus-Antworten und -Anfragen;
+  MQTT-Nachrichten. Die
   Dauer der letzten Antwort steht unter dem Namen der Verbindung.
 - **Fehler** - mit den Zählern des Protokolls: Modbus-Zeitüberschreitungen
   (keine Antwort), Ausnahmen (das Gerät meldete "falsche Adresse",
@@ -27,8 +30,128 @@ Verbindungen seiner Geräte. Viele Zeitüberschreitungen auf einer seriellen
 Leitung - Verdrahtung, Abschlusswiderstände und Baudrate prüfen; Ausnahmen -
 die Registerkarte.
 
+**Bus-Einstellungen** - das Zahnrad einer Zeile (oder **Neuer Bus**) gibt
+einer Verbindung einen Namen und eine Beschreibung. Ein Bus wird an der Adresse
+erkannt, die seine Geräte schon angeben (`tcp://10.0.0.5:502`,
+`rtu:///dev/ttyUSB0`, `tcp://can-hub:7000`) - kein Gerät muss geändert werden.
+Bei Modbus hält der Bus auch die Einstellungen der Verbindung selbst, und sie
+gehen dem vor, was jedes Gerät wiederholt: Geschwindigkeit, Parität und
+Stoppbits einer seriellen Leitung, das Timeout einer Anfrage, ihre
+Wiederholungen und eine Pause zwischen den Anfragen (für ein langsames Gerät).
+Ein serieller Port ist eine Leitung: Verlangt ein Gerät eine andere
+Geschwindigkeit oder ein anderes Format, steht es unter der Verbindung
+(**Geräte verlangen andere Leitungswerte**). Legen Sie die Leitung einmal im
+Bus fest, dann folgen ihr alle Geräte daran. Ein Bus, den noch kein Gerät
+nutzt, steht mit "noch keine Geräte" in der Tabelle. Die Bitrate von CAN legt
+das Betriebssystem fest, den MQTT-Broker der Dienst - ihre Busse haben nur
+einen Namen und eine Beschreibung.
+
+![Der Reiter Frames: der Live-Frame-Monitor - jeder Austausch mit Adresse, Daten, Geräten und Antwortzeit](screen:communication-frames)
+
+**Frames** - der Live-Frame-Monitor: jeder Austausch auf den Bussen, sobald er
+stattfindet, der neueste oben - wie ein Bus-Sniffer, nur dass gleich zu sehen
+ist, zu welchem Gerät ein Frame gehört.
+
+- **Adresse** - eine CAN-ID, eine Modbus-Geräteadresse mit Funktion und
+  Bereich (`03 holding 19026 x2` - zwei Holding-Register ab 19026 lesen), ein
+  MQTT-Topic; RX / TX - ein CAN-Frame empfangen oder gesendet.
+- **Daten** - die Bytes eines CAN-Frames, die Register einer Modbus-Antwort
+  oder eines Schreibzugriffs, der Inhalt einer MQTT-Nachricht - hexadezimal,
+  so wie sie über die Leitung gingen.
+- **Geräte** - wessen Wert der Frame trägt, mit ihren Knoten.
+- **Ergebnis** - die Antwortzeit oder der Fehler: eine Zeitüberschreitung,
+  eine Modbus-Ausnahme, eine verlorene Verbindung.
+
+Filtern Sie nach Bus, Verbindung, Gerät und Ergebnis oder suchen Sie eine
+Adresse, ein Register oder einen Wert; Pause hält den Strom zum Lesen an, der
+Papierkorb leert ihn. Der Gerätedienst hält die letzten Austausche für den
+Monitor vor (`BUS_MONITOR_FRAMES`, standardmäßig 2000). Eine vertauschte
+Wortreihenfolge oder ein Nachbarregister fällt hier sofort auf: die rohen
+Register stehen neben dem Gerät, das sie liest.
+
 ![Der Reiter Ereignisse: jeder Wert und jeder Befehl, sobald er ankommt](screen:live-events)
 
 **Ereignisse** - jeder Wert und jeder Befehl auf dem internen Ereignisbus,
 sobald er ankommt, mit einem Filter - um das System atmen zu sehen oder ein
 Gerät zu finden, das zu viel oder zu wenig sendet.
+
+![Der Reiter Schnittstellen: der Modbus-TCP-Server - seine Exportkarten, seine Clients, die Schreibzugriffe von außen mit ihrem Ergebnis](screen:communication-interfaces)
+
+**Schnittstellen** - Nexus Edge von außen gesehen: ein SCADA, eine SPS oder
+eine Gebäudeleittechnik liest die Anlage wie ein gewöhnliches Modbus-TCP-Gerät.
+
+- **Exportkarten** - jeder Prozess **Modbus TCP Server** (Prozesse): seine
+  Geräteadresse (Unit ID), wie viele Tags er exportiert, ob Schreibzugriffe von
+  außen erlaubt sind, für wen er handelt, seine Anfragen, Ablehnungen und
+  Fehler. Ein Problem der Karte (zwei Tags auf einem Register, eine doppelt
+  vergebene Unit ID) steht unter seinem Namen.
+- **Clients** - wer zuletzt angefragt hat: Adresse, Unit ID, Anfragen.
+- **Schreibzugriffe von außen** - jeder Schreibzugriff eines Clients,
+  ausgeführt oder abgelehnt, mit Gerät und Wert; eine Ablehnung - mit der
+  Modbus-Ausnahme, die der Client erhielt, und dem Grund.
+
+Die Karte ist die Konfiguration des Prozesses: jedes Tag - ein Gerät, eine
+Tabelle (Holding- / Input-Register, Coils, digitale Eingänge), das Register,
+der Typ (16- / 32-Bit-Ganzzahl oder Float, die Wortreihenfolge) und die
+Skalierung. Schreibzugriffe bleiben aus, bis die Karte sie erlaubt und das Tag
+als beschreibbar markiert ist; dann geht ein Schreibzugriff als Befehl der
+Person, die im Feld **Acts as** des Prozesses steht - mit ihren Rechten, ins
+Befehlsprotokoll ("via" der Prozess), durch die verbotenen Zustände und
+Verriegelungen. Der Port ist nur auf diesem Rechner erreichbar, solange
+`MODBUS_SERVER_BIND` keine Netzwerkadresse nennt.
+
+Das Zahnrad in der Zeile einer Karte öffnet die Einstellungen ihres Prozesses
+direkt auf diesem Reiter: die Unit-ID (Gruppe und Node, Ordner, Bus und
+Node-ID), Schreibzugriffe an oder aus und die Tags - jeder mit seinem Gerät,
+gefunden über einen Teil seines Namens oder des Node-Namens, und seiner
+Stelle. Das Formular folgt dem Schema der Prozessart, und dasselbe Schema
+prüft, was gespeichert wird. Über den Karten jedes Adapters stehen die
+Einstellungen des Dienstes selbst (Port, Broker, Kennung). Sie werden in der
+Umgebung festgelegt, in der das System bereitgestellt wird, nicht auf dieser
+Seite: Einen Port ins Netz zu öffnen entscheidet, wer die Bereitstellung
+verantwortet.
+
+![Der Reiter Schnittstellen, Sparkplug B: der Edge Node am Broker - sein Topic, BIRTH und DATA, seine Befehle](screen:communication-sparkplug)
+
+**Sparkplug B** - dieselbe Anlage in einem MQTT-Unified-Namespace: jeder
+Prozess **Sparkplug B Edge Node** ist ein Edge Node
+(`spBv1.0/<Gruppe>/.../<Knoten>`), dessen Gerätewerte ein Host wie Ignition
+oder HiveMQ ohne jede Einrichtung sieht. Der Knoten meldet jede Metrik mit
+Name, Typ und Wert an (BIRTH) und sendet danach nur, was sich ändert (DATA);
+bricht die Verbindung ab, meldet der Broker sein Ende (das Will der Sitzung).
+Ein Befehl des Hosts (NCMD / DCMD) ist ein Schreibzugriff wie jeder andere -
+aus, bis die Karte Befehle erlaubt und die Metrik beschreibbar ist, dann ein
+Befehl der Person, für die der Prozess handelt. Ein Host kann die Anmeldung
+jederzeit neu anfordern (Node Control/Rebirth). Die Tabelle zeigt das Topic
+des Knotens, seine BIRTH- und DATA-Nachrichten und das bdSeq der Sitzung; die
+Schreibzugriffe - den Befehl (DCMD / NCMD), das Sparkplug-Gerät und die
+Metrik.
+
+![Der Reiter Schnittstellen, OPC UA: der Endpunkt des Servers, der Ordner des Prozesses, die Schreibzugriffe von außen](screen:communication-opcua)
+
+**OPC UA** - die Anlage als OPC-UA-Server (`opc.tcp://<Host>:4840`): jeder
+Prozess **OPC UA Server** ist ein Ordner unter Objects / NexusEdge, seine Tags
+Variablen in Unterordnern (ein "/" im Namen), die Einheit in der
+Beschreibung. Ein Client - UaExpert, ein SCADA, ein MES - durchsucht den Baum,
+liest die Werte und abonniert sie; eine Änderung erreicht ihn, sobald die
+Werte neu gelesen sind. Ein Write wird abgelehnt (BadNotWritable), bis die
+Karte Schreibzugriffe erlaubt und das Tag beschreibbar ist; dann geht er als
+Befehl der Person, für die der Prozess handelt, und eine Ablehnung kommt als
+BadUserAccessDenied (Rechte), BadOutOfRange (der Wert) oder BadInvalidState
+(eine Verriegelung) zurück. Der Server läuft ohne Verschlüsselung und ohne
+Anmeldung - sein Port bleibt auf diesem Rechner, solange `OPCUA_SERVER_BIND`
+kein vertrauenswürdiges Netz nennt.
+
+**CANopen** - in beide Richtungen. Nach innen kann ein Gerät ein Objekt im
+Verzeichnis eines CANopen-Knotens sein (der Transport `canopen`): Nexus Edge
+liest und schreibt es per SDO auf demselben CAN-Bus wie seine eigenen Knoten
+und startet den Knoten (NMT); Werte, die ein Knoten in seinen PDOs sendet,
+liest der CAN-Transport über ihre COB-ID. Nach außen macht jeder Prozess
+**CANopen Device** Nexus Edge selbst zu einem CANopen-Knoten: seine Tags als
+Objekte des Herstellerbereichs (0x2000-0x5FFF), im Betriebszustand ein TPDO mit
+ausgewählten Werten, sein Heartbeat - für eine SPS oder den CANopen-Master einer
+Maschine, der die **EDS**-Datei des Knotens auf diesem Reiter herunterlädt. Ein
+Schreibzugriff des Masters wird abgelehnt (Abort 0x06010002), bis die Karte
+Schreibzugriffe erlaubt; dann geht er als Befehl der Person, für die der
+Prozess handelt. Ein Stack ohne CAN-Schnittstelle nutzt den Software-Bus
+(`tcp://can-hub:7000`), wie die Demo.

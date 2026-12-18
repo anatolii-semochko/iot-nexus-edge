@@ -310,6 +310,13 @@ services:
       # Modbus transport (TCP / RTU client) - empty = the service's fallbacks
       MODBUS_TIMEOUT_MS: ${MODBUS_TIMEOUT_MS:-}
       MODBUS_RETRIES: ${MODBUS_RETRIES:-}
+      BUS_MONITOR_FRAMES: ${BUS_MONITOR_FRAMES:-}
+      # the bus records (Communication -> Buses): their settings over the devices' own,
+      # read from the Devices API with SERVICE_API_TOKEN
+      BUS_SETTINGS_URL: http://api:${API_PORT}/buses/settings
+      BUS_SETTINGS_REFRESH_MS: ${BUS_SETTINGS_REFRESH_MS:-}
+      CANOPEN_SDO_TIMEOUT_MS: ${CANOPEN_SDO_TIMEOUT_MS:-}
+      CANOPEN_NMT_START: ${CANOPEN_NMT_START:-}
     ports:
       - "127.0.0.1:59999:59999"
     networks:

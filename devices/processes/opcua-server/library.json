@@ -1,0 +1,5 @@
+{
+  "id": "process-opcua-server",
+  "name": "OPC UA Server",
+  "description": "Nexus Edge as an OPC UA server for a SCADA, an MES or a PLC: the chosen device values as variables in a folder of the server's Nexus Edge namespace (a \"/\" in a name makes subfolders), readable, browsable and subscribable, served by the interface-service. A client's write goes the way a person's command does - with the rights of the person the process acts for, into the command log, through the interlocks; writes are off until enabled."
+}
