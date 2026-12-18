@@ -24,6 +24,8 @@ const REFRESH_MS = 5000
 
 const TRANSPORT_LABEL = { can: 'CAN', modbus: 'Modbus', mqtt: 'MQTT' }
 
+const EXPANDED_STYLE = { width: 0, minWidth: '100%' }
+
 // the transport's own counters, in the order worth reading
 const COUNTER_LABELS = {
   timeouts: () => tr('timeouts'),
@@ -159,7 +161,9 @@ const BusesTab = () => {
               {open && (
                 <CTableRow>
                   <CTableDataCell colSpan={8} className="bg-body-tertiary">
-                    <div className="d-flex flex-wrap gap-2 py-1">
+                    {/* width 0 / min-width 100%: the devices wrap within the row's width and take no part
+                        in sizing the table's columns - opening a row doesn't move the columns above */}
+                    <div className="d-flex flex-wrap gap-2 py-1" style={EXPANDED_STYLE}>
                       {l.devices.map((d) => (
                         <span key={d.id} className="badge text-bg-light border fw-normal">
                           {d.name}
