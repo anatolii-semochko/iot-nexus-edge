@@ -1031,5 +1031,6 @@
   "No write from outside yet.": "Aún no hay escrituras desde fuera.",
   "Client": "Cliente",
   "done": "hecha",
-  "BIRTH {{births}}, DATA {{data}}, bdSeq {{bdSeq}}": "BIRTH {{births}}, DATA {{data}}, bdSeq {{bdSeq}}"
+  "BIRTH {{births}}, DATA {{data}}, bdSeq {{bdSeq}}": "BIRTH {{births}}, DATA {{data}}, bdSeq {{bdSeq}}",
+  "NMT {{state}}, PDO {{pdos}}": "NMT {{state}}, PDO {{pdos}}"
 }

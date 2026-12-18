@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"sort"
 	"sync"
+	"time"
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/clients/logger"
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
@@ -28,6 +29,8 @@ type Transport struct {
 	bus      map[string]*busConn      // CAN interface name -> shared open connection
 	counters map[string]*linkCounters // CAN interface name -> its traffic
 	log      *transport.FrameLog      // the live frame monitor's log (nil - none)
+	// exchanges - one lock per (bus, answer ID): a request and its answer at a time
+	exchanges map[string]*sync.Mutex
 }
 
 // SetFrameLog implements transport.FrameLogger; called once, before any bus opens.
@@ -205,6 +208,61 @@ func (t *Transport) ensureBus(ifaceName string) (*busConn, error) {
 	}
 	t.bus[ifaceName] = b
 	return b, nil
+}
+
+// Exchange sends `req` on the bus and waits up to `timeout` for the next frame
+// of arbitration ID `answerID` - a request and its answer (a CANopen SDO).
+// Exchanges for one answer ID on one bus go one at a time. `device` - who
+// asks (the link's devices, the frame monitor's names).
+func (t *Transport) Exchange(bus, device string, req Frame, answerID uint32, timeout time.Duration) (Frame, error) {
+	lock := t.exchangeLock(bus, answerID)
+	lock.Lock()
+	defer lock.Unlock()
+	b, err := t.ensureBus(bus)
+	if err != nil {
+		return Frame{}, err
+	}
+	b.counters.served(device)
+	b.counters.servedID(device, req.ID)
+	b.counters.servedID(device, answerID)
+	ch, cancel := b.await(answerID)
+	defer cancel()
+	if err := b.Send(req); err != nil {
+		return Frame{}, err
+	}
+	select {
+	case f := <-ch:
+		return f, nil
+	case <-time.After(timeout):
+		err := fmt.Errorf("no answer on 0x%X within %s", answerID, timeout)
+		b.counters.failed(err)
+		return Frame{}, err
+	}
+}
+
+// Send puts one frame on the bus (a CANopen NMT command) on behalf of `device`.
+func (t *Transport) Send(bus, device string, f Frame) error {
+	b, err := t.ensureBus(bus)
+	if err != nil {
+		return err
+	}
+	b.counters.served(device)
+	return b.Send(f)
+}
+
+func (t *Transport) exchangeLock(bus string, id uint32) *sync.Mutex {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.exchanges == nil {
+		t.exchanges = map[string]*sync.Mutex{}
+	}
+	k := fmt.Sprintf("%s/%d", bus, id)
+	m, ok := t.exchanges[k]
+	if !ok {
+		m = &sync.Mutex{}
+		t.exchanges[k] = m
+	}
+	return m
 }
 
 // Links implements transport.StatsReporter: every interface used so far.

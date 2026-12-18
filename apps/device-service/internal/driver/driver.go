@@ -31,6 +31,7 @@ import (
 
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/canopen"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/modbus"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/mqtt"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/virtual"
@@ -70,9 +71,16 @@ func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 	if err != nil {
 		return err
 	}
+	// CANopen devices (SDO) on the CAN transport's own bus connections - one
+	// interface shared with the platform's CAN nodes
+	canopenTransport, err := canopen.New(d.lc, canTransport)
+	if err != nil {
+		return err
+	}
 	d.transports = map[string]transport.PhysicalTransport{
-		canTransport.Name():    canTransport,
-		modbusTransport.Name(): modbusTransport,
+		canTransport.Name():     canTransport,
+		modbusTransport.Name():  modbusTransport,
+		canopenTransport.Name(): canopenTransport,
 	}
 
 	// MQTT (network nodes, AGENTS.md section 79) only when a device broker

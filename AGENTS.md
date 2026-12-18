@@ -10290,5 +10290,37 @@ the control loop.
   coil 1). The demo runs it on OpenPLC Runtime v3 (nexus-edge-tech `demo/openplc/`, `oven_control.st`). OpenPLC's
   Modbus map (its `webserver/core/modbus.cpp`): coil n = `%QX(n/8).(n%8)`, holding n < 1024 = `%QWn`, holding
   1024 + n = `%MWn` (so `%QX100.0` is coil 800, not 0).
+- **CANopen** (2026-12-18, both ways, CiA 301 basics):
+  - **The software CAN bus**: `cmd/can-hub` (`internal/canhub`, Dockerfile target `can-hub`) - a TCP server whose
+    clients are the bus's nodes, each frame (the 16 bytes of a SocketCAN can_frame) to every other client in order;
+    env `CAN_HUB_LISTEN`, `_MAX_CLIENTS`. The CAN transport opens a bus named `tcp://host:port` on it (`link.go`:
+    `Link` - a SocketCAN socket or a hub connection; `OpenLink` for programs of their own). For a stack without a CAN
+    interface or the right to create vcan (root) - the demo on a server.
+  - **The CAN transport's exchanges**: `Transport.Exchange(bus, device, req, answerID, timeout)` (the next frame of
+    the answer id; one at a time per bus and id) and `Send` - for the CANopen transport, on the same shared bus
+    connection as the platform's own nodes (the same counters, frame monitor and devices).
+  - **The `canopen` transport** (`internal/transport/canopen`, the master): a device's value is an object (`bus`,
+    `nodeId`, `index`, `subindex`, `dataType` bool / int8 ... uint32 / real32, `scale`, `offset` - the profile's
+    attributes, the device's properties win), expedited SDO upload / download (segmented - an error), aborts as
+    `*AbortError` with CiA 301's texts; NMT "start" to a node on first contact (`CANOPEN_NMT_START`, default true);
+    `CANOPEN_SDO_TIMEOUT_MS` (500). PDO values - the CAN transport by COB-ID / byteOffset.
+  - **`cmd/canopen-sim`** (target `canopen-sim`, `canopen.Server`): simulated nodes (`CANOPEN_SIM_NODES`) - mandatory
+    objects, any object written is created (the plant's simulation fills it over the bus), unknown reads aborted,
+    NMT, heartbeat, rejoin with the values kept; `CANOPEN_SIM_NMT_MASTER=true` - the bus's NMT master too ("start
+    all" on joining, "start" to every booting node).
+  - **The `canopen-device` adapter** (interface-service `internal/canopen`, `internal/canbus`; kind
+    `canopen-device` - devices/processes/canopen-device): Nexus Edge as a node - the tags as manufacturer objects
+    (0x2000-0x5FFF; a record's sub 0 = its count), the mandatory objects (`CANOPEN_VENDOR_ID`, product code / serial
+    = the process id), 0x1800 / 0x1A00 for TPDO1 (0x180 + id, the chosen tags, `periodMs`, operational only),
+    boot-up, NMT states, heartbeat; an SDO download -> the acting person's command (writes off - 0x06010002; rights
+    0x08000020, validation 0x06090030, interlock 0x08000022; no value 0x08000024). The EDS (CiA 306) - `GET
+    /canopen/eds/{pid}` -> API `GET /interfaces/canopen/:id/eds` (a file), linked on Communication -> Interfaces.
+  - Tests: `can/hub_test.go` (an exchange over the hub, stats), `canopen/canopen_test.go` (the codec; the master
+    against a simulated node: scaled write / read back, NMT start, read-only / missing aborts, identity, a timeout),
+    interface-service `canopen_test.go` (boot-up, reads incl. a record and the identity, aborts, writes off / on /
+    an interlock, NMT start -> TPDO and the operational heartbeat, the EDS).
+  - Checked live on the demo (nexus-edge-tech migration 091): the compressor read and written over SDO at node 5 on
+    the hub, Nexus Edge node 32 started by the simulated master, its TPDO (the grid power, the oven's temperature),
+    an outside master's SDO reads of node 32, its write refused (writes off), the EDS downloaded.
 - Not done: OPC UA security (Basic256Sha256 with a certificate) and user tokens - the library's server has the
   first, not the second; the clients of Sparkplug / OPC UA (the broker, the sessions) are not listed.

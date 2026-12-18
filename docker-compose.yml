@@ -213,6 +213,8 @@ services:
       OPCUA_LISTEN_PORT: 4840
       OPCUA_ADVERTISE_HOSTS: ${OPCUA_ADVERTISE_HOSTS:-localhost}
       OPCUA_NAMESPACE_URI: ${OPCUA_NAMESPACE_URI:-urn:nexus-edge}
+      # the CANopen nodes (canopen-device processes): the identity's vendor id (hex; empty - 0, none assigned)
+      CANOPEN_VENDOR_ID: ${CANOPEN_VENDOR_ID:-}
     depends_on:
       - api
     ports:

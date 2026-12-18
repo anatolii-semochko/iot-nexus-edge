@@ -114,3 +114,16 @@ BadUserAccessDenied (derechos), BadOutOfRange (el valor) o BadInvalidState (un
 enclavamiento). El servidor funciona sin cifrado ni inicio de sesión, así que
 su puerto se queda en esta máquina salvo que `OPCUA_SERVER_BIND` indique una
 red de confianza.
+
+**CANopen** - en los dos sentidos. Hacia dentro, un dispositivo puede ser un
+objeto del diccionario de un nodo CANopen (el transporte `canopen`): Nexus Edge
+lo lee y lo escribe por SDO en el mismo bus CAN que sus propios nodos y arranca
+el nodo (NMT); los valores que un nodo envía en sus PDO los lee el transporte
+CAN por su COB-ID. Hacia fuera, cada proceso **CANopen Device** convierte al
+propio Nexus Edge en un nodo CANopen: sus tags como objetos del área del
+fabricante (0x2000-0x5FFF), un TPDO con los valores elegidos en estado
+operativo, su heartbeat - para un PLC o el maestro CANopen de una máquina, que
+importa el archivo **EDS** del nodo desde esta pestaña. Una escritura del
+maestro se rechaza (abort 0x06010002) hasta que el mapa permite escrituras;
+entonces va como el comando de la persona en cuyo nombre actúa el proceso. Un
+stack sin interfaz CAN usa el bus software (`tcp://can-hub:7000`), como la demo.

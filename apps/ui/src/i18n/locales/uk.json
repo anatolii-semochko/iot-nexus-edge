@@ -1031,5 +1031,6 @@
   "No write from outside yet.": "Записів ззовні ще не було.",
   "Client": "Клієнт",
   "done": "виконано",
-  "BIRTH {{births}}, DATA {{data}}, bdSeq {{bdSeq}}": "BIRTH {{births}}, DATA {{data}}, bdSeq {{bdSeq}}"
+  "BIRTH {{births}}, DATA {{data}}, bdSeq {{bdSeq}}": "BIRTH {{births}}, DATA {{data}}, bdSeq {{bdSeq}}",
+  "NMT {{state}}, PDO {{pdos}}": "NMT {{state}}, PDO {{pdos}}"
 }

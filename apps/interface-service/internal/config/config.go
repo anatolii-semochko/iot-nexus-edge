@@ -51,6 +51,9 @@ type Config struct {
 	OPCUAAdvertise []string
 	// OPCUANamespaceURI - the namespace of the exported variables
 	OPCUANamespaceURI string
+
+	// CANopenVendorID - the CANopen nodes' identity (0x1018:1); 0 - none assigned
+	CANopenVendorID uint32
 }
 
 // FromEnv reads the settings; a malformed value is an error (never silently a default).
@@ -80,6 +83,13 @@ func FromEnv() (Config, error) {
 		if h = strings.TrimSpace(h); h != "" {
 			c.OPCUAAdvertise = append(c.OPCUAAdvertise, h)
 		}
+	}
+	if raw := strings.TrimSpace(os.Getenv("CANOPEN_VENDOR_ID")); raw != "" {
+		v, err := strconv.ParseUint(strings.TrimPrefix(strings.ToLower(raw), "0x"), 16, 32)
+		if err != nil {
+			return c, fmt.Errorf("CANOPEN_VENDOR_ID must be a 32-bit hex number, got %q", raw)
+		}
+		c.CANopenVendorID = uint32(v)
 	}
 	c.OPCUANamespaceURI = strings.TrimSpace(os.Getenv("OPCUA_NAMESPACE_URI"))
 	if c.OPCUANamespaceURI == "" {

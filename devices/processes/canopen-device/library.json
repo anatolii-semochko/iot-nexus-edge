@@ -1,0 +1,5 @@
+{
+  "id": "process-canopen-device",
+  "name": "CANopen Device",
+  "description": "Nexus Edge as a CANopen node (CiA 301) on a CAN bus, for a PLC or a machine's CANopen master: the chosen device values as objects of its object dictionary (expedited SDO), a TPDO with chosen values, NMT and its heartbeat, an EDS file for the master's import - served by the interface-service. An SDO write goes the way a person's command does - with the rights of the person the process acts for, into the command log, through the interlocks; writes are off until enabled."
+}

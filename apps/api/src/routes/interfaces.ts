@@ -33,6 +33,41 @@ interface Adapter {
 }
 
 export async function interfaceRoutes(app: FastifyInstance): Promise<void> {
+  // A CANopen node's EDS (the interface-service builds it from the canopen-device process's map) - a file for a
+  // PLC's or a configuration tool's import.
+  app.get<{ Params: { id: string } }>(
+    "/interfaces/canopen/:id/eds",
+    async (request, reply) => {
+      const url = config.edgex.interfaceServiceUrl;
+      const id = Number(request.params.id);
+      if (!url || !Number.isInteger(id))
+        return reply.code(404).send({ error: "no such CANopen node" });
+      let res: Response;
+      try {
+        res = await fetch(`${url}/canopen/eds/${id}`, {
+          signal: AbortSignal.timeout(config.edgex.deviceServiceTimeoutMs),
+        });
+      } catch (err) {
+        request.log.warn(
+          { err },
+          "interfaces: the interface-service is not reachable",
+        );
+        return reply
+          .code(502)
+          .send({ error: "the interface-service is not reachable" });
+      }
+      if (!res.ok)
+        return reply.code(404).send({ error: "no such CANopen node" });
+      return reply
+        .header("Content-Type", "text/plain; charset=utf-8")
+        .header(
+          "Content-Disposition",
+          `attachment; filename="nexus-edge-process-${id}.eds"`,
+        )
+        .send(await res.text());
+    },
+  );
+
   app.get("/interfaces", async (request, reply) => {
     const url = config.edgex.interfaceServiceUrl;
     if (!url) return { available: false, adapters: [] };

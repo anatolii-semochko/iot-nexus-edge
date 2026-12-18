@@ -104,3 +104,15 @@ for, and a refusal comes back as BadUserAccessDenied (rights), BadOutOfRange
 (the value) or BadInvalidState (an interlock). The server runs without
 encryption or sign-in, so its port stays on this machine unless
 `OPCUA_SERVER_BIND` names a trusted network.
+
+**CANopen** - two ways. Inward, a device can be an object of a CANopen node's
+dictionary (the `canopen` transport): Nexus Edge reads and writes it with SDO
+on the same CAN bus as its own nodes and starts the node (NMT); values a node
+sends in its PDOs are read with the CAN transport by their COB-ID. Outward,
+each **CANopen Device** process makes Nexus Edge a CANopen node itself: its
+tags as objects of the manufacturer area (0x2000-0x5FFF), a TPDO with chosen
+values while operational, its heartbeat - for a PLC or a machine's CANopen
+master, which imports the node's **EDS** file from this tab. A master's write
+is refused (abort 0x06010002) until the map allows writes; then it goes as a
+command of the person the process acts for. A stack without a CAN interface
+uses the software bus (`tcp://can-hub:7000`), as the demo does.

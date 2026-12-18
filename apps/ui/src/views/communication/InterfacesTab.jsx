@@ -23,7 +23,12 @@ import { t as tr } from 'src/i18n'
 // every REFRESH_MS while the tab is open.
 const REFRESH_MS = 5000
 
-const ADAPTER_LABEL = { 'modbus-tcp': 'Modbus TCP', 'sparkplug-b': 'Sparkplug B', opcua: 'OPC UA' }
+const ADAPTER_LABEL = {
+  'modbus-tcp': 'Modbus TCP',
+  'sparkplug-b': 'Sparkplug B',
+  opcua: 'OPC UA',
+  canopen: 'CANopen',
+}
 
 const Section = ({ title, children }) => (
   <>
@@ -76,7 +81,7 @@ const InterfacesTab = () => {
     <div key={a.kind} className="mb-4">
       <div className="d-flex align-items-center gap-2">
         <CBadge color="secondary">{ADAPTER_LABEL[a.kind] ?? a.kind}</CBadge>
-        <span className="font-monospace small">{a.listen || '-'}</span>
+        {a.listen && <span className="font-monospace small">{a.listen}</span>}
         <CBadge color={a.up ? 'success' : 'secondary'}>{a.up ? tr('serving') : tr('off')}</CBadge>
       </div>
 
@@ -124,6 +129,19 @@ const InterfacesTab = () => {
                     {m.births !== undefined && (
                       <div className="small text-body-secondary">
                         {tr('BIRTH {{births}}, DATA {{data}}, bdSeq {{bdSeq}}', m)}
+                      </div>
+                    )}
+                    {/* a CANopen node: its NMT state, its PDOs, its EDS to download */}
+                    {m.state && (
+                      <div className="small text-body-secondary">
+                        {tr('NMT {{state}}, PDO {{pdos}}', m)}
+                      </div>
+                    )}
+                    {m.eds && (
+                      <div className="small">
+                        <a href={`/api/interfaces/canopen/${m.processId}/eds`} download>
+                          EDS
+                        </a>
                       </div>
                     )}
                   </CTableDataCell>

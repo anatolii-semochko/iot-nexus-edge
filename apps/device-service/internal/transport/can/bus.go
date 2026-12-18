@@ -2,7 +2,6 @@ package can
 
 import (
 	"fmt"
-	"net"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -51,7 +50,7 @@ func keyOf(id uint32, prefix []byte) frameKey {
 // schedule - Read must not block waiting for the bus to happen to send the
 // right frame.
 type busConn struct {
-	conn *Conn
+	conn Link
 	lc   logger.LoggingClient
 	name string
 
@@ -68,13 +67,50 @@ type busConn struct {
 	counters *linkCounters
 	// log is the live frame monitor's log (nil - not recorded)
 	log *transport.FrameLog
+
+	// waiters - the answers someone waits for, by arbitration ID (Exchange)
+	wmu     sync.Mutex
+	waiters map[uint32][]chan Frame
+}
+
+// await registers for the next frame of `id`; cancel - stop waiting.
+func (b *busConn) await(id uint32) (<-chan Frame, func()) {
+	ch := make(chan Frame, 1)
+	b.wmu.Lock()
+	if b.waiters == nil {
+		b.waiters = map[uint32][]chan Frame{}
+	}
+	b.waiters[id] = append(b.waiters[id], ch)
+	b.wmu.Unlock()
+	return ch, func() {
+		b.wmu.Lock()
+		defer b.wmu.Unlock()
+		list := b.waiters[id]
+		for i, c := range list {
+			if c == ch {
+				b.waiters[id] = append(list[:i], list[i+1:]...)
+				break
+			}
+		}
+	}
+}
+
+// deliver hands a received frame to whoever waits for its ID.
+func (b *busConn) deliver(f Frame) {
+	b.wmu.Lock()
+	list := b.waiters[f.ID]
+	delete(b.waiters, f.ID)
+	b.wmu.Unlock()
+	for _, ch := range list {
+		ch <- f
+	}
 }
 
 // newBusConn opens `ifaceName`; `latest` - the frames a previous
 // connection to it had cached (kept across a reopen - each still carries
 // its true receipt time), nil for none.
 func newBusConn(ifaceName string, lc logger.LoggingClient, latest map[frameKey]cachedFrame, counters *linkCounters, log *transport.FrameLog) (*busConn, error) {
-	conn, err := Open(ifaceName)
+	conn, err := openLink(ifaceName)
 	if err != nil {
 		return nil, err
 	}
@@ -114,6 +150,7 @@ func (b *busConn) readLoop(ifaceName string) {
 		at := time.Now()
 		b.store(frame, at)
 		b.counters.frameIn(at)
+		b.deliver(frame)
 		b.record(frame, "in", at, "")
 	}
 }
@@ -175,8 +212,7 @@ func (b *busConn) stale() bool {
 	if b.dead.Load() {
 		return true
 	}
-	iface, err := net.InterfaceByName(b.name)
-	return err != nil || iface.Index != b.conn.Ifindex()
+	return b.conn.gone(b.name)
 }
 
 // frames is a copy of the cached frames (handed to a reopened connection).

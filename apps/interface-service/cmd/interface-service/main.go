@@ -1,11 +1,12 @@
 // The interface-service (iot AGENTS_TO_DO.md 2026-12-18, the Modbus plan's
 // stage 2): Nexus Edge seen from outside. A separate service from the
 // device-service on purpose - a failing or overloaded outside interface must
-// not touch the control loop. Three adapters, each on its own processes' maps
+// not touch the control loop. Four adapters, each on its own processes' maps
 // and one shared cache of the devices' values: the Modbus TCP server
 // (modbus-server processes, internal/server), Sparkplug B edge nodes
-// (sparkplug-b processes, internal/sparkplug) and the OPC UA server
-// (opcua-server processes, internal/opcua).
+// (sparkplug-b processes, internal/sparkplug), the OPC UA server
+// (opcua-server processes, internal/opcua) and CANopen nodes (canopen-device
+// processes, internal/canopen - each on the bus its map names).
 package main
 
 import (
@@ -16,12 +17,15 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
 	mb "github.com/simonvetter/modbus"
 
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/api"
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/canbus"
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/canopen"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/config"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/opcua"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/server"
@@ -87,6 +91,11 @@ func main() {
 		log.Info("OPC UA server listening", "endpoint", ua.Endpoint())
 	}
 
+	// the CANopen nodes - always on: a process's map names its bus
+	co := canopen.New(client, cache, func(bus string) (canbus.Link, error) { return canbus.Open(bus, cfg.APITimeout) },
+		cfg.CANopenVendorID, cfg.RecentWrites, log)
+	defer co.Close()
+
 	// the state for the Communication -> Interfaces page (the API reads it inside
 	// the stack's network; the port is not published)
 	if cfg.HTTPListen != "" {
@@ -108,8 +117,24 @@ func main() {
 				adapters = append(adapters, map[string]any{"kind": "opcua", "listen": ua.Endpoint(), "up": true,
 					"maps": nonNil(maps), "clients": []any{}, "writes": nonNil(writes)})
 			}
+			{
+				maps, writes, up := co.Status()
+				adapters = append(adapters, map[string]any{"kind": "canopen", "listen": "", "up": up,
+					"maps": nonNil(maps), "clients": []any{}, "writes": nonNil(writes)})
+			}
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]any{"adapters": adapters})
+		})
+		// a CANopen node's EDS - for a PLC's or a configuration tool's import
+		mux.HandleFunc("GET /canopen/eds/{process}", func(w http.ResponseWriter, r *http.Request) {
+			pid, err := strconv.Atoi(r.PathValue("process"))
+			eds, ok := co.EDS(pid)
+			if err != nil || !ok {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			_, _ = w.Write([]byte(eds))
 		})
 		hs := &http.Server{Addr: cfg.HTTPListen, Handler: mux, ReadHeaderTimeout: cfg.APITimeout}
 		go func() {
@@ -132,6 +157,7 @@ func main() {
 		if ua != nil {
 			lists = append(lists, ua.DeviceIDs())
 		}
+		lists = append(lists, co.DeviceIDs())
 		return values.Union(lists...)
 	}
 	refreshValues := func() {
@@ -170,6 +196,10 @@ func main() {
 				ok = false
 			}
 		}
+		if err := co.RefreshMaps(ctx); err != nil {
+			log.Warn("reading the CANopen maps", "err", err)
+			ok = false
+		}
 		if ok {
 			refreshValues()
 		}
@@ -185,6 +215,7 @@ func main() {
 		if ua != nil {
 			ua.Report(ctx)
 		}
+		co.Report(ctx)
 	})
 	<-ctx.Done()
 	log.Info("stopping")

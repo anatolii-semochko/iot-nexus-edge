@@ -15,5 +15,6 @@ require (
 require (
 	github.com/eclipse/paho.mqtt.golang v1.5.1
 	github.com/gopcua/opcua v0.9.5
+	golang.org/x/sys v0.45.0
 	google.golang.org/protobuf v1.36.6
 )
