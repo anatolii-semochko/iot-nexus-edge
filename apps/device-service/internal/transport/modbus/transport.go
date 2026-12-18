@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,6 +26,8 @@ import (
 type Transport struct {
 	lc  logger.LoggingClient
 	svc serviceConfig
+	// buses - the links' own settings (Communication -> Buses); nil - none
+	buses transport.BusSource
 
 	mu        sync.Mutex
 	endpoints map[string]*endpoint // endpointKey -> shared link
@@ -57,13 +60,13 @@ func writeOp(m resourceMapping, count int) string {
 }
 
 // New creates a Modbus Transport; links are opened lazily, on a device's
-// first request.
-func New(lc logger.LoggingClient) (*Transport, error) {
+// first request. buses - the bus records' settings (nil - none).
+func New(lc logger.LoggingClient, buses transport.BusSource) (*Transport, error) {
 	svc, err := serviceConfigFromEnv()
 	if err != nil {
 		return nil, err
 	}
-	return &Transport{lc: lc, svc: svc, endpoints: make(map[string]*endpoint)}, nil
+	return &Transport{lc: lc, svc: svc, buses: buses, endpoints: make(map[string]*endpoint)}, nil
 }
 
 // Name implements transport.PhysicalTransport.
@@ -77,7 +80,7 @@ func (t *Transport) Read(deviceName string, props models.ProtocolProperties, req
 	if err != nil {
 		return nil, err
 	}
-	ep := t.endpointFor(cfg)
+	ep := t.endpointFor(deviceName, cfg)
 
 	results := make([]*sdkModels.CommandValue, 0, len(reqs))
 	for _, req := range reqs {
@@ -157,7 +160,7 @@ func (t *Transport) Write(deviceName string, props models.ProtocolProperties, re
 	if err != nil {
 		return err
 	}
-	ep := t.endpointFor(cfg)
+	ep := t.endpointFor(deviceName, cfg)
 
 	for i, req := range reqs {
 		m, err := cfg.mappingOf(req.Attributes)
@@ -236,14 +239,54 @@ func (t *Transport) Links() []transport.LinkStats {
 	return out
 }
 
-func (t *Transport) endpointFor(cfg deviceConfig) *endpoint {
-	key := cfg.endpointKey()
+// endpointFor is the device's link, configured for its request: the bus
+// record's settings over the device's own properties and the service's env.
+func (t *Transport) endpointFor(device string, cfg deviceConfig) *endpoint {
+	own := cfg.line()
+	key := own.key()
+	line := own
+	tm := timing{timeout: t.svc.Timeout, retries: t.svc.Retries}
+	var bus transport.BusSettings
+	fromBus := false
+	if t.buses != nil {
+		bus, fromBus = t.buses.Bus(t.Name(), key)
+	}
+	if fromBus {
+		line, tm = applyBus(line, tm, bus)
+	}
+
 	t.mu.Lock()
-	defer t.mu.Unlock()
 	ep, ok := t.endpoints[key]
 	if !ok {
-		ep = newEndpoint(key, cfg, t.svc, t.log)
+		ep = newEndpoint(key, t.log)
 		t.endpoints[key] = ep
 	}
+	t.mu.Unlock()
+	ep.configure(device, own, line, tm, fromBus)
 	return ep
+}
+
+// applyBus puts a bus record's settings over a line and its timing.
+func applyBus(line lineConf, tm timing, bus transport.BusSettings) (lineConf, timing) {
+	if line.Mode == modeRTU {
+		if bus.Baud > 0 {
+			line.Baud = bus.Baud
+		}
+		if p := strings.ToUpper(bus.Parity); p == "N" || p == "E" || p == "O" {
+			line.Parity = p
+		}
+		if bus.StopBits == 1 || bus.StopBits == 2 {
+			line.StopBits = bus.StopBits
+		}
+	}
+	if bus.TimeoutMs != nil && *bus.TimeoutMs > 0 {
+		tm.timeout = time.Duration(*bus.TimeoutMs) * time.Millisecond
+	}
+	if bus.Retries != nil && *bus.Retries >= 0 {
+		tm.retries = *bus.Retries
+	}
+	if bus.GapMs != nil && *bus.GapMs > 0 {
+		tm.gap = time.Duration(*bus.GapMs) * time.Millisecond
+	}
+	return line, tm
 }

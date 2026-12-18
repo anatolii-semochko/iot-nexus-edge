@@ -10,13 +10,13 @@ const TAG = {
   type: "object",
   properties: {
     // the variable's path under the process's folder - "/" makes subfolders ("GridMeter/Power")
-    name: { type: "string", minLength: 1, maxLength: 120, pattern: "^[^/]+(/[^/]+)*$" },
-    deviceId: { type: "integer", minimum: 1 },
+    name: { title: "Variable", type: "string", minLength: 1, maxLength: 120, pattern: "^[^/]+(/[^/]+)*$" },
+    deviceId: { title: "Device", type: "integer", minimum: 1 },
     // a client may write it (only with `writes` on)
-    write: { type: "boolean", default: false },
+    write: { title: "Writable", type: "boolean", default: false },
     // shown in the variable's description ("kW")
-    unit: { type: "string", maxLength: 20 },
-    description: { type: "string", maxLength: 200 },
+    unit: { title: "Unit", type: "string", maxLength: 20 },
+    description: { title: "Description", type: "string", maxLength: 200 },
   },
   required: ["name", "deviceId"],
   additionalProperties: false,
@@ -27,12 +27,14 @@ const CONFIG_SCHEMA = {
   description:
     "One folder of the OPC UA server's Nexus Edge namespace: the device values a client (a SCADA, an MES, a PLC) browses, reads and subscribes to, and which of them it may write",
   type: "object",
+  // the Settings popup builds its form from this schema (apps/ui SchemaConfigSection)
+  "x-ui": "form",
   properties: {
     // the folder's name under the namespace's Objects (default - the process's name)
-    folder: { type: "string", maxLength: 60 },
+    folder: { title: "Folder", type: "string", maxLength: 60 },
     // the master switch for writes from outside; off - every write is refused (BadNotWritable)
-    writes: { type: "boolean", default: false },
-    tags: { type: "array", maxItems: 1000, items: TAG },
+    writes: { title: "Writes from outside", type: "boolean", default: false },
+    tags: { title: "Variables", type: "array", maxItems: 1000, items: TAG },
   },
   additionalProperties: false,
 };

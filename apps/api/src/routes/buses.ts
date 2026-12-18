@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { config } from "../config.js";
 import { pool } from "../db.js";
 import { scopeFilter } from "../access/scope.js";
+import { BusError, checkBus, type BusSettings } from "../busSettings.js";
 
 // Communication -> Buses (2026-12-17, the Modbus plan's stage 1e): every bus
 // link's traffic as the device-service counts it (a CAN interface, a Modbus
@@ -22,6 +23,44 @@ interface Link {
   lastError?: string;
   lastErrorAt?: string;
   devices: string[];
+  // a serial line's speed and framing as it runs; the devices asking another
+  line?: string;
+  conflicts?: { device: string; line: string }[];
+}
+
+// A bus record (table buses, busSettings.ts) - a link's name and settings.
+interface BusRow {
+  id: number;
+  name: string;
+  transport: string;
+  link: string;
+  description: string | null;
+  settings: BusSettings;
+  updated_at: string;
+}
+
+const busOut = (b: BusRow) => ({
+  id: b.id,
+  name: b.name,
+  transport: b.transport,
+  link: b.link,
+  description: b.description,
+  ...b.settings,
+  updatedAt: b.updated_at,
+});
+
+async function busRows(): Promise<BusRow[]> {
+  return (
+    await pool.query<BusRow>("SELECT * FROM buses ORDER BY transport, name")
+  ).rows;
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  return (
+    err instanceof Error &&
+    "code" in err &&
+    (err as { code: string }).code === "23505"
+  );
 }
 
 interface DeviceRow {
@@ -87,6 +126,84 @@ async function fromDeviceService<T>(path: string): Promise<T> {
 }
 
 export async function busRoutes(app: FastifyInstance): Promise<void> {
+  // The bus records - for the page and for the device-service (its token),
+  // which puts their settings over what the devices' properties repeat.
+  app.get("/buses/settings", async () => ({
+    buses: (await busRows()).map(busOut),
+  }));
+
+  const save = async (
+    id: number | null,
+    body: unknown,
+  ): Promise<{ code: number; body: unknown }> => {
+    let bus;
+    try {
+      bus = checkBus((body ?? {}) as Record<string, unknown>);
+    } catch (err) {
+      if (err instanceof BusError)
+        return { code: 400, body: { error: err.message } };
+      throw err;
+    }
+    const params = [
+      bus.name,
+      bus.transport,
+      bus.link,
+      bus.description,
+      JSON.stringify(bus.settings),
+    ];
+    try {
+      const row =
+        id === null
+          ? (
+              await pool.query<BusRow>(
+                `INSERT INTO buses (name, transport, link, description, settings) VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+                params,
+              )
+            ).rows[0]
+          : (
+              await pool.query<BusRow>(
+                `UPDATE buses SET name = $1, transport = $2, link = $3, description = $4, settings = $5, updated_at = now()
+                 WHERE id = $6 RETURNING *`,
+                [...params, id],
+              )
+            ).rows[0];
+      if (!row) return { code: 404, body: { error: "bus not found" } };
+      return { code: id === null ? 201 : 200, body: busOut(row) };
+    } catch (err) {
+      if (isUniqueViolation(err))
+        return {
+          code: 409,
+          body: { error: "a bus with this name, or for this link, exists" },
+        };
+      throw err;
+    }
+  };
+
+  app.post("/buses/settings", async (request, reply) => {
+    const r = await save(null, request.body);
+    return reply.code(r.code).send(r.body);
+  });
+
+  app.put<{ Params: { id: string } }>(
+    "/buses/settings/:id",
+    async (request, reply) => {
+      const r = await save(Number(request.params.id), request.body);
+      return reply.code(r.code).send(r.body);
+    },
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    "/buses/settings/:id",
+    async (request, reply) => {
+      const res = await pool.query("DELETE FROM buses WHERE id = $1", [
+        Number(request.params.id),
+      ]);
+      if (!res.rowCount)
+        return reply.code(404).send({ error: "bus not found" });
+      return reply.code(204).send();
+    },
+  );
+
   app.get("/buses", async (request, reply) => {
     if (!config.edgex.deviceServiceUrl) return { available: false, links: [] };
 
@@ -104,8 +221,13 @@ export async function busRoutes(app: FastifyInstance): Promise<void> {
 
     const byName = await devicesByEdgexName([
       ...new Set(links.flatMap((l) => l.devices ?? [])),
+      ...links.flatMap((l) => (l.conflicts ?? []).map((c) => c.device)),
     ]);
     const scope = await scopeFilter(request, "devices.view");
+    // the records by their link; CANopen devices run on the CAN transport's links
+    const records = await busRows();
+    const recordOf = (l: Link) =>
+      records.find((b) => b.transport === l.transport && b.link === l.link);
 
     const out = [];
     for (const l of links) {
@@ -124,7 +246,36 @@ export async function busRoutes(app: FastifyInstance): Promise<void> {
         }));
       // a limited person: only the links serving their devices
       if (scope && devices.length === 0) continue;
-      out.push({ ...l, devices });
+      const record = recordOf(l);
+      const conflicts = (l.conflicts ?? []).map((c) => ({
+        line: c.line,
+        device: byName.get(c.device)?.name ?? c.device,
+      }));
+      out.push({
+        ...l,
+        devices,
+        conflicts,
+        bus: record ? busOut(record) : null,
+      });
+    }
+    // the records no device has used yet - their links without traffic
+    if (!scope) {
+      for (const b of records) {
+        if (links.some((l) => l.transport === b.transport && l.link === b.link))
+          continue;
+        out.push({
+          transport: b.transport,
+          link: b.link,
+          up: false,
+          idle: true,
+          received: 0,
+          sent: 0,
+          errors: 0,
+          devices: [],
+          conflicts: [],
+          bus: busOut(b),
+        });
+      }
     }
     return { available: true, links: out };
   });

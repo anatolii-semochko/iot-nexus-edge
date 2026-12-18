@@ -30,6 +30,22 @@ Verbindungen seiner Geräte. Viele Zeitüberschreitungen auf einer seriellen
 Leitung - Verdrahtung, Abschlusswiderstände und Baudrate prüfen; Ausnahmen -
 die Registerkarte.
 
+**Bus-Einstellungen** - das Zahnrad einer Zeile (oder **Neuer Bus**) gibt
+einer Verbindung einen Namen und eine Beschreibung. Ein Bus wird an der Adresse
+erkannt, die seine Geräte schon angeben (`tcp://10.0.0.5:502`,
+`rtu:///dev/ttyUSB0`, `tcp://can-hub:7000`) - kein Gerät muss geändert werden.
+Bei Modbus hält der Bus auch die Einstellungen der Verbindung selbst, und sie
+gehen dem vor, was jedes Gerät wiederholt: Geschwindigkeit, Parität und
+Stoppbits einer seriellen Leitung, das Timeout einer Anfrage, ihre
+Wiederholungen und eine Pause zwischen den Anfragen (für ein langsames Gerät).
+Ein serieller Port ist eine Leitung: Verlangt ein Gerät eine andere
+Geschwindigkeit oder ein anderes Format, steht es unter der Verbindung
+(**Geräte verlangen andere Leitungswerte**). Legen Sie die Leitung einmal im
+Bus fest, dann folgen ihr alle Geräte daran. Ein Bus, den noch kein Gerät
+nutzt, steht mit "noch keine Geräte" in der Tabelle. Die Bitrate von CAN legt
+das Betriebssystem fest, den MQTT-Broker der Dienst - ihre Busse haben nur
+einen Namen und eine Beschreibung.
+
 ![Der Reiter Frames: der Live-Frame-Monitor - jeder Austausch mit Adresse, Daten, Geräten und Antwortzeit](screen:communication-frames)
 
 **Frames** - der Live-Frame-Monitor: jeder Austausch auf den Bussen, sobald er
@@ -83,6 +99,17 @@ Person, die im Feld **Acts as** des Prozesses steht - mit ihren Rechten, ins
 Befehlsprotokoll ("via" der Prozess), durch die verbotenen Zustände und
 Verriegelungen. Der Port ist nur auf diesem Rechner erreichbar, solange
 `MODBUS_SERVER_BIND` keine Netzwerkadresse nennt.
+
+Das Zahnrad in der Zeile einer Karte öffnet die Einstellungen ihres Prozesses
+direkt auf diesem Reiter: die Unit-ID (Gruppe und Node, Ordner, Bus und
+Node-ID), Schreibzugriffe an oder aus und die Tags - jeder mit seinem Gerät,
+gefunden über einen Teil seines Namens oder des Node-Namens, und seiner
+Stelle. Das Formular folgt dem Schema der Prozessart, und dasselbe Schema
+prüft, was gespeichert wird. Über den Karten jedes Adapters stehen die
+Einstellungen des Dienstes selbst (Port, Broker, Kennung). Sie werden in der
+Umgebung festgelegt, in der das System bereitgestellt wird, nicht auf dieser
+Seite: Einen Port ins Netz zu öffnen entscheidet, wer die Bereitstellung
+verantwortet.
 
 ![Der Reiter Schnittstellen, Sparkplug B: der Edge Node am Broker - sein Topic, BIRTH und DATA, seine Befehle](screen:communication-sparkplug)
 

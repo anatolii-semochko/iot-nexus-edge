@@ -162,34 +162,57 @@ func configFrom(props models.ProtocolProperties) (deviceConfig, error) {
 	return cfg, nil
 }
 
-// endpointKey is one physical link: a TCP host:port or a serial line with its
-// settings. Every device behind it (several unit ids on one RS-485 bus, a
-// gateway) shares one connection.
-func (c deviceConfig) endpointKey() string {
-	if c.Mode == modeTCP {
-		return "tcp://" + net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
+// lineConf is the physical link of a device: a TCP host:port or a serial
+// line with its speed and framing - what every device behind it shares.
+type lineConf struct {
+	Mode     string
+	Host     string
+	Port     int
+	Serial   string
+	Baud     int
+	Parity   string
+	StopBits int
+}
+
+func (c deviceConfig) line() lineConf {
+	return lineConf{Mode: c.Mode, Host: c.Host, Port: c.Port, Serial: c.Serial, Baud: c.Baud, Parity: c.Parity, StopBits: c.StopBits}
+}
+
+// key is the link's name: a TCP host:port, or a serial port - one port is one
+// line, whatever speed its devices ask for (the bus record's name for it too).
+func (l lineConf) key() string {
+	if l.Mode == modeTCP {
+		return "tcp://" + net.JoinHostPort(l.Host, strconv.Itoa(l.Port))
 	}
-	return fmt.Sprintf("rtu://%s?baud=%d&parity=%s&stop=%d", c.Serial, c.Baud, c.Parity, c.StopBits)
+	return "rtu://" + l.Serial
+}
+
+// text is a serial line's speed and framing ("9600 8N1"); empty for TCP.
+func (l lineConf) text() string {
+	if l.Mode != modeRTU {
+		return ""
+	}
+	return fmt.Sprintf("%d 8%s%d", l.Baud, l.Parity, l.StopBits)
 }
 
 // clientConfig is the library's connection configuration for this link.
-func (c deviceConfig) clientConfig(timeout time.Duration) *mb.ClientConfiguration {
-	if c.Mode == modeTCP {
-		return &mb.ClientConfiguration{URL: "tcp://" + net.JoinHostPort(c.Host, strconv.Itoa(c.Port)), Timeout: timeout}
+func (l lineConf) clientConfig(timeout time.Duration) *mb.ClientConfiguration {
+	if l.Mode == modeTCP {
+		return &mb.ClientConfiguration{URL: "tcp://" + net.JoinHostPort(l.Host, strconv.Itoa(l.Port)), Timeout: timeout}
 	}
 	parity := mb.PARITY_NONE
-	switch c.Parity {
+	switch l.Parity {
 	case "E":
 		parity = mb.PARITY_EVEN
 	case "O":
 		parity = mb.PARITY_ODD
 	}
 	return &mb.ClientConfiguration{
-		URL:      "rtu://" + c.Serial,
-		Speed:    uint(c.Baud),
+		URL:      "rtu://" + l.Serial,
+		Speed:    uint(l.Baud),
 		DataBits: 8,
 		Parity:   parity,
-		StopBits: uint(c.StopBits),
+		StopBits: uint(l.StopBits),
 		Timeout:  timeout,
 	}
 }

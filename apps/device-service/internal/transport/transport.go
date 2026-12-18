@@ -81,6 +81,10 @@ type LinkStats struct {
 	LastErrorAt   *time.Time        `json:"lastErrorAt,omitempty"`
 	// Devices - the EdgeX devices served over the link so far
 	Devices []string `json:"devices"`
+	// Line - a serial line's speed and framing as the link runs it ("9600 8N1")
+	Line string `json:"line,omitempty"`
+	// Conflicts - the devices whose own properties ask for another line
+	Conflicts []LinkConflict `json:"conflicts,omitempty"`
 }
 
 // StatsReporter is implemented by a transport that counts its links' traffic.

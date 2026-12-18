@@ -10164,9 +10164,10 @@ client and server, the server side meant for the coming simulator and the northb
   device's, as CAN's device-level `canId`.
 - **A node type's register map** - node.yaml `modbus.registers`, by device role (grid-meter: Janitza's 19000 float
   block, sources in the file). The place keys a physical device of that role takes.
-- **Links**: one connection per link (TCP host:port, or a serial line with its settings), shared by every device
-  behind it (several unit ids on one RS-485 bus, a gateway); requests strictly one at a time (RS-485 is
-  half-duplex). A link failure (timeout, a dropped connection) is retried on a fresh connection, a device's
+- **Links**: one connection per link (a TCP host:port, or a serial port - since 2026-12-18 one port is one line
+  whatever speed its devices ask: `rtu:///dev/ttyUSB0`), shared by every device behind it (several unit ids on one
+  RS-485 bus, a gateway); requests strictly one at a time (RS-485 is half-duplex). Without a bus record the line
+  runs as its first device opened it; a device asking another speed / framing is a link conflict. A link failure (timeout, a dropped connection) is retried on a fresh connection, a device's
   Modbus exception (illegal address, busy ...) is not. Env `MODBUS_TIMEOUT_MS` (1000), `MODBUS_RETRIES` (1).
 - **Counters** per link (`Transport.Links()`: requests, errors, timeouts, exceptions, reconnects, the last
   latency, the last error) - for the Communication -> Buses page.
@@ -10208,6 +10209,42 @@ client and server, the server side meant for the coming simulator and the northb
   Modbus attempt is a record (a retried timeout shows twice). Driver route `/api/v3/nexus/buses/frames?after=
   <seq>&limit=`; API `GET /buses/frames` (at most 500 a read, devices resolved, scoped); the page polls every
   second for what came after the last seq (Pause stops it; a restarted device-service - the seq starts over).
+
+### Bus records (2026-12-18)
+
+A bus as an entity (the user, 2026-12-18: the buses configured in Nexus Edge, not repeated per device).
+- **The record** - table `buses` (migration 114): name (unique), transport (`modbus` / `can` / `mqtt`), link,
+  description, settings (jsonb); unique (transport, link). A record is named by the link exactly as the
+  device-service names it (`tcp://host:502`, `rtu:///dev/ttyUSB0`, `tcp://can-hub:7000`, the broker's URL) - no
+  device changes, the existing devices join it. CANopen devices run on the `can` links.
+- **The settings** (`apps/api/src/busSettings.ts` - the checks): Modbus only - `timeoutMs` (50..60000), `retries`
+  (0..10), `gapMs` (0..10000, a pause after each answer), and for `rtu://` links `baud`, `parity` N / E / O,
+  `stopBits` 1 / 2. CAN's bit rate is the OS's (`ip link`), the MQTT broker the service's - their records are a
+  name and a description.
+- **API**: `GET /buses/settings` (the device-service reads it with `SERVICE_API_TOKEN`), `POST`, `PUT /:id`,
+  `DELETE /:id` (devices.manage); `GET /buses` gives each link its `bus`, its `line` ("9600 8N1") and its
+  `conflicts` (devices resolved), and lists the records no device uses yet (`idle`, unscoped persons only).
+- **The device-service**: `transport.BusRegistry` (`bussettings.go`) re-reads the records every
+  `BUS_SETTINGS_REFRESH_MS` (10000) from `BUS_SETTINGS_URL` (compose: `http://api:${API_PORT}/buses/settings`;
+  unset - no records). The Modbus endpoint (`endpoint.configure`) takes the record's line and timing over the
+  devices' properties and env (a change reopens the connection; a removed record - the line as the asking device
+  has it), sleeps `gapMs` between requests, and reports `Line` and `Conflicts` in `LinkStats`. Test
+  `TestBusSettings`.
+- **UI**: Buses - the record's name over its link, the line, the conflicts ("Asks for another line"), a gear per row
+  and "New bus" (`BusModal` - only the settings the link takes).
+
+### Process settings from the config schema; the Interfaces tab's settings (2026-12-18)
+
+- **SchemaConfigSection** (`apps/ui/src/views/processes/`): a kind without its own settings section whose config
+  schema has `"x-ui": "form"` at the root gets its form built from the schema in the process's Settings popup
+  (`xl`): scalars by type / enum (`title` - the label, translated; an unset choice shows the schema's default),
+  objects as groups, arrays of objects as a table (a `deviceId` - a device by a part of its name or its node's, a
+  datalist), arrays of strings with `"x-choices": "tags"` - a SearchChecklist of the config's tag names. The whole
+  config is staged ("*"), empty fields left out; the API checks it against the same schema. Opted in: the four
+  interface adapters (modbus-server, sparkplug-b, opcua-server, canopen-device).
+- **Interfaces tab**: a gear per map opens that process's Settings popup on the tab; each adapter shows the
+  service's own env settings read-only (interface-service `/status` `settings`: the listen address, the broker,
+  the client id and user name - never the password -, the OPC UA port / hosts / namespace, the CANopen vendor id).
 
 ## The interface-service and the Modbus TCP server (2026-12-18, the Modbus plan's stage 2)
 

@@ -15,6 +15,7 @@
 package driver
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"os"
@@ -50,6 +51,10 @@ type NexusDriver struct {
 
 	// frames is the live frame monitor's log (FramesRoute)
 	frames *transport.FrameLog
+
+	// buses - the bus records' settings read from the Devices API (nil - none)
+	buses     *transport.BusRegistry
+	stopBuses context.CancelFunc
 }
 
 // New creates a NexusDriver. Actual initialization happens in Initialize,
@@ -65,9 +70,23 @@ func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 	d.sdk = sdk
 
 	canTransport := can.New(d.lc)
+	// the bus records (Communication -> Buses): a link's name and its own
+	// settings, read from the Devices API in the background
+	buses, err := transport.NewBusRegistryFromEnv()
+	if err != nil {
+		return err
+	}
+	d.buses = buses
+	var busSource transport.BusSource
+	if buses != nil {
+		busSource = buses
+		ctx, cancel := context.WithCancel(context.Background())
+		d.stopBuses = cancel
+		go buses.Run(ctx, func(err error) { d.lc.Warnf("bus settings: %s", err.Error()) })
+	}
 	// Modbus TCP / RTU client (meters, inverters, controllers) - links open
 	// lazily, so a stack without Modbus devices only pays a map entry
-	modbusTransport, err := modbus.New(d.lc)
+	modbusTransport, err := modbus.New(d.lc, busSource)
 	if err != nil {
 		return err
 	}
@@ -190,6 +209,9 @@ func (d *NexusDriver) Start() error {
 
 // Stop closes every registered transport.
 func (d *NexusDriver) Stop(force bool) error {
+	if d.stopBuses != nil {
+		d.stopBuses()
+	}
 	for name, t := range d.transports {
 		if err := t.Close(); err != nil {
 			d.lc.Errorf("closing transport %s: %s", name, err.Error())

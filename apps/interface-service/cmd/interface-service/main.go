@@ -13,11 +13,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -105,22 +107,32 @@ func main() {
 			if srv != nil {
 				maps, clients, writes := srv.Status(cfg.ModbusIdle)
 				adapters = append(adapters, map[string]any{"kind": "modbus-tcp", "listen": cfg.ModbusListen, "up": true,
-					"maps": nonNil(maps), "clients": nonNil(clients), "writes": nonNil(writes)})
+					"maps": nonNil(maps), "clients": nonNil(clients), "writes": nonNil(writes),
+					"settings": []setting{{"MODBUS_SERVER_LISTEN", cfg.ModbusListen},
+						{"MODBUS_SERVER_MAX_CLIENTS", strconv.Itoa(int(cfg.ModbusMaxClients))},
+						{"MODBUS_SERVER_IDLE_MS", strconv.FormatInt(cfg.ModbusIdle.Milliseconds(), 10)}}})
 			}
 			if sp != nil {
 				maps, writes, up := sp.Status()
 				adapters = append(adapters, map[string]any{"kind": "sparkplug-b", "listen": cfg.SparkplugBroker, "up": up,
-					"maps": nonNil(maps), "clients": []any{}, "writes": nonNil(writes)})
+					"maps": nonNil(maps), "clients": []any{}, "writes": nonNil(writes),
+					// the broker's password is never shown - only whether a login is set
+					"settings": []setting{{"SPARKPLUG_BROKER_URL", cfg.SparkplugBroker},
+						{"SPARKPLUG_CLIENT_ID", cfg.SparkplugClientID}, {"SPARKPLUG_USERNAME", cfg.SparkplugUsername}}})
 			}
 			if ua != nil {
 				maps, writes := ua.Status()
 				adapters = append(adapters, map[string]any{"kind": "opcua", "listen": ua.Endpoint(), "up": true,
-					"maps": nonNil(maps), "clients": []any{}, "writes": nonNil(writes)})
+					"maps": nonNil(maps), "clients": []any{}, "writes": nonNil(writes),
+					"settings": []setting{{"OPCUA_LISTEN_PORT", strconv.Itoa(cfg.OPCUAPort)},
+						{"OPCUA_ADVERTISE_HOSTS", strings.Join(cfg.OPCUAAdvertise, ",")},
+						{"OPCUA_NAMESPACE_URI", cfg.OPCUANamespaceURI}}})
 			}
 			{
 				maps, writes, up := co.Status()
 				adapters = append(adapters, map[string]any{"kind": "canopen", "listen": "", "up": up,
-					"maps": nonNil(maps), "clients": []any{}, "writes": nonNil(writes)})
+					"maps": nonNil(maps), "clients": []any{}, "writes": nonNil(writes),
+					"settings": []setting{{"CANOPEN_VENDOR_ID", fmt.Sprintf("0x%08X", cfg.CANopenVendorID)}}})
 			}
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]any{"adapters": adapters})
@@ -243,4 +255,12 @@ func nonNil[T any](v []T) []T {
 		return []T{}
 	}
 	return v
+}
+
+// setting is one of the service's own settings (env), shown read-only on the
+// Interfaces page: a port, a broker, an identity - set where the stack is
+// deployed, not in the UI (opening a port outside is that person's decision).
+type setting struct {
+	Env   string `json:"env"`
+	Value string `json:"value"`
 }

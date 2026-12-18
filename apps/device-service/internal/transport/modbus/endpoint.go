@@ -29,21 +29,58 @@ type stats struct {
 // every device behind it. Requests go strictly one at a time: RS-485 is
 // half-duplex, and many Modbus TCP devices serve one request at a time too.
 type endpoint struct {
-	key     string
-	conf    deviceConfig
+	key string
+
+	mu sync.Mutex
+	// the line as it runs: the bus record's settings, else the first device's
+	line    lineConf
 	timeout time.Duration
 	retries int
+	// gap - the pause after an answer before the next request (a slow device)
+	gap time.Duration
+	// fromBus - line and timing come from a bus record (not a device's properties)
+	fromBus  bool
+	lastDone time.Time
 
-	mu      sync.Mutex
 	client  *mb.ModbusClient
 	stats   stats
 	devices map[string]struct{}
+	// conflicts - the devices whose own properties ask for another line: their text
+	conflicts map[string]string
 	// log is the live frame monitor's log (nil - not recorded)
 	log *transport.FrameLog
 }
 
-func newEndpoint(key string, conf deviceConfig, svc serviceConfig, log *transport.FrameLog) *endpoint {
-	return &endpoint{key: key, conf: conf, timeout: svc.Timeout, retries: svc.Retries, devices: map[string]struct{}{}, log: log}
+func newEndpoint(key string, log *transport.FrameLog) *endpoint {
+	return &endpoint{key: key, devices: map[string]struct{}{}, conflicts: map[string]string{}, log: log}
+}
+
+// timing is how the link runs requests: a bus record's values, else the service's.
+type timing struct {
+	timeout time.Duration
+	retries int
+	gap     time.Duration
+}
+
+// configure sets the line and the timing a device's request runs with: a bus
+// record's (fromBus) always win - a change reopens the connection; without a
+// record the line stays as its first device opened it. A device asking for
+// another serial speed or framing is noted as a conflict.
+func (e *endpoint) configure(device string, own lineConf, line lineConf, tm timing, fromBus bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	fresh := len(e.devices) == 0 && e.client == nil && e.line == (lineConf{})
+	if fromBus || fresh || e.fromBus {
+		if !fresh && (e.line != line || e.timeout != tm.timeout) {
+			e.drop()
+		}
+		e.line, e.timeout, e.retries, e.gap, e.fromBus = line, tm.timeout, tm.retries, tm.gap, fromBus
+	}
+	if own.Mode == modeRTU && own != e.line {
+		e.conflicts[device] = own.text()
+	} else {
+		delete(e.conflicts, device)
+	}
 }
 
 // exchange describes one request for the frame monitor: the function and its
@@ -61,9 +98,15 @@ func (e *endpoint) do(device string, unitID uint8, ex *exchange, req func(c *mb.
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.devices[device] = struct{}{}
+	defer func() { e.lastDone = time.Now() }()
 
 	var err error
 	for attempt := 0; attempt <= e.retries; attempt++ {
+		if e.gap > 0 && !e.lastDone.IsZero() {
+			if wait := e.gap - time.Since(e.lastDone); wait > 0 {
+				time.Sleep(wait)
+			}
+		}
 		start := time.Now()
 		if err = e.open(); err == nil {
 			if err = e.client.SetUnitId(unitID); err == nil {
@@ -80,6 +123,7 @@ func (e *endpoint) do(device string, unitID uint8, ex *exchange, req func(c *mb.
 			}
 		}
 		e.record(device, unitID, ex, start, err)
+		e.lastDone = time.Now()
 		e.stats.Errors++
 		e.stats.LastError = err.Error()
 		e.stats.LastErrorAt = time.Now()
@@ -118,7 +162,7 @@ func (e *endpoint) open() error {
 	if e.client != nil {
 		return nil
 	}
-	c, err := mb.NewClient(e.conf.clientConfig(e.timeout))
+	c, err := mb.NewClient(e.line.clientConfig(e.timeout))
 	if err != nil {
 		return fmt.Errorf("Modbus %s: %w", e.key, err)
 	}
@@ -167,6 +211,8 @@ func (e *endpoint) snapshot() transport.LinkStats {
 		LastError:     st.LastError,
 		LastErrorAt:   transport.TimePtr(st.LastErrorAt),
 		Devices:       transport.SortedKeys(e.devices),
+		Line:          e.line.text(),
+		Conflicts:     e.conflictList(),
 	}
 }
 
@@ -183,4 +229,24 @@ func isException(err error) bool {
 		}
 	}
 	return false
+}
+
+// conflictList is the conflicts by device; nil - none.
+func (e *endpoint) conflictList() []transport.LinkConflict {
+	if len(e.conflicts) == 0 {
+		return nil
+	}
+	out := make([]transport.LinkConflict, 0, len(e.conflicts))
+	for _, d := range transport.SortedKeys(setOf(e.conflicts)) {
+		out = append(out, transport.LinkConflict{Device: d, Line: e.conflicts[d]})
+	}
+	return out
+}
+
+func setOf(m map[string]string) map[string]struct{} {
+	out := make(map[string]struct{}, len(m))
+	for k := range m {
+		out[k] = struct{}{}
+	}
+	return out
 }

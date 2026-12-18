@@ -16,7 +16,8 @@ import {
   CTabList,
   CTabs,
 } from '@coreui/react'
-import { api } from '../../api/client'
+import { api, request } from '../../api/client'
+import SchemaConfigSection from './SchemaConfigSection'
 import { useCan } from '../../access'
 import { processSettingsSections, processSettingsConfigFields } from '../../processTypeRegistry'
 import { t } from 'src/i18n'
@@ -170,6 +171,18 @@ const GroupCheckboxSection = ({ title, items, fetchSelected, selectedIds, onChan
  * `settingsTabs` (every other kind today) renders exactly as before -
  * no CTabs wrapper at all.
  */
+// the config schemas asked so far, by kind (null - the kind has none)
+const schemas = new Map()
+const schemaOf = (kind) => {
+  if (!schemas.has(kind)) {
+    schemas.set(
+      kind,
+      request(`/process-kinds/${encodeURIComponent(kind)}/config-schema`).catch(() => null),
+    )
+  }
+  return schemas.get(kind)
+}
+
 const ProcessSettingsModal = ({ visible, onClose, process, tabGroups, messageGroups, onSaved }) => {
   const [selectedTabGroupIds, setSelectedTabGroupIds] = useState(new Set())
   const [selectedMessageGroupIds, setSelectedMessageGroupIds] = useState(new Set())
@@ -185,8 +198,23 @@ const ProcessSettingsModal = ({ visible, onClose, process, tabGroups, messageGro
   const [error, setError] = useState(null)
   const [activeSettingsTab, setActiveSettingsTab] = useState('system')
 
-  const ExtraSection = process && processSettingsSections[process.kind]
-  const extraConfigField = process && processSettingsConfigFields[process.kind]
+  const ownSection = process && processSettingsSections[process.kind]
+  // a kind without its own section whose config schema asks for a form ("x-ui": "form")
+  const [formSchema, setFormSchema] = useState(null)
+  const schemaKind = visible && process && !ownSection ? process.kind : null
+  useEffect(() => {
+    if (!schemaKind) return undefined
+    let alive = true
+    schemaOf(schemaKind).then((schema) => {
+      if (alive) setFormSchema(schema?.['x-ui'] === 'form' ? schema : null)
+    })
+    return () => {
+      alive = false
+    }
+  }, [schemaKind])
+  const schemaForm = !ownSection && formSchema && schemaKind ? formSchema : null
+  const ExtraSection = ownSection || (schemaForm ? SchemaConfigSection : undefined)
+  const extraConfigField = schemaForm ? '*' : process && processSettingsConfigFields[process.kind]
   const settingsTabs = ExtraSection?.settingsTabs
   // Tab Groups are a Processes-page navigation concept (dynamic tabs on
   // that page's own Dashboard/All/Controllable/etc strip) - meaningless
@@ -268,7 +296,7 @@ const ProcessSettingsModal = ({ visible, onClose, process, tabGroups, messageGro
   )
 
   return (
-    <CModal visible={visible} onClose={handleClose} size="lg">
+    <CModal visible={visible} onClose={handleClose} size={schemaForm ? 'xl' : 'lg'}>
       <CModalHeader>
         <CModalTitle>
           {process?.name} {t('settings')}
@@ -307,6 +335,7 @@ const ProcessSettingsModal = ({ visible, onClose, process, tabGroups, messageGro
                 groups={messageGroups}
                 extraConfigRef={extraConfigRef}
                 activeSettingsTab={activeSettingsTab}
+                schema={schemaForm}
               />
             </div>
           </>
@@ -325,6 +354,7 @@ const ProcessSettingsModal = ({ visible, onClose, process, tabGroups, messageGro
                   process={process}
                   groups={messageGroups}
                   extraConfigRef={extraConfigRef}
+                  schema={schemaForm}
                 />
               )}
             </CCol>
@@ -338,6 +368,7 @@ const ProcessSettingsModal = ({ visible, onClose, process, tabGroups, messageGro
                 process={process}
                 groups={messageGroups}
                 extraConfigRef={extraConfigRef}
+                schema={schemaForm}
               />
             )}
           </>

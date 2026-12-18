@@ -27,6 +27,19 @@ a person limited to some installations sees only the links of their devices.
 Too many timeouts on a serial line - check the wiring, the terminators and the
 speed; exceptions - the register map.
 
+**Bus settings** - the gear of a row (or **New bus**) gives a link a name and
+a description. A bus is known by the address its devices already name
+(`tcp://10.0.0.5:502`, `rtu:///dev/ttyUSB0`, `tcp://can-hub:7000`), so no
+device has to change. For Modbus the bus also holds the link's own settings,
+and they win over what each device repeats: a serial line's speed, parity and
+stop bits, a request's timeout, its retries and a pause between requests (for
+a slow device). One serial port is one line: a device whose own properties ask
+for another speed or framing is listed under the link (**Asks for another
+line**) - set the line once in the bus, and every device on it follows. A bus
+no device uses yet is listed as "no devices yet". CAN's bit rate is set by the
+operating system and the MQTT broker by the service, so their buses carry a
+name and a description only.
+
 ![The Frames tab: the live frame monitor - each exchange with its address, data, devices and answer time](screen:communication-frames)
 
 **Frames** - the live frame monitor: every exchange on the buses as it
@@ -75,6 +88,15 @@ the person set in the process's **Acts as** - with their rights, into the
 command log ("via" the process), through the forbidden states and interlocks.
 The port is published on this machine only, unless `MODBUS_SERVER_BIND` names
 the network's address.
+
+The gear of a map's row opens its process's settings right on this tab: the
+unit ID (the group and the node, the folder, the bus and the node ID), writes
+on or off, and the tags - each with its device, found by a part of its name or
+its node's, and its place. The form follows the process kind's schema, and the
+same schema checks what is saved. Above each adapter's maps - the service's own
+settings (its port, its broker, its identity). They are set in the environment
+where the stack is deployed, not on this page: opening a port to a network is
+that person's decision.
 
 ![The Interfaces tab, Sparkplug B: the edge node on the broker - its topic, births and data, its commands](screen:communication-sparkplug)
 

@@ -9,17 +9,17 @@
 const TAG = {
   type: "object",
   properties: {
-    name: { type: "string", minLength: 1, maxLength: 60 },
-    deviceId: { type: "integer", minimum: 1 },
+    name: { title: "Name", type: "string", minLength: 1, maxLength: 60 },
+    deviceId: { title: "Device", type: "integer", minimum: 1 },
     // the object: index in the manufacturer area ("0x2001"), subindex (0 - a plain variable; above - a record's field)
-    index: { type: "string", pattern: "^0[xX](2|3|4|5)[0-9a-fA-F]{3}$" },
-    subindex: { type: "integer", minimum: 0, maximum: 254, default: 0 },
-    dataType: { enum: ["bool", "int8", "uint8", "int16", "uint16", "int32", "uint32", "real32"], default: "real32" },
+    index: { title: "Index", type: "string", pattern: "^0[xX](2|3|4|5)[0-9a-fA-F]{3}$" },
+    subindex: { title: "Subindex", type: "integer", minimum: 0, maximum: 254, default: 0 },
+    dataType: { title: "Data type", enum: ["bool", "int8", "uint8", "int16", "uint16", "int32", "uint32", "real32"], default: "real32" },
     // raw = value / scale (an INTEGER16 in 0.1: scale 0.1)
-    scale: { type: "number", not: { const: 0 }, default: 1 },
+    scale: { title: "Scale", type: "number", not: { const: 0 }, default: 1 },
     // a master may write it (only with `writes` on)
-    write: { type: "boolean", default: false },
-    description: { type: "string", maxLength: 200 },
+    write: { title: "Writable", type: "boolean", default: false },
+    description: { title: "Description", type: "string", maxLength: 200 },
   },
   required: ["name", "deviceId", "index"],
   additionalProperties: false,
@@ -30,23 +30,27 @@ const CONFIG_SCHEMA = {
   description:
     "One CANopen node: its bus and node id, the device values as objects of its dictionary, the values its TPDO sends, which a master may write",
   type: "object",
+  // the Settings popup builds its form from this schema (apps/ui SchemaConfigSection)
+  "x-ui": "form",
   properties: {
     // a SocketCAN interface ("can0") or the software bus ("tcp://can-hub:7000")
-    bus: { type: "string", minLength: 1, maxLength: 120 },
-    nodeId: { type: "integer", minimum: 1, maximum: 127 },
-    heartbeatMs: { type: "integer", minimum: 50, maximum: 65535, default: 1000 },
+    bus: { title: "Bus", type: "string", minLength: 1, maxLength: 120 },
+    nodeId: { title: "Node ID", type: "integer", minimum: 1, maximum: 127 },
+    heartbeatMs: { title: "Heartbeat, ms", type: "integer", minimum: 50, maximum: 65535, default: 1000 },
     // the master switch for SDO writes from outside; off - every write is refused (abort 0x06010002)
-    writes: { type: "boolean", default: false },
+    writes: { title: "Writes from outside", type: "boolean", default: false },
     // TPDO1 (COB-ID 0x180 + node id): the tags it carries (at most 8 bytes), sent every periodMs while operational
     tpdo: {
+      title: "TPDO1",
       type: "object",
       properties: {
-        periodMs: { type: "integer", minimum: 10, maximum: 65535, default: 1000 },
-        tags: { type: "array", maxItems: 8, items: { type: "string" } },
+        periodMs: { title: "Period, ms", type: "integer", minimum: 10, maximum: 65535, default: 1000 },
+        // the objects it sends - chosen from this node's own tags (by name)
+        tags: { title: "Values it sends", type: "array", maxItems: 8, items: { type: "string" }, "x-choices": "tags" },
       },
       additionalProperties: false,
     },
-    tags: { type: "array", maxItems: 500, items: TAG },
+    tags: { title: "Objects", type: "array", maxItems: 500, items: TAG },
   },
   required: ["bus", "nodeId"],
   additionalProperties: false,

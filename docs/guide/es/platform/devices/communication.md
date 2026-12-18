@@ -30,6 +30,21 @@ sus dispositivos. Muchos tiempos agotados en una línea serie: revise el
 cableado, las resistencias de terminación y la velocidad; las excepciones: el
 mapa de registros.
 
+**Ajustes del bus** - el engranaje de una fila (o **Nuevo bus**) da a un
+enlace un nombre y una descripción. Un bus se reconoce por la dirección que ya
+indican sus dispositivos (`tcp://10.0.0.5:502`, `rtu:///dev/ttyUSB0`,
+`tcp://can-hub:7000`), así que no hay que cambiar ningún dispositivo. En
+Modbus el bus guarda además los ajustes del propio enlace, que prevalecen
+sobre lo que repite cada dispositivo: la velocidad, la paridad y los bits de
+parada de una línea serie, el tiempo de espera de una petición, sus reintentos
+y una pausa entre peticiones (para un dispositivo lento). Un puerto serie es
+una línea: si un dispositivo pide otra velocidad u otro formato, aparece bajo
+el enlace (**Dispositivos que piden otros parámetros de línea**). Basta con
+fijar la línea una vez en el bus para que todos sus dispositivos la sigan. Un
+bus que aún no usa ningún dispositivo aparece como "aún sin dispositivos". La
+velocidad de CAN la fija el sistema operativo y el broker MQTT el servicio,
+por eso sus buses solo tienen nombre y descripción.
+
 ![La pestaña Tramas: el monitor de tramas en vivo - cada intercambio con su dirección, sus datos, sus dispositivos y su tiempo de respuesta](screen:communication-frames)
 
 **Tramas** - el monitor de tramas en vivo: cada intercambio en los buses en el
@@ -84,6 +99,16 @@ persona indicada en el campo **Acts as** del proceso - con sus derechos, al
 registro de comandos ("via" el proceso), a través de los estados prohibidos y
 los enclavamientos. El puerto solo se publica en esta máquina, salvo que
 `MODBUS_SERVER_BIND` indique la dirección de la red.
+
+El engranaje de la fila de un mapa abre los ajustes de su proceso en esta
+misma pestaña: el unit ID (el grupo y el nodo, la carpeta, el bus y el node
+ID), las escrituras activadas o no y las etiquetas, cada una con su
+dispositivo (se busca por una parte de su nombre o del de su nodo) y su lugar.
+El formulario sigue el esquema del tipo de proceso, y ese mismo esquema
+comprueba lo que se guarda. Sobre los mapas de cada adaptador se ven los
+ajustes del propio servicio (su puerto, su broker, su identidad). Se fijan en
+el entorno donde se despliega el sistema, no en esta página: abrir un puerto a
+una red lo decide quien responde del despliegue.
 
 ![La pestaña Interfaces, Sparkplug B: el nodo en el broker - su topic, BIRTH y DATA, sus comandos](screen:communication-sparkplug)
 

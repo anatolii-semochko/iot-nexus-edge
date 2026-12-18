@@ -99,7 +99,7 @@ func TestTransportAgainstServer(t *testing.T) {
 
 	t.Setenv(envTimeout, "500")
 	t.Setenv(envRetries, "1")
-	tr, err := New(logger.NewMockClient())
+	tr, err := New(logger.NewMockClient(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestTransportAgainstServer(t *testing.T) {
 func TestTransportUnreachable(t *testing.T) {
 	t.Setenv(envTimeout, "200")
 	t.Setenv(envRetries, "1")
-	tr, err := New(logger.NewMockClient())
+	tr, err := New(logger.NewMockClient(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,5 +199,48 @@ func TestTransportUnreachable(t *testing.T) {
 	}
 	if st := tr.Links(); st[0].Errors != 2 || st[0].Up {
 		t.Errorf("one try + one retry: %+v", st[0])
+	}
+}
+
+// The bus record's settings win over the devices' own: one serial port is one
+// line at the record's speed, timing from the record; a device asking for
+// another speed is a conflict. Without a record the first device sets the line.
+func TestBusSettings(t *testing.T) {
+	reg := &transport.BusRegistry{}
+	reg.Set(nil)
+	tr, err := New(logger.NewMockClient(), reg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, _ := configFrom(models.ProtocolProperties{"mode": "rtu", "serial": "/dev/ttyX", "baud": "9600"})
+	b, _ := configFrom(models.ProtocolProperties{"mode": "rtu", "serial": "/dev/ttyX", "baud": "19200", "parity": "E"})
+
+	ep := tr.endpointFor("meter-a", a)
+	if ep2 := tr.endpointFor("meter-b", b); ep2 != ep || ep.key != "rtu:///dev/ttyX" {
+		t.Fatalf("one port, one link: %s %s", ep.key, ep2.key)
+	}
+	if ep.line.Baud != 9600 || ep.conflicts["meter-b"] != "19200 8E1" || ep.conflicts["meter-a"] != "" {
+		t.Errorf("no record - the first device's line: %+v %v", ep.line, ep.conflicts)
+	}
+
+	timeout, retries, gap := 300, 0, 50
+	reg.Set([]transport.BusSettings{{Transport: "modbus", Link: "rtu:///dev/ttyX", Name: "Line 1", Baud: 19200, Parity: "E", TimeoutMs: &timeout, Retries: &retries, GapMs: &gap}})
+	tr.endpointFor("meter-a", a)
+	tr.endpointFor("meter-b", b)
+	if ep.line.Baud != 19200 || ep.line.Parity != "E" || ep.timeout != 300*time.Millisecond || ep.retries != 0 || ep.gap != 50*time.Millisecond {
+		t.Errorf("the record's line and timing: %+v %v %d %v", ep.line, ep.timeout, ep.retries, ep.gap)
+	}
+	if ep.conflicts["meter-a"] != "9600 8N1" || ep.conflicts["meter-b"] != "" {
+		t.Errorf("conflicts against the record: %v", ep.conflicts)
+	}
+	if st := ep.snapshot(); st.Line != "19200 8E1" || len(st.Conflicts) != 1 || st.Conflicts[0].Device != "meter-a" {
+		t.Errorf("snapshot: %+v", st)
+	}
+
+	// the record removed - the line as the device asking now has it
+	reg.Set(nil)
+	tr.endpointFor("meter-a", a)
+	if ep.line.Baud != 9600 || ep.fromBus || ep.timeout != tr.svc.Timeout {
+		t.Errorf("record removed: %+v %v", ep.line, ep.timeout)
 	}
 }
