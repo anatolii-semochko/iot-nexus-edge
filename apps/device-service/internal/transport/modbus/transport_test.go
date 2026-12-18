@@ -12,6 +12,8 @@ import (
 	mb "github.com/simonvetter/modbus"
 
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
+
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
 )
 
 // fakeDevice is a register map served by the library's own Modbus TCP server.
@@ -102,6 +104,8 @@ func TestTransportAgainstServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tr.Close()
+	frames := transport.NewFrameLog(100)
+	tr.SetFrameLog(frames)
 	props := models.ProtocolProperties{"type": "modbus", "mode": "tcp", "host": "127.0.0.1", "port": strconv.Itoa(port)}
 
 	vals, err := tr.Read("meter", props, []sdkModels.CommandRequest{
@@ -159,6 +163,25 @@ func TestTransportAgainstServer(t *testing.T) {
 	st := tr.Links()
 	if len(st) != 1 || st[0].Counters["exceptions"] != 1 || st[0].Errors != 1 || st[0].Sent < 7 || len(st[0].Devices) != 3 {
 		t.Errorf("stats: %+v", st)
+	}
+
+	// the frame monitor: every exchange, with its function, data and device
+	recs, _ := frames.Since(0, 0)
+	byOp := map[string]transport.FrameRecord{}
+	for _, r := range recs {
+		byOp[r.Op] = r
+	}
+	if r := byOp["04 input 12 x2"]; r.Data != "44BB 9000" || r.Address != "unit 1" || r.Devices[0] != "meter" || r.Error != "" {
+		t.Errorf("power read record: %+v", r)
+	}
+	if r := byOp["16 holding 100 x2"]; r.Data != "F79A FFFF" {
+		t.Errorf("setpoint write record: %+v", r)
+	}
+	if r := byOp["05 coil 3 x1"]; r.Data != "1" {
+		t.Errorf("coil write record: %+v", r)
+	}
+	if r := byOp["04 input 999 x1"]; r.Error == "" {
+		t.Errorf("exception record: %+v", r)
 	}
 }
 

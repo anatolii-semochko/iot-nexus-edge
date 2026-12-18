@@ -82,9 +82,31 @@
     "waitMs": 4000
   },
   {
+    "name": "communication-frames",
+    "path": "/communication?tab=frames",
+    "waitMs": 5000
+  },
+  {
     "name": "live-events",
     "path": "/communication?tab=events",
     "waitMs": 4000
+  },
+  {
+    "name": "communication-interfaces",
+    "path": "/communication?tab=interfaces",
+    "waitMs": 4000
+  },
+  {
+    "name": "communication-sparkplug",
+    "path": "/communication?tab=interfaces",
+    "waitMs": 4000,
+    "js": "[...document.querySelectorAll('.badge')].find((b) => b.textContent === 'Sparkplug B')?.scrollIntoView({ block: 'start' })"
+  },
+  {
+    "name": "communication-opcua",
+    "path": "/communication?tab=interfaces",
+    "waitMs": 4000,
+    "js": "[...document.querySelectorAll('.badge')].find((b) => b.textContent === 'OPC UA')?.scrollIntoView({ block: 'start' })"
   },
   {
     "name": "logs",

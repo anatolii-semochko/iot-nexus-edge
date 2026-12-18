@@ -310,6 +310,7 @@ services:
       # Modbus transport (TCP / RTU client) - empty = the service's fallbacks
       MODBUS_TIMEOUT_MS: ${MODBUS_TIMEOUT_MS:-}
       MODBUS_RETRIES: ${MODBUS_RETRIES:-}
+      BUS_MONITOR_FRAMES: ${BUS_MONITOR_FRAMES:-}
     ports:
       - "127.0.0.1:59999:59999"
     networks:

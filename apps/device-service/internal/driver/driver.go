@@ -17,7 +17,10 @@ package driver
 import (
 	"fmt"
 	"net/http"
+	"os"
 	"sort"
+	"strconv"
+	"strings"
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/clients/logger"
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
@@ -43,6 +46,9 @@ type NexusDriver struct {
 	// transports is populated once, in Initialize, and read-only
 	// afterwards - no locking needed for lookups.
 	transports map[string]transport.PhysicalTransport
+
+	// frames is the live frame monitor's log (FramesRoute)
+	frames *transport.FrameLog
 }
 
 // New creates a NexusDriver. Actual initialization happens in Initialize,
@@ -81,10 +87,26 @@ func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 		d.transports[mqttTransport.Name()] = mqttTransport
 	}
 
-	// The links' traffic for the Communication -> Buses page (the API reads it
-	// inside the stack's network; the port is not published beyond localhost)
+	// The live frame monitor: every transport that can records its exchanges
+	// into one log, read by the Communication -> Buses page
+	frames, err := frameLogSize()
+	if err != nil {
+		return err
+	}
+	d.frames = transport.NewFrameLog(frames)
+	for _, t := range d.transports {
+		if fl, ok := t.(transport.FrameLogger); ok {
+			fl.SetFrameLog(d.frames)
+		}
+	}
+
+	// The links' traffic and frames for the Communication -> Buses page (the API
+	// reads them inside the stack's network; the port is not published beyond localhost)
 	if err := sdk.AddCustomRoute(BusesRoute, interfaces.Unauthenticated, d.busesHandler, http.MethodGet); err != nil {
 		return fmt.Errorf("adding %s: %w", BusesRoute, err)
+	}
+	if err := sdk.AddCustomRoute(FramesRoute, interfaces.Unauthenticated, d.framesHandler, http.MethodGet); err != nil {
+		return fmt.Errorf("adding %s: %w", FramesRoute, err)
 	}
 
 	// Pushed values become EdgeX async readings (AGENTS.md section 80).
@@ -299,4 +321,33 @@ func (d *NexusDriver) busesHandler(e echo.Context) error {
 		return links[i].Link < links[j].Link
 	})
 	return e.JSON(http.StatusOK, map[string]any{"links": links})
+}
+
+// FramesRoute serves the live frame monitor: the records after `after` (a
+// Seq the page last saw; 0 - from the oldest kept), at most `limit` newest.
+const FramesRoute = "/api/v3/nexus/buses/frames"
+
+// envFrameLog is how many records the frame monitor keeps (0 - none).
+const envFrameLog = "BUS_MONITOR_FRAMES"
+
+// defaultFrameLog is the frame monitor's size when BUS_MONITOR_FRAMES is unset.
+const defaultFrameLog = 2000
+
+func frameLogSize() (int, error) {
+	raw := strings.TrimSpace(os.Getenv(envFrameLog))
+	if raw == "" {
+		return defaultFrameLog, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("%s must be a non-negative integer, got %q", envFrameLog, raw)
+	}
+	return n, nil
+}
+
+func (d *NexusDriver) framesHandler(e echo.Context) error {
+	after, _ := strconv.ParseUint(e.QueryParam("after"), 10, 64)
+	limit, _ := strconv.Atoi(e.QueryParam("limit"))
+	records, last := d.frames.Since(after, limit)
+	return e.JSON(http.StatusOK, map[string]any{"frames": records, "last": last, "capacity": d.frames.Capacity()})
 }

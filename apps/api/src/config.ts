@@ -82,7 +82,14 @@ export const config = {
     deviceServiceUrl: process.env.EDGEX_DEVICE_SERVICE_HOST
       ? `http://${process.env.EDGEX_DEVICE_SERVICE_HOST}:${process.env.EDGEX_DEVICE_SERVICE_PORT ?? 59999}`
       : null,
-    deviceServiceTimeoutMs: Number(process.env.EDGEX_DEVICE_SERVICE_TIMEOUT_MS ?? 3000),
+    deviceServiceTimeoutMs: Number(
+      process.env.EDGEX_DEVICE_SERVICE_TIMEOUT_MS ?? 3000,
+    ),
+    // the interface-service's state address (apps/interface-service - the Modbus
+    // TCP server; routes/interfaces.ts); unset - the Interfaces tab says so
+    interfaceServiceUrl: process.env.INTERFACE_SERVICE_HOST
+      ? `http://${process.env.INTERFACE_SERVICE_HOST}:${process.env.INTERFACE_SERVICE_PORT ?? 8080}`
+      : null,
     // EdgeX's own internal message bus (edgex-mqtt-broker) - read by the
     // device push bridge (edgexPushBridge.ts, AGENTS.md section 80).
     // Optional: unset = pushes not bridged, polling still works as before.

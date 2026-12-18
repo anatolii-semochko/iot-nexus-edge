@@ -1,7 +1,7 @@
 name: Build and push images
 
 # Cloud build -> deploy on Pi (AGENTS_TO_DO.md, 2026-08-27). Builds the
-# four services that are project-agnostic (no target-project plugins
+# five services that are project-agnostic (no target-project plugins
 # baked in at build time - api/orchestrator/device-service/
 # messaging-gateway all load plugins/extra-res at *runtime* via bind
 # mounts and env vars, see docker-compose.yml in any target project).
@@ -46,6 +46,8 @@ jobs:
             dockerfile: apps/device-service/Dockerfile
           - service: messaging-gateway
             dockerfile: apps/messaging-gateway/Dockerfile
+          - service: interface-service
+            dockerfile: apps/interface-service/Dockerfile
     steps:
       - uses: actions/checkout@v4
 

@@ -300,6 +300,7 @@ services:
       # Modbus transport (TCP / RTU client) - empty = the service's fallbacks
       MODBUS_TIMEOUT_MS: ${MODBUS_TIMEOUT_MS:-}
       MODBUS_RETRIES: ${MODBUS_RETRIES:-}
+      BUS_MONITOR_FRAMES: ${BUS_MONITOR_FRAMES:-}
       EXTRA_RES_DIR: /extra-res
     volumes:
       - ./extra-res:/extra-res:ro

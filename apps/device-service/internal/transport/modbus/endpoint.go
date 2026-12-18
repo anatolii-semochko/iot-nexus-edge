@@ -38,35 +38,48 @@ type endpoint struct {
 	client  *mb.ModbusClient
 	stats   stats
 	devices map[string]struct{}
+	// log is the live frame monitor's log (nil - not recorded)
+	log *transport.FrameLog
 }
 
-func newEndpoint(key string, conf deviceConfig, svc serviceConfig) *endpoint {
-	return &endpoint{key: key, conf: conf, timeout: svc.Timeout, retries: svc.Retries, devices: map[string]struct{}{}}
+func newEndpoint(key string, conf deviceConfig, svc serviceConfig, log *transport.FrameLog) *endpoint {
+	return &endpoint{key: key, conf: conf, timeout: svc.Timeout, retries: svc.Retries, devices: map[string]struct{}{}, log: log}
+}
+
+// exchange describes one request for the frame monitor: the function and its
+// range ("03 holding 19026 x2"); the request fills Data with what went over
+// the wire (the registers read or written).
+type exchange struct {
+	Op   string
+	Data string
 }
 
 // do runs one request for a unit id; a link failure closes the connection and
 // the request is repeated on a fresh one (up to retries), a Modbus exception
-// is returned at once.
-func (e *endpoint) do(device string, unitID uint8, req func(c *mb.ModbusClient) error) error {
+// is returned at once. Every attempt goes to the frame monitor's log.
+func (e *endpoint) do(device string, unitID uint8, ex *exchange, req func(c *mb.ModbusClient) error) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.devices[device] = struct{}{}
 
 	var err error
 	for attempt := 0; attempt <= e.retries; attempt++ {
+		start := time.Now()
 		if err = e.open(); err == nil {
 			if err = e.client.SetUnitId(unitID); err == nil {
-				start := time.Now()
+				start = time.Now()
 				err = req(e.client)
 				e.stats.Requests++
 				if err == nil {
 					e.stats.Answers++
 					e.stats.LastLatency = time.Since(start)
 					e.stats.LastOK = time.Now()
+					e.record(device, unitID, ex, start, nil)
 					return nil
 				}
 			}
 		}
+		e.record(device, unitID, ex, start, err)
 		e.stats.Errors++
 		e.stats.LastError = err.Error()
 		e.stats.LastErrorAt = time.Now()
@@ -80,6 +93,25 @@ func (e *endpoint) do(device string, unitID uint8, req func(c *mb.ModbusClient) 
 		e.drop()
 	}
 	return err
+}
+
+// record puts one exchange (a request and its answer, or its failure) into
+// the frame monitor's log.
+func (e *endpoint) record(device string, unitID uint8, ex *exchange, start time.Time, err error) {
+	if e.log == nil {
+		return
+	}
+	r := transport.FrameRecord{
+		At: start, Transport: "modbus", Link: e.key, Dir: "req",
+		Address: fmt.Sprintf("unit %d", unitID), Op: ex.Op, Data: ex.Data,
+		LatencyMs: float64(time.Since(start).Microseconds()) / 1000,
+		Devices:   []string{device},
+	}
+	if err != nil {
+		r.Error = err.Error()
+	}
+	e.log.Add(r)
+	ex.Data = ""
 }
 
 func (e *endpoint) open() error {

@@ -27,6 +27,14 @@ type Transport struct {
 	mu       sync.Mutex
 	bus      map[string]*busConn      // CAN interface name -> shared open connection
 	counters map[string]*linkCounters // CAN interface name -> its traffic
+	log      *transport.FrameLog      // the live frame monitor's log (nil - none)
+}
+
+// SetFrameLog implements transport.FrameLogger; called once, before any bus opens.
+func (t *Transport) SetFrameLog(log *transport.FrameLog) {
+	t.mu.Lock()
+	t.log = log
+	t.mu.Unlock()
 }
 
 // New creates a CAN Transport. Bus connections are opened lazily, on first
@@ -59,6 +67,7 @@ func (t *Transport) Read(deviceName string, props models.ProtocolProperties, req
 		if err != nil {
 			return nil, fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
 		}
+		bus.counters.servedID(deviceName, mapping.ArbitrationID)
 
 		frame, receivedAt, ok := bus.LatestWith(mapping.ArbitrationID, mapping.Prefix)
 		if !ok {
@@ -107,6 +116,7 @@ func (t *Transport) Write(deviceName string, props models.ProtocolProperties, re
 		if err != nil {
 			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
 		}
+		bus.counters.servedID(deviceName, mapping.ArbitrationID)
 
 		frameLen := mapping.ByteOffset + mapping.Length
 		if frameLen < len(mapping.Prefix) {
@@ -188,7 +198,7 @@ func (t *Transport) ensureBus(ifaceName string) (*busConn, error) {
 		counters = newLinkCounters()
 		t.counters[ifaceName] = counters
 	}
-	b, err := newBusConn(ifaceName, t.lc, latest, counters)
+	b, err := newBusConn(ifaceName, t.lc, latest, counters, t.log)
 	if err != nil {
 		counters.failed(err)
 		return nil, fmt.Errorf("open CAN bus %s: %w", ifaceName, err)

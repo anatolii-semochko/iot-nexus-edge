@@ -1,12 +1,15 @@
 package can
 
 import (
+	"fmt"
 	"net"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/clients/logger"
+
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
 )
 
 // cachedFrame pairs a received Frame with the wall-clock time it actually
@@ -63,12 +66,14 @@ type busConn struct {
 
 	// counters is the interface's traffic (shared by its reopened connections)
 	counters *linkCounters
+	// log is the live frame monitor's log (nil - not recorded)
+	log *transport.FrameLog
 }
 
 // newBusConn opens `ifaceName`; `latest` - the frames a previous
 // connection to it had cached (kept across a reopen - each still carries
 // its true receipt time), nil for none.
-func newBusConn(ifaceName string, lc logger.LoggingClient, latest map[frameKey]cachedFrame, counters *linkCounters) (*busConn, error) {
+func newBusConn(ifaceName string, lc logger.LoggingClient, latest map[frameKey]cachedFrame, counters *linkCounters, log *transport.FrameLog) (*busConn, error) {
 	conn, err := Open(ifaceName)
 	if err != nil {
 		return nil, err
@@ -84,6 +89,7 @@ func newBusConn(ifaceName string, lc logger.LoggingClient, latest map[frameKey]c
 		latest:   latest,
 		stop:     make(chan struct{}),
 		counters: counters,
+		log:      log,
 	}
 	go b.readLoop(ifaceName)
 	return b, nil
@@ -108,7 +114,20 @@ func (b *busConn) readLoop(ifaceName string) {
 		at := time.Now()
 		b.store(frame, at)
 		b.counters.frameIn(at)
+		b.record(frame, "in", at, "")
 	}
+}
+
+// record puts a frame into the live frame monitor's log.
+func (b *busConn) record(f Frame, dir string, at time.Time, errText string) {
+	if b.log == nil {
+		return
+	}
+	b.log.Add(transport.FrameRecord{
+		At: at, Transport: "can", Link: b.name, Dir: dir,
+		Address: fmt.Sprintf("0x%X", f.ID), Data: transport.HexBytes(f.Data), Error: errText,
+		Devices: b.counters.devicesOf(f.ID),
+	})
 }
 
 // Latest returns the most recently received frame for the given
@@ -175,9 +194,11 @@ func (b *busConn) frames() map[frameKey]cachedFrame {
 func (b *busConn) Send(f Frame) error {
 	if err := b.conn.Send(f); err != nil {
 		b.counters.failed(err)
+		b.record(f, "out", time.Now(), err.Error())
 		return err
 	}
 	b.counters.frameOut()
+	b.record(f, "out", time.Now(), "")
 	return nil
 }
 
