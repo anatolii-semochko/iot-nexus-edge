@@ -1,0 +1,4 @@
+# Forbidden-state rules for this device type, consumed by the central Model
+# State Validator (apps/api/src/validator.ts) - AGENTS.md section 7/30/32.
+# Empty: a set point's limits are its controller's (and the node type's).
+forbidden: []

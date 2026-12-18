@@ -1,0 +1,3 @@
+# Initial simulated value ("initial.Setpoint" for a virtual device) - this
+# device type's own declared default (AGENTS.md section 7).
+Setpoint: 0
