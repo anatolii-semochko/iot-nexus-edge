@@ -1111,5 +1111,8 @@
   "level {{level}}": "nivel {{level}}",
   "Some devices down": "Algunos dispositivos caídos",
   "All devices down": "Todos los dispositivos caídos",
-  "A node's state comes from its devices: they answer, their heartbeat comes, their node's Last Will says online (EdgeX: UP / DOWN). Warning - some of its devices do not answer, Error - none does.": "El estado de un nodo viene de sus dispositivos: responden, llega su latido, el último mensaje (Last Will) del nodo dice online (EdgeX: UP / DOWN). Aviso: algunos dispositivos no responden; error: no responde ninguno."
+  "A node's state comes from its devices: they answer, their heartbeat comes, their node's Last Will says online (EdgeX: UP / DOWN). Warning - some of its devices do not answer, Error - none does.": "El estado de un nodo viene de sus dispositivos: responden, llega su latido, el último mensaje (Last Will) del nodo dice online (EdgeX: UP / DOWN). Aviso: algunos dispositivos no responden; error: no responde ninguno.",
+  "This process kind has no panel of its own: its settings are behind the gear, its description in the Library (its type's link), its values on its dashboard.": "Este tipo de proceso no tiene panel propio: sus ajustes están tras el engranaje, su descripción en la Biblioteca (el enlace a su tipo) y sus valores en su panel de control.",
+  "yes": "sí",
+  "no": "no"
 }

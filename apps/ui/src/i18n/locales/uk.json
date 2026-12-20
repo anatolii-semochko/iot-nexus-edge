@@ -1111,5 +1111,8 @@
   "level {{level}}": "рівень {{level}}",
   "Some devices down": "Частина пристроїв недоступна",
   "All devices down": "Усі пристрої недоступні",
-  "A node's state comes from its devices: they answer, their heartbeat comes, their node's Last Will says online (EdgeX: UP / DOWN). Warning - some of its devices do not answer, Error - none does.": "Стан вузла береться з його пристроїв: вони відповідають, від них приходить heartbeat, заповіт вузла каже online (EdgeX: UP / DOWN). Попередження - частина пристроїв не відповідає, помилка - не відповідає жоден."
+  "A node's state comes from its devices: they answer, their heartbeat comes, their node's Last Will says online (EdgeX: UP / DOWN). Warning - some of its devices do not answer, Error - none does.": "Стан вузла береться з його пристроїв: вони відповідають, від них приходить heartbeat, заповіт вузла каже online (EdgeX: UP / DOWN). Попередження - частина пристроїв не відповідає, помилка - не відповідає жоден.",
+  "This process kind has no panel of its own: its settings are behind the gear, its description in the Library (its type's link), its values on its dashboard.": "Цей вид процесу не має власної панелі: його налаштування - за шестернею, опис - у Бібліотеці (посилання на тип), значення - на його дашборді.",
+  "yes": "так",
+  "no": "ні"
 }

@@ -39,6 +39,7 @@ import { usePagination } from '../../hooks/usePagination'
 import { processPanels } from '../../processTypeRegistry'
 import ProcessSettingsModal from './ProcessSettingsModal'
 import WemRow from './WemRow'
+import ProcessInfoPanel from './ProcessInfoPanel'
 import AiButton from '../../components/ai/AiButton'
 import { t } from 'src/i18n'
 
@@ -172,7 +173,7 @@ const ProcessRow = ({
   // own always-visible row - so they can no longer make the collapsed
   // table jump when they appear/disappear, and the only row that can ever
   // follow the plain row is the panel row.
-  const noBorderWhenExpanded = expanded && Panel ? 'border-bottom-0' : undefined
+  const noBorderWhenExpanded = expanded ? 'border-bottom-0' : undefined
   const typeLink = <LibraryTypeLink kind="process" typeName={process.kind} />
   const power = status ? (
     <CBadge color={statusColor(status)} className="mb-1">
@@ -275,20 +276,12 @@ const ProcessRow = ({
               />
             )}
             {extraAction?.(process)}
-            {Panel ? (
-              <ExpandToggleButton expanded={expanded} onClick={onToggleExpand} />
-            ) : (
-              <ExpandToggleButton
-                className={NARROW_ONLY}
-                expanded={expanded}
-                onClick={onToggleExpand}
-              />
-            )}
+            {/* every process opens - one without a panel of its own shows its plain metrics and its messages */}
+            <ExpandToggleButton expanded={expanded} onClick={onToggleExpand} />
           </div>
         </CTableDataCell>
       </CTableRow>
-      {expanded && !Panel && <NarrowFieldsRow fields={narrowFields} colSpan={showPower ? 6 : 5} />}
-      {expanded && Panel && (
+      {expanded && (
         <CTableRow color={effectiveRowColor}>
           <CTableDataCell colSpan={showPower ? 6 : 5} className="p-0">
             <NarrowFields fields={narrowFields} />
@@ -309,9 +302,13 @@ const ProcessRow = ({
                 every Panel gets this for free here, not just aquarium's
                 own. */}
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
-              <Suspense fallback={<CSpinner size="sm" />}>
-                <Panel process={process} onConfigChange={onReload} />
-              </Suspense>
+              {Panel ? (
+                <Suspense fallback={<CSpinner size="sm" />}>
+                  <Panel process={process} onConfigChange={onReload} />
+                </Suspense>
+              ) : (
+                <ProcessInfoPanel metrics={live.metrics ?? process.metrics} />
+              )}
               <WemRow messages={messages} />
             </div>
           </CTableDataCell>
