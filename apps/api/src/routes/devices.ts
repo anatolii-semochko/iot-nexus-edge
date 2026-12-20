@@ -12,7 +12,7 @@ import { entityChanges, type EntityChange } from "../entityChanges.js";
 import { config } from "../config.js";
 import { publishDeviceEvent } from "../messaging.js";
 import { noteRead, readErrorOf } from "../deviceReadErrors.js";
-import { setOperatingState } from "../deviceOperatingStates.js";
+import { operatingStateOf, setOperatingState } from "../deviceOperatingStates.js";
 import { republishNodes } from "./nodes.js";
 import { devicesNeededFor, validateWrite, type ForbiddenRule } from "../validator.js";
 
@@ -348,16 +348,24 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
     const rows = (await pool.query<DeviceRowWithNode>(`${SELECT_DEVICE_WITH_NODE} WHERE d.id = ANY($1::int[])`, [ids])).rows;
     const { readings, states } = await dualDevicesModel.getCachedBatch(rows.map((r) => r.id));
     const now = Date.now();
-    const values: Record<number, { value: unknown; at: number | null; source: string }> = {};
+    // `down` - the device's EdgeX OperatingState is DOWN (PLAN_LIVENESS.md): no value - the interfaces say so
+    // in their own standard (Sparkplug is_null / DDEATH, OPC UA Bad_CommunicationError, Modbus 0x0B)
+    const values: Record<number, { value: unknown; at: number | null; source: string; down?: boolean }> = {};
     await Promise.all(
       rows.map(async (row, i) => {
         const caps = row.capabilities;
         const state = states[i];
+        const resolved = resolveEdgexName(row);
+        const down = !!resolved && operatingStateOf(resolved) === "DOWN";
         if (!caps.readOnly && state.active !== undefined) {
-          values[row.id] = { value: state.active, at: null, source: "state" };
+          // an actuator - what was commanded (a process reads its own command back), flagged when DOWN
+          values[row.id] = { value: state.active, at: null, source: "state", ...(down ? { down } : {}) };
           return;
         }
-        const resolved = resolveEdgexName(row);
+        if (down) {
+          values[row.id] = { value: null, at: null, source: "error", down };
+          return;
+        }
         const cached = readings[i];
         const cachedAt = cached ? Date.parse(cached.updatedAt) : null;
         const cacheIsSource = cacheIsSourceFor(row, resolved);

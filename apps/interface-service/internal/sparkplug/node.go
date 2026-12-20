@@ -32,6 +32,11 @@ type Commander interface {
 // ValueOf is a device's current value (the shared cache); ok is false for none.
 type ValueOf func(deviceID int) (any, bool)
 
+// DownOf tells whether a device does not answer - its EdgeX OperatingState is DOWN (iot
+// PLAN_LIVENESS.md); nil - none is. A metric of such a device is published null (is_null), a
+// Sparkplug device whose every metric is on one - dead (DDEATH), born again (DBIRTH) when one answers.
+type DownOf func(deviceID int) bool
+
 // nodeStats is one node's traffic since the service started.
 type nodeStats struct {
 	Births, Data, Commands, Refused, Errors uint64
@@ -58,6 +63,7 @@ type Node struct {
 	alias    map[string]uint64 // device "\x00" name -> alias
 	sent     map[uint64]any    // alias -> the value last published
 	types    map[uint64]uint32 // alias -> the datatype in the birth
+	dead     map[string]bool   // Sparkplug device -> its DDEATH published (every metric's device DOWN)
 	stats    nodeStats
 	problems []string
 }
@@ -98,7 +104,7 @@ func (n *Node) nextSeq() *uint64 {
 
 // Sync connects if needed (a new session - the next bdSeq), publishes the
 // births when due, else the metrics that changed since the last publish.
-func (n *Node) Sync(value ValueOf) {
+func (n *Node) Sync(value ValueOf, down DownOf) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	if n.closed {
@@ -110,15 +116,46 @@ func (n *Node) Sync(value ValueOf) {
 			return
 		}
 	}
+	value = withDown(value, down)
 	if !n.born || n.rebirth {
 		if err := n.births(value); err != nil {
 			n.failed(err)
 		}
 		return
 	}
-	if err := n.data(value); err != nil {
+	if err := n.data(value, down); err != nil {
 		n.failed(err)
 	}
+}
+
+// withDown - no value for a device that does not answer (its metric goes null).
+func withDown(value ValueOf, down DownOf) ValueOf {
+	if down == nil {
+		return value
+	}
+	return func(id int) (any, bool) {
+		if down(id) {
+			return nil, false
+		}
+		return value(id)
+	}
+}
+
+// allDown tells whether every metric of Sparkplug device d is on a device that does not answer.
+func (n *Node) allDown(d string, down DownOf) bool {
+	if down == nil {
+		return false
+	}
+	found := false
+	for _, t := range n.cfg.Tags {
+		if t.Device == d {
+			if !down(t.DeviceID) {
+				return false
+			}
+			found = true
+		}
+	}
+	return found
 }
 
 func (n *Node) failed(err error) {
@@ -155,7 +192,7 @@ func (n *Node) connect() error {
 // metrics) and a DBIRTH per device - every metric with its name and alias.
 func (n *Node) births(value ValueOf) error {
 	n.seq = 0
-	n.alias, n.sent, n.types = map[string]uint64{}, map[uint64]any{}, map[uint64]uint32{}
+	n.alias, n.sent, n.types, n.dead = map[string]uint64{}, map[uint64]any{}, map[uint64]uint32{}, map[string]bool{}
 	ts := now()
 	metric := func(t Tag, a uint64) Metric {
 		v, ok := value(t.DeviceID)
@@ -165,6 +202,7 @@ func (n *Node) births(value ValueOf) error {
 			n.sent[a] = v
 			return Metric{Name: t.Name, Alias: a, HasAlias: true, Timestamp: ts, Datatype: dt, Value: v}
 		}
+		n.sent[a] = null{}
 		return Metric{Name: t.Name, Alias: a, HasAlias: true, Timestamp: ts, Datatype: dt, IsNull: true}
 	}
 	var next uint64 = 1
@@ -201,13 +239,39 @@ func (n *Node) births(value ValueOf) error {
 
 // data publishes the metrics whose value changed (by alias only); a value of
 // another type than its birth's - a rebirth instead.
-func (n *Node) data(value ValueOf) error {
+func (n *Node) data(value ValueOf, down DownOf) error {
 	ts := now()
+	// a Sparkplug device whose every metric's device is DOWN - dead (DDEATH); one that answers again - born
+	// again (DBIRTH: its metrics, the same aliases) before any DDATA of it, as the specification requires
+	for _, d := range n.cfg.Devices() {
+		switch dead := n.allDown(d, down); {
+		case dead && !n.dead[d]:
+			if err := n.conn.Publish(n.topic("DDEATH", d), 0, false, Encode(Payload{Timestamp: ts, Seq: n.nextSeq()})); err != nil {
+				return fmt.Errorf("DDEATH %s: %w", d, err)
+			}
+			n.dead[d] = true
+		case !dead && n.dead[d]:
+			if err := n.deviceBirth(d, value, ts); err != nil {
+				return err
+			}
+			delete(n.dead, d)
+		}
+	}
 	changed := map[string][]Metric{}
 	for _, t := range n.cfg.Tags {
+		if n.dead[t.Device] {
+			continue
+		}
 		a := n.alias[key(t.Device, t.Name)]
 		v, ok := value(t.DeviceID)
 		if !ok {
+			// no value now: the device does not answer - null, once; else (none yet) nothing to say
+			if down != nil && down(t.DeviceID) {
+				if _, was := n.sent[a].(null); !was {
+					n.sent[a] = null{}
+					changed[t.Device] = append(changed[t.Device], Metric{Alias: a, HasAlias: true, Timestamp: ts, Datatype: n.types[a], IsNull: true})
+				}
+			}
 			continue
 		}
 		if datatypeOf(v) != n.types[a] {
@@ -235,6 +299,31 @@ func (n *Node) data(value ValueOf) error {
 	}
 	if len(changed) > 0 {
 		n.stats.LastPublishAt = time.Now()
+	}
+	return nil
+}
+
+// null - a metric's last publish was null (is_null) - it does not answer.
+type null struct{}
+
+// deviceBirth publishes one device's DBIRTH again - every metric of it with its name and its alias.
+func (n *Node) deviceBirth(d string, value ValueOf, ts uint64) error {
+	var ms []Metric
+	for _, t := range n.cfg.Tags {
+		if t.Device != d {
+			continue
+		}
+		a := n.alias[key(t.Device, t.Name)]
+		if v, ok := value(t.DeviceID); ok && datatypeOf(v) == n.types[a] {
+			n.sent[a] = v
+			ms = append(ms, Metric{Name: t.Name, Alias: a, HasAlias: true, Timestamp: ts, Datatype: n.types[a], Value: v})
+		} else {
+			n.sent[a] = null{}
+			ms = append(ms, Metric{Name: t.Name, Alias: a, HasAlias: true, Timestamp: ts, Datatype: n.types[a], IsNull: true})
+		}
+	}
+	if err := n.conn.Publish(n.topic("DBIRTH", d), 0, false, Encode(Payload{Timestamp: ts, Metrics: ms, Seq: n.nextSeq()})); err != nil {
+		return fmt.Errorf("DBIRTH %s: %w", d, err)
 	}
 	return nil
 }

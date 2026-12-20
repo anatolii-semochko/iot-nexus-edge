@@ -158,6 +158,10 @@ func (ns *namespace) Attribute(n *ua.NodeID, a ua.AttributeID) *ua.DataValue {
 	}
 	switch a {
 	case ua.AttributeIDValue:
+		// a device that does not answer (EdgeX DOWN - iot PLAN_LIVENESS.md): OPC UA's own word for it
+		if ns.a.values.Down(it.tag.DeviceID) {
+			return bad(ua.StatusBadCommunicationError)
+		}
 		v, ok := ns.a.value(it.tag.DeviceID)
 		if !ok {
 			return bad(ua.StatusBadWaitingForInitialData)

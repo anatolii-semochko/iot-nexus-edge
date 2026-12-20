@@ -104,7 +104,7 @@ func TestEdgeNode(t *testing.T) {
 	vals := map[int]any{1: 0.5, 2: 120.0, 3: true}
 	value := func(id int) (any, bool) { v, ok := vals[id]; return v, ok }
 
-	n.Sync(value)
+	n.Sync(value, nil)
 	c := conns[0]
 	if c.will != "spBv1.0/Site/NDEATH/NE" || c.willBody.Metrics[0].Name != "bdSeq" || c.willBody.Metrics[0].Value != float64(0) || c.willBody.Seq != nil {
 		t.Errorf("will %s %+v", c.will, c.willBody)
@@ -126,8 +126,8 @@ func TestEdgeNode(t *testing.T) {
 
 	// by exception: only the change, by alias, no name, the next seq
 	vals[2] = 121.5
-	n.Sync(value)
-	n.Sync(value)
+	n.Sync(value, nil)
+	n.Sync(value, nil)
 	if len(c.pubs) != 4 || c.pubs[3].topic != "spBv1.0/Site/DDATA/NE/GridMeter" || c.pubs[3].payload.Metrics[0].Name != "" ||
 		c.pubs[3].payload.Metrics[0].Value != 121.5 || *c.pubs[3].payload.Seq != 3 {
 		t.Fatalf("data: %+v", c.pubs[3:])
@@ -147,7 +147,7 @@ func TestEdgeNode(t *testing.T) {
 		t.Errorf("writes %+v", ws)
 	}
 	c.subs["spBv1.0/Site/NCMD/NE"]("spBv1.0/Site/NCMD/NE", Encode(Payload{Metrics: []Metric{{Name: "Node Control/Rebirth", Datatype: TypeBoolean, Value: true}}}))
-	n.Sync(value)
+	n.Sync(value, nil)
 	if last := c.pubs[len(c.pubs)-3]; last.topic != "spBv1.0/Site/NBIRTH/NE" || *last.payload.Seq != 0 || last.payload.Metrics[0].Value != float64(0) {
 		t.Errorf("rebirth in the same session (same bdSeq, seq 0): %+v", last)
 	}
@@ -161,7 +161,7 @@ func TestEdgeNode(t *testing.T) {
 
 	// the session drops: a new one with bdSeq 1, births again
 	c.connected = false
-	n.Sync(value)
+	n.Sync(value, nil)
 	if len(conns) != 2 || conns[1].willBody.Metrics[0].Value != float64(1) || conns[1].pubs[0].payload.Metrics[0].Value != float64(1) {
 		t.Errorf("reconnect bdSeq: %+v", conns[1].pubs)
 	}
@@ -170,8 +170,52 @@ func TestEdgeNode(t *testing.T) {
 	if last := conns[1].pubs[len(conns[1].pubs)-1]; last.topic != "spBv1.0/Site/NDEATH/NE" || last.qos != 1 {
 		t.Errorf("close: %+v", last)
 	}
-	n.Sync(value)
+	n.Sync(value, nil)
 	if len(conns) != 2 {
 		t.Error("a closed node must not reconnect")
+	}
+}
+
+// A device that does not answer (EdgeX DOWN): its metric goes null; a Sparkplug device whose every metric
+// is on one - DDEATH, then DBIRTH when one answers, before any DDATA of it (iot PLAN_LIVENESS.md).
+func TestDeviceDown(t *testing.T) {
+	var c *fakeConn
+	dial := func(_, _ string, _ []byte, _ func(error)) (Conn, error) {
+		c = &fakeConn{subs: map[string]func(string, []byte){}, connected: true}
+		return c, nil
+	}
+	cfg, _ := Parse(9, "UNS", json.RawMessage(`{"groupId": "Site", "edgeNodeId": "NE", "tags": [
+		{"name": "Power", "deviceId": 2, "device": "GridMeter"},
+		{"name": "Pressure", "deviceId": 4, "device": "Compressor"},
+		{"name": "Power", "deviceId": 5, "device": "Compressor"}
+	]}`))
+	n := newNode(cfg, "ne-9", dial, &fakeCmd{}, adapter.NewRing(10), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	vals := map[int]any{2: 120.0, 4: 6.5, 5: 3.0}
+	downs := map[int]bool{}
+	value := func(id int) (any, bool) { v, ok := vals[id]; return v, ok }
+	down := func(id int) bool { return downs[id] }
+	n.Sync(value, down)
+	births := len(c.pubs)
+
+	// one of the compressor's devices DOWN - its metric null (DDATA, is_null), the device alive
+	downs[4] = true
+	n.Sync(value, down)
+	if p := c.pubs[births]; p.topic != "spBv1.0/Site/DDATA/NE/Compressor" || len(p.payload.Metrics) != 1 || !p.payload.Metrics[0].IsNull {
+		t.Fatalf("a DOWN metric: %+v", c.pubs[births:])
+	}
+	// both - DDEATH, once
+	downs[5] = true
+	n.Sync(value, down)
+	n.Sync(value, down)
+	if p := c.pubs[len(c.pubs)-1]; p.topic != "spBv1.0/Site/DDEATH/NE/Compressor" || len(c.pubs) != births+2 {
+		t.Fatalf("DDEATH: %+v", c.pubs[births:])
+	}
+	// one answers - DBIRTH with every metric (the DOWN one null), no DDATA before it
+	downs[5] = false
+	vals[5] = 3.5
+	n.Sync(value, down)
+	p := c.pubs[len(c.pubs)-1]
+	if p.topic != "spBv1.0/Site/DBIRTH/NE/Compressor" || len(p.payload.Metrics) != 2 || !p.payload.Metrics[0].IsNull || p.payload.Metrics[1].Value != 3.5 {
+		t.Fatalf("DBIRTH: %+v", c.pubs[births:])
 	}
 }

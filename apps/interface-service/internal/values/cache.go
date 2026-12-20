@@ -51,6 +51,13 @@ func (c *Cache) Get(id int) (api.Value, bool) {
 	return v, ok
 }
 
+// Down tells whether a device does not answer (its EdgeX OperatingState is DOWN).
+func (c *Cache) Down(id int) bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.m[id].Down
+}
+
 // Set records a value written from outside (seen at once, before the next refresh).
 func (c *Cache) Set(id int, value any) {
 	c.mu.Lock()
