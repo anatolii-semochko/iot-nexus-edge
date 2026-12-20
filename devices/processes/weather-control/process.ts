@@ -14,9 +14,10 @@
  *    into one of the `light-level` enum values, written into the
  *    `light-level` Device (PUT /devices/:id/reading) only when the
  *    classification changes;
- *  - touches the node's liveness on an actual Heartbeat Device change (a
- *    same-value read is not "fresh": EdgeX's CAN transport caches the
- *    latest frame with no expiry);
+ *  - not the node's liveness: since 2026-12-20 the device-service watches the
+ *    node's heartbeat frame itself (heartbeatCanId / heartbeatTimeoutMs from
+ *    node.yaml's bus.heartbeat) and its EdgeX OperatingState is the node's
+ *    state (PLAN_LIVENESS.md); a config's `heartbeatDeviceId` is no longer read;
  *  - a simulated node with a forecast location (`config.forecast`, api.ts
  *    fetches it) follows the forecast: every `simulation.intervalSeconds`
  *    its readings are set to the forecast interpolated to now -
@@ -39,9 +40,7 @@ const LIGHT_RAW_MAX = 4095;
 const LIGHT_FULL_SCALE_WM2 = 1000;
 
 export default function registerWeatherControl(register: any, { apiClient, logger }: any): void {
-  // Last-seen Heartbeat counter value and last-published light-level per
-  // process id - in-memory only, reset cleanly on restart.
-  const lastHeartbeat = new Map<number, number>();
+  // Last-published light-level per process id - in-memory only, reset cleanly on restart.
   const lastLightLevel = new Map<number, string>();
 
   // Which zone a raw value currently falls into - mirrors ui/lightLevels.js
@@ -110,7 +109,6 @@ export default function registerWeatherControl(register: any, { apiClient, logge
   register("weather-control", async (process: any) => {
     const {
       nodeId,
-      heartbeatDeviceId,
       temperatureDeviceId,
       humidityDeviceId,
       pressureDeviceId,
@@ -121,14 +119,13 @@ export default function registerWeatherControl(register: any, { apiClient, logge
 
     if (
       nodeId === undefined ||
-      heartbeatDeviceId === undefined ||
       lightDeviceId === undefined ||
       lightLevelDeviceId === undefined ||
       !Array.isArray(zones)
     ) {
       logger.warn(
         { processId: process.id },
-        "weather-control process is missing nodeId/heartbeatDeviceId/lightDeviceId/lightLevelDeviceId/zones",
+        "weather-control process is missing nodeId/lightDeviceId/lightLevelDeviceId/zones",
       );
       return;
     }
@@ -140,26 +137,13 @@ export default function registerWeatherControl(register: any, { apiClient, logge
     // The tick's readings in ONE batch request (were five GET
     // /devices/:id; AGENTS_TO_DO.md 2026-10-16, the Raspberry budget); an
     // older core without the batch route - one request each.
-    const ids = [heartbeatDeviceId, temperatureDeviceId, humidityDeviceId, pressureDeviceId, lightDeviceId].filter((id): id is number => typeof id === "number");
+    const ids = [temperatureDeviceId, humidityDeviceId, pressureDeviceId, lightDeviceId].filter((id): id is number => typeof id === "number");
     const read = new Map<number, unknown>();
     if (typeof apiClient.getDeviceValues === "function") {
       const { values } = await apiClient.getDeviceValues([...new Set(ids)]);
       for (const id of ids) if (values?.[id] && values[id].source !== "error") read.set(id, values[id].value);
     } else {
       await Promise.all(ids.map(async (id) => read.set(id, (await apiClient.getDevice(id)).value)));
-    }
-
-    // Heartbeat: touch the node's own liveness only on an actual change -
-    // see file header for why a same-value read must not count as
-    // "fresh" (EdgeX's CAN transport caches "latest frame" with no
-    // expiry).
-    const heartbeat = Number(read.get(heartbeatDeviceId));
-    if (Number.isFinite(heartbeat)) {
-      const previous = lastHeartbeat.get(process.id);
-      lastHeartbeat.set(process.id, heartbeat);
-      if (previous !== undefined && previous !== heartbeat) {
-        await apiClient.touchNodeHeartbeats([nodeId]);
-      }
     }
 
     // Fan out the remaining raw readings just to surface a warning if

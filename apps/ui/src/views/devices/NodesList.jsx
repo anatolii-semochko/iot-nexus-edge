@@ -111,8 +111,24 @@ const matchesSearch = (node, search) => {
 // `heartbeatStopped`, which despite its name is only the "monitoring
 // paused" toggle and never flips on a real disconnect (found live,
 // 2026-08-15).
+// Since 2026-12-20 (PLAN_LIVENESS.md) the row shows the node's liveness as a fact - drawn by the API
+// from its devices' EdgeX OperatingStates (`liveness`: all of them DOWN - lost, some - degraded), whether
+// or not an alarm is set for it (`heartbeatStale` - the alarm's level, heartbeat_control).
 const nodeRowColor = (node, hideSimulation = false) =>
-  node.heartbeatStale === 'error' ? 'danger' : simulationTint(node.simulated, hideSimulation)
+  node.heartbeatStale === 'error' || node.liveness?.level === 'error'
+    ? 'danger'
+    : node.liveness?.level === 'warning'
+      ? 'warning'
+      : simulationTint(node.simulated, hideSimulation)
+
+// the reason on the status badge - how many of its devices do not answer
+const livenessTitle = (node) =>
+  node.liveness?.down
+    ? t('{{down}} of {{total}} devices do not answer', {
+        down: node.liveness.down,
+        total: node.liveness.total,
+      })
+    : undefined
 
 // Filter dropdown options, keyed by the exact rowColor value above ('' -
 // unset - means OK, the same "anything not danger/info" default
@@ -121,6 +137,7 @@ const STATUS_FILTER_OPTIONS = [
   { value: '', label: t('All statuses') },
   { value: 'ok', label: 'OK' },
   { value: 'danger', label: t('Error') },
+  { value: 'warning', label: t('Warning') },
   { value: 'info', label: t('Simulation') },
 ]
 
@@ -339,7 +356,7 @@ const NodesList = () => {
                         <React.Fragment key={node.id}>
                           <CTableRow color={rowColor}>
                             <CTableDataCell className={noBorderWhenExpanded}>
-                              <RowStatusBadge rowColor={rowColor} />
+                              <RowStatusBadge rowColor={rowColor} title={livenessTitle(node)} />
                             </CTableDataCell>
                             <CTableDataCell className={cx(WIDE_ONLY, noBorderWhenExpanded)}>
                               <NodeIcon iconPath={node.icon_path} />

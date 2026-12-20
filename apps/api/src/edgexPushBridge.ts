@@ -21,7 +21,8 @@
 import mqtt from "mqtt";
 
 import { config } from "./config.js";
-import { normalizeReading, type EdgeXReading } from "./edgex.js";
+import { setOperatingState } from "./deviceOperatingStates.js";
+import { listEdgeXDevices, normalizeReading, type EdgeXReading } from "./edgex.js";
 import { logger } from "./logger.js";
 import { publishOperatingState, publishPushedReading } from "./routes/devices.js";
 
@@ -46,7 +47,19 @@ interface BusEnvelope {
   };
 }
 
+/** Every device's OperatingState as core-metadata holds it now - then the system events keep it current. */
+async function loadOperatingStates(): Promise<void> {
+  try {
+    for (const d of await listEdgeXDevices()) setOperatingState(d.name, d.operatingState);
+    logger.info("device operating states loaded");
+  } catch (err) {
+    logger.warn({ err }, "device operating states: core-metadata not reachable - retrying");
+    setTimeout(() => void loadOperatingStates(), config.edgex.messageBus.statesRetryMs);
+  }
+}
+
 export function startEdgexPushBridge(): void {
+  void loadOperatingStates();
   const { host, port } = config.edgex.messageBus;
   if (!host) {
     logger.warn("EDGEX_MESSAGEBUS_HOST not set - device pushes will not be bridged (polling still works)");

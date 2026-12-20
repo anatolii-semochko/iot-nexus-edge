@@ -14,6 +14,7 @@
 // only stores/serves the raw ingredients.
 
 import { pool } from "./db.js";
+import { nodeLivenessOf } from "./deviceOperatingStates.js";
 import { redis } from "./redis.js";
 
 export type EntityType = "process" | "device" | "node";
@@ -275,19 +276,25 @@ export function computeStaleness(
   return "ok";
 }
 
-/** Node-specific wrapper around computeStaleness above - `GET /nodes`'s own
- * signature unchanged (AGENTS.md section 58). A simulated node is skipped
- * entirely, not just quietly stale - same reasoning as the orchestrator's
- * own evaluate() (there is no real hardware link for it to be stale *from*
- * while deliberately in bench-test/service mode). */
+/** A node's staleness (PLAN_LIVENESS.md, 2026-12-20): drawn from its physical
+ * devices' EdgeX OperatingStates (deviceOperatingStates.ts nodeLivenessOf) -
+ * every device DOWN is the node lost, some of them degraded - not from a
+ * heartbeat value a process touched. The timing lives at the device (its
+ * heartbeat consumer time, the SDK's AllowedFails), so the node's
+ * `heartbeat_control` only says whether and how loudly: `error` - report a lost
+ * node, `warning` - a degraded one (a lost one too, when `error` is off). A
+ * paused one, one with neither - ok. */
 export function nodeHeartbeatStaleness(
   config: HeartbeatControlConfig,
-  simulated: boolean,
   stopped: boolean,
-  lastSeenAt: string | null,
+  // a simulated node's played devices are already left out (routes/nodes.ts physicalDevicesOf)
+  liveness: "ok" | "warning" | "error",
 ): StalenessLevel {
-  if (simulated) return "ok";
-  return computeStaleness(config, stopped, lastSeenAt);
+  const { stoppable, warning, error } = normalizeHeartbeatControl(config);
+  if (stoppable && stopped) return "ok";
+  if (liveness === "error") return error ? "error" : warning ? "warning" : "ok";
+  if (liveness === "warning") return warning ? "warning" : "ok";
+  return "ok";
 }
 
 // Which column on each entity's own table holds the "type name" the
@@ -321,6 +328,17 @@ async function listEntities(type: EntityType): Promise<HeartbeatControlEntry[]> 
      ORDER BY e.name`,
     [type],
   );
+  // a node's state - from its physical devices' EdgeX OperatingStates (nodeHeartbeatStaleness)
+  const nodeDevices = new Map<number, string[]>();
+  if (type === "node") {
+    // the devices whose active registration is the physical one (routes/nodes.ts physicalDevicesOf)
+    const devices = await pool.query<{ node_id: number; edgex_device_name: string }>(
+      `SELECT d.node_id, d.edgex_device_name FROM devices d JOIN nodes n ON n.id = d.node_id
+       WHERE d.backend = 'physical' AND d.edgex_device_name IS NOT NULL
+         AND NOT (n.simulated AND d.edgex_device_name_simulated IS NOT NULL)`,
+    );
+    for (const d of devices.rows) nodeDevices.set(d.node_id, [...(nodeDevices.get(d.node_id) ?? []), d.edgex_device_name]);
+  }
   return Promise.all(
     rows.map(async (row) => {
       const stopped = await isMonitoringStopped(type, row.id);
@@ -339,7 +357,7 @@ async function listEntities(type: EntityType): Promise<HeartbeatControlEntry[]> 
         iconPath: row.icon_path,
         staleness:
           type === "node"
-            ? nodeHeartbeatStaleness(heartbeatControl, row.simulated, stopped, lastSeenAt)
+            ? nodeHeartbeatStaleness(heartbeatControl, stopped, nodeLivenessOf(nodeDevices.get(row.id) ?? []).level)
             : computeStaleness(heartbeatControl, stopped, lastSeenAt),
       };
     }),

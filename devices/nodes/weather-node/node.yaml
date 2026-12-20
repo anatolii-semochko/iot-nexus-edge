@@ -18,6 +18,12 @@ description: >
   it needs to receive).
 bus:
   type: can
+  # its heartbeat frame (firmware CAN_ID_HEARTBEAT, every 1 s) - as CiA 301's
+  # heartbeat consumer sees it: silent longer than timeoutMs - the node's
+  # devices DOWN in EdgeX (PLAN_LIVENESS.md); 3 periods, the usual margin
+  heartbeat:
+    canId: "0x310"
+    timeoutMs: 3000
 supports:
   - temperature
   - humidity

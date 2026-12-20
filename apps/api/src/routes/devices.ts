@@ -12,6 +12,8 @@ import { entityChanges, type EntityChange } from "../entityChanges.js";
 import { config } from "../config.js";
 import { publishDeviceEvent } from "../messaging.js";
 import { noteRead, readErrorOf } from "../deviceReadErrors.js";
+import { setOperatingState } from "../deviceOperatingStates.js";
+import { republishNodes } from "./nodes.js";
 import { devicesNeededFor, validateWrite, type ForbiddenRule } from "../validator.js";
 
 /**
@@ -239,8 +241,6 @@ export async function publishPushedReading(edgexDeviceName: string, readingOrigi
   return targets.length;
 }
 
-// The last OperatingState seen per EdgeX device (core-metadata's system events) - a change only is published.
-const operatingStates = new Map<string, string>();
 
 /**
  * A device's EdgeX OperatingState changed (edgexPushBridge.ts - core-metadata's
@@ -249,9 +249,11 @@ const operatingStates = new Map<string, string>();
  * Every active Device on that registration gets a `device` event with it.
  */
 export async function publishOperatingState(edgexDeviceName: string, state: string): Promise<number> {
-  if (operatingStates.get(edgexDeviceName) === state) return 0;
-  operatingStates.set(edgexDeviceName, state);
+  if (!setOperatingState(edgexDeviceName, state)) return 0;
   const targets = await findActiveDevicesByEdgexName(edgexDeviceName);
+  // its node's state is drawn from its devices' (deviceOperatingStates.ts) - the node's page and its watch see it now
+  const nodeIds = [...new Set(targets.map((row) => row.node_id).filter((id): id is number => id !== null))];
+  if (nodeIds.length) await republishNodes(nodeIds, "device-operating-state");
   const timestamp = new Date().toISOString();
   await Promise.all(
     targets.map((row) =>

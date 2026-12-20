@@ -1104,5 +1104,7 @@
   "Stop": "Detener",
   "Since the row opened - {{count}} readings": "Desde que se abrió la fila (lecturas: {{count}})",
   "Since the row opened - the changes appear as they come": "Desde que se abrió la fila: los cambios aparecen según llegan",
-  "The device does not answer (EdgeX: DOWN)": "El dispositivo no responde (EdgeX: DOWN)"
+  "The device does not answer (EdgeX: DOWN)": "El dispositivo no responde (EdgeX: DOWN)",
+  "Node '{{name}}' does not answer: {{down}} of {{total}} devices down": "El nodo '{{name}}' no responde: {{down}} de {{total}} dispositivos caídos",
+  "{{down}} of {{total}} devices do not answer": "{{down}} de {{total}} dispositivos no responden"
 }

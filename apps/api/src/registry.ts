@@ -10,6 +10,7 @@ import { addEdgeXDevice, deleteEdgeXDevice, EdgeXError, getEdgeXDeviceProtocols,
 import { resolveAbsDir } from "./libraryCatalog.js";
 import { forgetDevice } from "./deviceReadErrors.js";
 import { logger } from "./logger.js";
+import { withNodeHeartbeat } from "./nodeHeartbeat.js";
 
 // The Device Registry's writes through the API (Nexus Edge AI Assistant,
 // stage 8 - nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-17): until now a
@@ -39,7 +40,12 @@ export class RegistryError extends Error {
 }
 
 interface NodeYaml {
-  bus?: { type?: string };
+  // `heartbeat` (PLAN_LIVENESS.md, 2026-12-20) - how the node proves it is alive on its bus, as CiA 301's
+  // heartbeat consumer sees it: `timeoutMs` - how long a silence may last (the consumer heartbeat time,
+  // object 0x1016), `canId` - the frame it repeats (its own CAN heartbeat; a CANopen node - 0x700+node-ID,
+  // none needed). Every device of a physical node gets them in its transport (heartbeatCanId /
+  // heartbeatTimeoutMs) - the device-service watches them and sets the EdgeX OperatingState.
+  bus?: { type?: string; heartbeat?: { canId?: string | number; timeoutMs?: number } };
   parents?: string[];
   supports?: string[];
   devices?: { role: string; type: string; name?: string }[];
@@ -272,11 +278,12 @@ export async function createNode(input: NewNode, actorUserId: number, source: st
     )
   ).rows[0].id;
   const deviceIds: number[] = [];
+  const transport = backend === "physical" ? withNodeHeartbeat(input.transport, nodeType.bus?.heartbeat) : input.transport;
   try {
     for (const d of devices) {
       deviceIds.push(
         await createDevice(
-          { type: d.type, name: d.name ?? `${input.name.trim()} ${d.role}`, nodeId, role: d.role, backend, transport: input.transport },
+          { type: d.type, name: d.name ?? `${input.name.trim()} ${d.role}`, nodeId, role: d.role, backend, transport },
           actorUserId,
           source,
         ),

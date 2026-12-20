@@ -106,6 +106,9 @@ export interface NodeRecord {
   heartbeat_control: HeartbeatControlConfig;
   heartbeatStopped: boolean;
   heartbeatLastSeenAt: string | null;
+  // PLAN_LIVENESS.md (2026-12-20): the node's state drawn by the API from its physical devices' EdgeX
+  // OperatingStates - how many are DOWN of how many known; `heartbeatStale` - the level it amounts to
+  liveness?: { level: "ok" | "warning" | "error"; down: number; total: number };
   // Partial physical network (AGENTS_TO_DO.md, 2026-08-09/10) - while
   // true, this node has no real hardware link to expect a heartbeat
   // from at all (its own physical side is simply not currently in the

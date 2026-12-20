@@ -7,6 +7,7 @@ import { pool } from "../db.js";
 import * as heartbeatControl from "../heartbeatControl.js";
 import type { HeartbeatControlConfig } from "../heartbeatControl.js";
 import { publishNodeEvent } from "../messaging.js";
+import { nodeLivenessOf } from "../deviceOperatingStates.js";
 
 interface NodeRow {
   id: number;
@@ -51,25 +52,58 @@ interface NodeRow {
 // time-adjacent but written by the same touchNodeHeartbeats call as the
 // Redis key below, not a separate concern.
 async function withLiveHeartbeat(node: NodeRow) {
-  const [heartbeatStopped, heartbeatLastSeenAt] = await Promise.all([
+  const [heartbeatStopped, heartbeatLastSeenAt, devices] = await Promise.all([
     heartbeatControl.getNodeHeartbeatStopped(node.id),
     heartbeatControl.getNodeLastSeenAt(node.id),
+    physicalDevicesOf([node.id]),
   ]);
-  return withHeartbeat(node, heartbeatStopped, heartbeatLastSeenAt);
+  return withHeartbeat(node, heartbeatStopped, heartbeatLastSeenAt, devices.get(node.id) ?? []);
 }
 
-function withHeartbeat(node: NodeRow, heartbeatStopped: boolean, heartbeatLastSeenAt: string | null) {
+/**
+ * Each node's devices whose active registration is the physical one - its liveness is drawn from their
+ * OperatingStates: a simulated node's device with a simulated twin is played by it (not judged), one
+ * without (a simulation behind a real bus - the factory's oven PLC, the compressor on CANopen) is still
+ * read over the bus and judged.
+ */
+async function physicalDevicesOf(nodeIds: number[]): Promise<Map<number, string[]>> {
+  const out = new Map<number, string[]>();
+  if (!nodeIds.length) return out;
+  const { rows } = await pool.query<{ node_id: number; edgex_device_name: string }>(
+    `SELECT d.node_id, d.edgex_device_name FROM devices d JOIN nodes n ON n.id = d.node_id
+     WHERE d.node_id = ANY($1::int[]) AND d.backend = 'physical' AND d.edgex_device_name IS NOT NULL
+       AND NOT (n.simulated AND d.edgex_device_name_simulated IS NOT NULL)`,
+    [nodeIds],
+  );
+  for (const r of rows) out.set(r.node_id, [...(out.get(r.node_id) ?? []), r.edgex_device_name]);
+  return out;
+}
+
+function withHeartbeat(node: NodeRow, heartbeatStopped: boolean, heartbeatLastSeenAt: string | null, devices: string[]) {
   // AGENTS_TO_DO.md, 2026-08-15 - `heartbeatStopped` above is the "monitoring
   // paused" toggle, not a staleness result (see heartbeatControl.ts's own
   // doc comment) - it never flips on a real disconnect. `heartbeatStale` is
-  // the actual signal NodesList.jsx's row color should key off of.
+  // the actual signal NodesList.jsx's row color should key off of - since
+  // 2026-12-20 (PLAN_LIVENESS.md) drawn from the node's physical devices'
+  // EdgeX OperatingStates (`liveness` - how many of them are DOWN), not from
+  // a heartbeat value a process touched.
+  const liveness = nodeLivenessOf(devices);
   const heartbeatStale = heartbeatControl.nodeHeartbeatStaleness(
     node.heartbeat_control,
-    node.simulated,
     heartbeatStopped,
-    heartbeatLastSeenAt,
+    liveness.level,
   );
-  return { ...node, heartbeatStopped, heartbeatLastSeenAt, heartbeatStale };
+  return { ...node, heartbeatStopped, heartbeatLastSeenAt, heartbeatStale, liveness };
+}
+
+/** Pushes these nodes' rows to the open pages - a device's OperatingState changed (routes/devices.ts). */
+export async function republishNodes(nodeIds: number[], source: string): Promise<void> {
+  await Promise.all(
+    nodeIds.map(async (id) => {
+      const node = await findNode(String(id));
+      if (node) await publishNodeState(await withLiveHeartbeat(node), source);
+    }),
+  );
 }
 
 // Live push (AGENTS.md section 61) - `value` is the whole withLiveHeartbeat
@@ -136,8 +170,13 @@ export async function nodeRoutes(app: FastifyInstance): Promise<void> {
     const scope = await scopeFilter(request, "nodes.view");
     // the heartbeat state of all of them in one MGET - read every orchestrator tick
     const nodes = result.rows.filter((n) => !scope || scope.node(n.id));
-    const beats = await heartbeatControl.nodeHeartbeatMany(nodes.map((n) => n.id));
-    return nodes.map((node) => withHeartbeat(node, beats.get(node.id)!.stopped, beats.get(node.id)!.lastSeenAt));
+    const [beats, devices] = await Promise.all([
+      heartbeatControl.nodeHeartbeatMany(nodes.map((n) => n.id)),
+      physicalDevicesOf(nodes.map((n) => n.id)),
+    ]);
+    return nodes.map((node) =>
+      withHeartbeat(node, beats.get(node.id)!.stopped, beats.get(node.id)!.lastSeenAt, devices.get(node.id) ?? []),
+    );
   });
 
   app.get<{ Params: { id: string } }>("/nodes/:id", async (request, reply) => {
