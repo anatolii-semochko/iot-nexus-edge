@@ -10,7 +10,7 @@ Simulator, der jeden von ihnen vertreten kann.
 ![Die Seite Geräte: jedes Gerät mit Status, Backend, Live-Wert, Knoten und Typ](screen:devices)
 
 - **Knoten** - die Steuerungen und Einheiten am Bus: Typ, Gruppe und Ort, ihr
-  Zustand und der letzte Heartbeat; die eigenen Befehle und Einstellungen eines
+  Zustand - ob ihre Geräte antworten; die eigenen Befehle und Einstellungen eines
   Knotens.
 - **Geräte** - jeder Sensor und Aktor mit seinem Live-Wert, dem Knoten, an dem
   er hängt, und dem Backend, das ihn liest; eine Zeile öffnet Wert, Verlauf und

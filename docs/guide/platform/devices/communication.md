@@ -130,9 +130,19 @@ for, and a refusal comes back as BadUserAccessDenied (rights), BadOutOfRange
 encryption or sign-in, so its port stays on this machine unless
 `OPCUA_SERVER_BIND` names a trusted network.
 
+**A device that does not answer** (DOWN - Devices, "Does a device answer?")
+reaches each interface in its own standard, not as a stale value: the Modbus
+TCP server answers exception **0B** (gateway target device failed to
+respond); OPC UA returns **Bad_CommunicationError**, and a subscription is
+told; Sparkplug B publishes the metric as **null**, and a Sparkplug device
+whose every metric does not answer dies (**DDEATH**) and is born again
+(**DBIRTH**) when one answers; the CANopen node aborts the SDO with
+**0606 0000h** (access failed due to a hardware error).
+
 **CANopen** - two ways. Inward, a device can be an object of a CANopen node's
 dictionary (the `canopen` transport): Nexus Edge reads and writes it with SDO
-on the same CAN bus as its own nodes and starts the node (NMT); values a node
+on the same CAN bus as its own nodes and starts the node (NMT), and again
+after it reboots, and watches its heartbeat (700h + node-ID); values a node
 sends in its PDOs are read with the CAN transport by their COB-ID. Outward,
 each **CANopen Device** process makes Nexus Edge a CANopen node itself: its
 tags as objects of the manufacturer area (0x2000-0x5FFF), a TPDO with chosen

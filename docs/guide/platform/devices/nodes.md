@@ -1,16 +1,18 @@
 ---
 title: "Nodes"
-description: "The nodes - their status, heartbeat, simulation, settings and devices."
+description: "The nodes - their status (do their devices answer), simulation, settings and devices."
 order: 1
 ---
 
 ![The Nodes page](screen:nodes)
 
-Every node of the installation with its type, status and last heartbeat. A
-search, a status filter (all, error, simulation) and groups narrow the list.
+Every node of the installation with its type, its status and how many of its
+devices answer. A search, a status filter (all, error, warning, simulation)
+and groups narrow the list.
 
-- **Status** - online, overdue (no heartbeat within its limit), error; a
-  simulated node is marked so.
+- **Status** - drawn from its devices: every one answers - OK, some do not - a
+  warning, none does - an error; the badge says how many (Devices, "Does a
+  device answer?"). A simulated node is marked so.
 - **Physical / simulated** - switch a node between its real hardware and its
   simulated twin, live (when the twin is provisioned).
 - **The row** - expand it for the node's devices; the settings (name, group,
@@ -27,3 +29,18 @@ search, a status filter (all, error, simulation) and groups narrow the list.
   **Remove the current photo**;
 - **Position on the map** - latitude and longitude (both or none), shown in
   the popup's Map tab.
+
+## How a node is watched
+
+A node's state is its devices' - nothing of its own to count. The timing is
+set where the bus is: a node that repeats a heartbeat - a CANopen node's
+700h + node-ID, the platform's own nodes' heartbeat frame (its type's
+`bus.heartbeat`: the frame and how long a silence may last, 3 s by default)
+- is watched by the device service, as a CANopen heartbeat consumer does; a
+network node on MQTT tells it itself with its Last Will. A node installed
+before gets its type's heartbeat on its devices when the system starts.
+
+Heartbeating Control (Processes) raises the alarm for a node that is watched:
+**Some devices down** and **All devices down** - each off or a message level,
+no time of their own. Its message says how many of the node's devices do not
+answer.

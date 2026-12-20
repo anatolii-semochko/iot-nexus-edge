@@ -144,15 +144,27 @@ enclavamiento). El servidor funciona sin cifrado ni inicio de sesión, así que
 su puerto se queda en esta máquina salvo que `OPCUA_SERVER_BIND` indique una
 red de confianza.
 
+**Un dispositivo que no responde** (DOWN - Dispositivos, «¿Responde un
+dispositivo?») llega a cada interfaz en su propio estándar, no como un valor
+viejo: el servidor Modbus TCP responde con la excepción **0B** (el dispositivo
+de destino de la pasarela no responde); OPC UA devuelve
+**Bad_CommunicationError** y avisa a la suscripción; Sparkplug B publica la
+métrica como **null**, y un dispositivo Sparkplug cuyas métricas no responden
+todas muere (**DDEATH**) y nace de nuevo (**DBIRTH**) en cuanto una responde;
+el nodo CANopen aborta el SDO con **0606 0000h** (acceso fallido por un error
+de hardware).
+
 **CANopen** - en los dos sentidos. Hacia dentro, un dispositivo puede ser un
-objeto del diccionario de un nodo CANopen (el transporte `canopen`): Nexus Edge
-lo lee y lo escribe por SDO en el mismo bus CAN que sus propios nodos y arranca
-el nodo (NMT); los valores que un nodo envía en sus PDO los lee el transporte
-CAN por su COB-ID. Hacia fuera, cada proceso **CANopen Device** convierte al
-propio Nexus Edge en un nodo CANopen: sus tags como objetos del área del
-fabricante (0x2000-0x5FFF), un TPDO con los valores elegidos en estado
-operativo, su heartbeat - para un PLC o el maestro CANopen de una máquina, que
-importa el archivo **EDS** del nodo desde esta pestaña. Una escritura del
-maestro se rechaza (abort 0x06010002) hasta que el mapa permite escrituras;
-entonces va como el comando de la persona en cuyo nombre actúa el proceso. Un
-stack sin interfaz CAN usa el bus software (`tcp://can-hub:7000`), como la demo.
+objeto del diccionario de un nodo CANopen (el transporte `canopen`): Nexus
+Edge lo lee y lo escribe por SDO en el mismo bus CAN que sus propios nodos y
+arranca el nodo (NMT) - y de nuevo cuando se reinicia - y vigila su latido
+(700h + Node-ID); los valores que un nodo envía en sus PDO los lee el
+transporte CAN por su COB-ID. Hacia fuera, cada proceso **CANopen Device**
+convierte al propio Nexus Edge en un nodo CANopen: sus tags como objetos del
+área del fabricante (0x2000-0x5FFF), un TPDO con los valores elegidos en
+estado operativo, su heartbeat - para un PLC o el maestro CANopen de una
+máquina, que importa el archivo **EDS** del nodo desde esta pestaña. Una
+escritura del maestro se rechaza (abort 0x06010002) hasta que el mapa permite
+escrituras; entonces va como el comando de la persona en cuyo nombre actúa el
+proceso. Un stack sin interfaz CAN usa el bus software (`tcp://can-hub:7000`),
+como la demo.

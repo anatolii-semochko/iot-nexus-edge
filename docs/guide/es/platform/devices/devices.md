@@ -7,10 +7,10 @@ order: 2
 ![La página «Dispositivos»](screen:devices)
 
 Cada dispositivo con su nodo, tipo, valor y la hora de lectura; los valores
-atrasados se resaltan. Un dispositivo físico que no responde (el bus caído,
-un tiempo de espera agotado) también pasa a **Error**: el motivo aparece al
-pasar el ratón por el estado y en la pestaña «Valor» de la fila (**Error de
-lectura**); la siguiente lectura correcta lo borra.
+atrasados se resaltan. Un dispositivo físico que no responde también pasa a
+**Error**; el motivo aparece al pasar el ratón por el estado y en la pestaña
+«Valor» de la fila (**Error de lectura**). Más en «¿Responde un
+dispositivo?», abajo.
 
 - **El valor** - en vivo (sin recargar); las unidades; en un dispositivo que
   puede controlar, su valor manual o comando.
@@ -75,3 +75,26 @@ reinicio, y el valor anterior no se conserva; lleva antes a un estado seguro
 un actuador en marcha. Un nodo entero pasa del equipo real a la simulación en
 la página de nodos (**físico / simulado**). Ver y cambiar la conexión
 requiere el derecho de registrar dispositivos, porque muestra hosts y buses.
+
+## ¿Responde un dispositivo?
+
+Si un dispositivo físico responde es su estado estándar en EdgeX - **UP** o
+**DOWN** -, y lo fija el servicio de dispositivos según lo dice su bus:
+
+- **Un dispositivo al que se consulta** (Modbus, un objeto CANopen): tras 3
+  peticiones fallidas seguidas queda DOWN; el servicio deja de consultarlo y
+  lo intenta una vez cada 10 s hasta que responde y vuelve a UP
+  (`DEVICE_ALLOWED_FAILS`, `DEVICE_DOWN_TIMEOUT_S`).
+- **Un nodo que repite un latido** (el 700h + Node-ID de CANopen, la trama de
+  latido propia de los nodos de la plataforma): si calla más que su tiempo de
+  consumidor, sus dispositivos quedan DOWN; con la trama siguiente, UP. Un
+  nodo CANopen que arrancó de nuevo (boot-up, pre-operational) se pone en
+  marcha otra vez: el maestro NMT del bus es Nexus Edge.
+- **Un nodo de red en MQTT**: su último mensaje (Last Will) - `offline` en su
+  topic de estado, que el broker publica cuando el nodo desaparece - deja sus
+  dispositivos en DOWN; `online`, en UP.
+
+Mientras está DOWN, el dispositivo no tiene valor (la lista muestra «-») y su
+último error dice por qué. Le sigue el estado de su nodo (Nodos) y lo que un
+SCADA lee de Nexus Edge: cada interfaz lo dice en su propio estándar
+(Comunicación, Interfaces).

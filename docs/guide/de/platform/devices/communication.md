@@ -146,16 +146,26 @@ BadUserAccessDenied (Rechte), BadOutOfRange (der Wert) oder BadInvalidState
 Anmeldung - sein Port bleibt auf diesem Rechner, solange `OPCUA_SERVER_BIND`
 kein vertrauenswürdiges Netz nennt.
 
+**Ein Gerät, das nicht antwortet** (DOWN - Geräte, „Antwortet ein Gerät?“),
+erreicht jede Schnittstelle in ihrem eigenen Standard, nicht als veralteter
+Wert: Der Modbus-TCP-Server antwortet mit der Exception **0B** (Gateway-Zielgerät
+antwortet nicht); OPC UA liefert **Bad_CommunicationError** und benachrichtigt
+das Abonnement; Sparkplug B veröffentlicht die Metrik als **null**, und ein
+Sparkplug-Gerät, dessen Metriken alle nicht antworten, stirbt (**DDEATH**) und
+wird neu geboren (**DBIRTH**), sobald eine antwortet; der CANopen-Knoten bricht
+den SDO mit **0606 0000h** ab (Zugriff wegen Hardwarefehler fehlgeschlagen).
+
 **CANopen** - in beide Richtungen. Nach innen kann ein Gerät ein Objekt im
 Verzeichnis eines CANopen-Knotens sein (der Transport `canopen`): Nexus Edge
 liest und schreibt es per SDO auf demselben CAN-Bus wie seine eigenen Knoten
-und startet den Knoten (NMT); Werte, die ein Knoten in seinen PDOs sendet,
-liest der CAN-Transport über ihre COB-ID. Nach außen macht jeder Prozess
-**CANopen Device** Nexus Edge selbst zu einem CANopen-Knoten: seine Tags als
-Objekte des Herstellerbereichs (0x2000-0x5FFF), im Betriebszustand ein TPDO mit
-ausgewählten Werten, sein Heartbeat - für eine SPS oder den CANopen-Master einer
-Maschine, der die **EDS**-Datei des Knotens auf diesem Reiter herunterlädt. Ein
-Schreibzugriff des Masters wird abgelehnt (Abort 0x06010002), bis die Karte
-Schreibzugriffe erlaubt; dann geht er als Befehl der Person, für die der
-Prozess handelt. Ein Stack ohne CAN-Schnittstelle nutzt den Software-Bus
-(`tcp://can-hub:7000`), wie die Demo.
+und startet den Knoten (NMT) - auch erneut nach einem Neustart - und überwacht
+seinen Heartbeat (700h + Node-ID); Werte, die ein Knoten in seinen PDOs
+sendet, liest der CAN-Transport über ihre COB-ID. Nach außen macht jeder
+Prozess **CANopen Device** Nexus Edge selbst zu einem CANopen-Knoten: seine
+Tags als Objekte des Herstellerbereichs (0x2000-0x5FFF), im Betriebszustand
+ein TPDO mit ausgewählten Werten, sein Heartbeat - für eine SPS oder den
+CANopen-Master einer Maschine, der die **EDS**-Datei des Knotens auf diesem
+Reiter herunterlädt. Ein Schreibzugriff des Masters wird abgelehnt (Abort
+0x06010002), bis die Karte Schreibzugriffe erlaubt; dann geht er als Befehl
+der Person, für die der Prozess handelt. Ein Stack ohne CAN-Schnittstelle
+nutzt den Software-Bus (`tcp://can-hub:7000`), wie die Demo.
