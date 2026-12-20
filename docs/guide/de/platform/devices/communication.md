@@ -64,8 +64,12 @@ ist, zu welchem Gerät ein Frame gehört.
 
 Filtern Sie nach Bus, Verbindung, Gerät und Ergebnis oder suchen Sie eine
 Adresse, ein Register oder einen Wert; Pause hält den Strom zum Lesen an, der
-Papierkorb leert ihn. Der Gerätedienst hält die letzten Austausche für den
-Monitor vor (`BUS_MONITOR_FRAMES`, standardmäßig 2000). Eine vertauschte
+Papierkorb leert ihn. Der Gerätedienst hält die letzten Austausche jeder
+Verbindung für den Monitor vor (`BUS_MONITOR_FRAMES`, standardmäßig 2000) -
+ein selten gelesenes Gerät geht neben einem sekündlich abgefragten Zähler
+nicht unter. Die Wahl eines Busses, einer Verbindung oder eines Geräts durchsucht
+alles Gespeicherte, und die Listen bieten jede Verbindung und jedes Gerät an,
+das der Dienst kennt, auch bevor ein Frame davon zu sehen ist. Eine vertauschte
 Wortreihenfolge oder ein Nachbarregister fällt hier sofort auf: die rohen
 Register stehen neben dem Gerät, das sie liest.
 

@@ -36,6 +36,9 @@ einen ganzen Standort.
    Auf der Seite Knoten schaltet ihn der Umschalter **physisch / simuliert** im
    laufenden Betrieb auf das echte Gerät um, Knoten für Knoten - der Rest des
    Standorts läuft weiter in der Simulation.
+   Ein einzelnes Gerät - ein Zähler an Modbus TCP, ein Sensor am CAN - bekommt
+   Transport und Adresse in seinen Einstellungen (Geräte -> das Gerät ->
+   Verbindung).
 
 Die Schritte 2 und 3 kann der KI-Assistent übernehmen: Beschreiben Sie die
 Ausrüstung, er schlägt Knoten, Geräte und Prozesse vor (Installieren), und ein

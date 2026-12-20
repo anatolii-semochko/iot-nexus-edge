@@ -33,6 +33,8 @@ them. The same path holds for one machine and for a whole site.
    the firmware and joins its bus (CAN, Modbus, MQTT, Ethernet). On the Nodes
    page its **Physical / simulated** switch moves it to the real unit, live,
    node by node - the rest of the site keeps running on the simulation.
+   A single device - a meter on Modbus TCP, a sensor on CAN - gets its
+   transport and address in its settings (Devices -> the device -> Connection).
 
 The AI assistant can do steps 2 and 3 for you: describe the equipment, it
 proposes the nodes, devices and processes (Install), and a person accepts

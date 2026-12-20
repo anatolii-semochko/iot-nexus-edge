@@ -56,8 +56,11 @@ happens, newest on top - like a bus sniffer, but read through the devices.
 
 Filter by bus, link, device and result, or search an address, a register or a
 value; Pause stops the stream to read it, the bin clears it. The device
-service keeps the last exchanges for the monitor (`BUS_MONITOR_FRAMES`, 2000
-by default). Here a wrong word order or a neighbour register shows at once:
+service keeps the last exchanges of each link for the monitor
+(`BUS_MONITOR_FRAMES`, 2000 by default), so a device read only now and then
+is still there next to a meter polled every second; picking a bus, a link or a
+device searches all it keeps, and the lists offer every link and device the
+service knows, even before a frame of it is on screen. Here a wrong word order or a neighbour register shows at once:
 the raw registers beside the device that reads them.
 
 ![The Events tab: every value and command as it arrives](screen:live-events)

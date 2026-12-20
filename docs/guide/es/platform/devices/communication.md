@@ -63,8 +63,12 @@ se ve al instante a qué dispositivo pertenece cada trama.
 
 Filtre por bus, enlace, dispositivo y resultado, o busque una dirección, un
 registro o un valor; Pausa detiene el flujo para leerlo, la papelera lo vacía.
-El servicio de dispositivos guarda los últimos intercambios para el monitor
-(`BUS_MONITOR_FRAMES`, 2000 por defecto). Aquí un orden de palabras cruzado o
+El servicio de dispositivos guarda los últimos intercambios de cada enlace
+para el monitor (`BUS_MONITOR_FRAMES`, 2000 por defecto), así que un
+dispositivo que se lee de vez en cuando no se pierde junto a un medidor
+consultado cada segundo. Elegir un bus, un enlace o un dispositivo busca en
+todo lo guardado, y las listas ofrecen cada enlace y dispositivo que conoce el
+servicio, aunque aún no haya ninguna trama suya en pantalla. Aquí un orden de palabras cruzado o
 un registro vecino se ve enseguida: los registros en bruto junto al
 dispositivo que los lee.
 

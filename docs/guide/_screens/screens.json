@@ -265,6 +265,54 @@
     "guest": "admin"
   },
   {
+    "name": "device-connection",
+    "path": "/devices",
+    "steps": [
+      {
+        "wait": 2000
+      },
+      {
+        "js": "(()=>{const s=(el,v)=>{const p=el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input',{bubbles:true}))};s(document.querySelector('input[placeholder^=\"Search\"]'),'grid-meter-power')})()"
+      },
+      {
+        "js": "document.querySelector('[aria-label=\"grid-meter-power settings\"]')?.click()"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "clip": ".modal-content",
+    "clipLast": true,
+    "height": 1500
+  },
+  {
+    "name": "device-add-physical",
+    "path": "/library",
+    "steps": [
+      {
+        "wait": 2000
+      },
+      {
+        "js": "(()=>{const s=(el,v)=>{const p=el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input',{bubbles:true}))};s(document.querySelector('input[placeholder^=\"Search\"]'),'Power')})()"
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(r=>r.cells[2]?.textContent.trim().startsWith('Active power measurement'));[...(r?r.querySelectorAll('button'):[])].find(b=>b.textContent.trim()==='Add device')?.click()})()"
+      },
+      {
+        "js": "document.querySelector('#binding-physical')?.click()"
+      },
+      {
+        "js": "(()=>{const s=(el,v)=>{const p=el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input',{bubbles:true}))};const q=(k)=>document.querySelector('#binding-'+k);s(q('host'),'192.168.1.50');s(q('unitId'),'1');s(q('register'),'0');s(q('rawType'),'float32')})()"
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "clip": ".modal-content",
+    "clipLast": true,
+    "height": 1300
+  },
+  {
     "name": "config-energy-field",
     "path": "/processes",
     "width": 1440,
