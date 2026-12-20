@@ -10436,3 +10436,44 @@ the control loop.
     an outside master's SDO reads of node 32, its write refused (writes off), the EDS downloaded.
 - Not done: OPC UA security (Basic256Sha256 with a certificate) and user tokens - the library's server has the
   first, not the second; the clients of Sparkplug / OPC UA (the broker, the sessions) are not listed.
+
+## Liveness by the standards - a device's and a node's state (2026-12-20)
+
+Whether a device answers is one signal - EdgeX's own `OperatingState` (UP / DOWN in core-metadata) - set by
+the device-service with each bus's own mechanism; a node's state is drawn from its devices'; every interface
+says it outward in its own standard. Nothing of NexusEdge's own (no counters, no ticks). Plan and journal:
+iot `PLAN_LIVENESS.md`.
+
+- **Polled devices** (Modbus, CANopen SDO): the Device SDK's `AllowedFails` / `DeviceDownTimeout`
+  (`configuration.yaml`, env `DEVICE_ALLOWED_FAILS` / `DEVICE_DOWN_TIMEOUT_S`, 3 / 10): DOWN after N failed
+  requests, the SDK stops asking and retries one read every N s.
+- **Heartbeat** (`transport.HeartbeatSource`, the driver's watch `internal/driver/liveness.go`,
+  `LIVENESS_CHECK_MS`): CiA 301's heartbeat consumer - CANopen `0x700+node` with the device's
+  `heartbeatTimeoutMs` (object 0x1016's consumer time); a node's own CAN heartbeat frame -
+  `heartbeatCanId` + `heartbeatTimeoutMs`. Silent longer - `UpdateDeviceOperatingState(DOWN)`, back - UP; a
+  node gets one timeout to be heard after a start. CANopen: a boot-up / pre-operational heartbeat - NMT start
+  again (Nexus Edge is the bus's one NMT master; the demo's canopen-sim no longer is).
+- **MQTT nodes** (`transport.PresenceSource`): `<root>/<node>/status` - retained `online`, Last Will
+  `offline` (the AI camera's firmware publishes both); a node that never announced is not watched this way.
+- **Where a node's heartbeat comes from**: node.yaml `bus.heartbeat` {canId, timeoutMs} (control-node 0x301,
+  weather-node 0x310, the aquarium's light 0x320 / panel 0x340; 3 s) or a node's own `bus_config.heartbeat`.
+  `registry.createNode` puts it on a physical node's devices (`nodeHeartbeat.ts withNodeHeartbeat`);
+  `nodeHeartbeatReconcile.ts` - after the project migrations at start - on the devices of nodes installed
+  before (EdgeX never updates an existing device's protocols from its yaml), only what is missing.
+- **API**: `deviceOperatingStates.ts` - every device's state (loaded at start, kept by core-metadata's system
+  events `edgex/system-events/core-metadata/device/#`, `edgexPushBridge.ts`); a change - a `device` event
+  `operatingState` and its node republished. `deviceReadErrors.ts` keeps the reason (`readError`; "OperatingState
+  is DOWN" does not overwrite it). `POST /devices/values` - `down` (a sensor: no value; an actuator: its
+  command, flagged); a physical device's changed value from a batch read is published (the live chart).
+- **A node** (`GET /nodes` `liveness` {level, down, total}): its devices whose active registration is
+  physical (a simulated twin not judged; a simulation behind a real bus judged) - all DOWN error, some
+  warning. `heartbeatStale` (the alarm) = that level gated by `heartbeat_control` (warning / error - only
+  whether and the message level; `numberSkippedTicks` not read for a node). The orchestrator's Heartbeating
+  Control raises "Node '...' does not answer: N of M devices down". The processes no longer touch node
+  heartbeats (`POST /nodes/heartbeat` kept for older projects).
+- **UI**: Devices - DOWN an Error with the reason, no value, Read now, the value chart; Nodes - "Devices
+  answering" N / M, error / warning from `liveness`; Heartbeating Control - a node's thresholds without ticks.
+- **Interfaces** (`interface-service`, the cache's `Down`): Modbus TCP server - exception 0x0B (reads and
+  writes; `tagsDeviceDown`); OPC UA - Bad_CommunicationError (value, write, a subscription notified);
+  Sparkplug B - the metric `is_null`, a Sparkplug device whose every metric is DOWN - DDEATH, then DBIRTH
+  before any DDATA; CANopen node - SDO abort 0x06060000. `OPCUA_ADVERTISE_HOSTS` default localhost,127.0.0.1.
