@@ -10,6 +10,7 @@ package can
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"sync"
 	"time"
 
@@ -287,4 +288,41 @@ func (t *Transport) Validate(deviceName string, props models.ProtocolProperties,
 	}
 	_, err = cfg.mappingOf(attributes, valueType)
 	return err
+}
+
+// LastFrame is when a frame of arbitration ID `id` last arrived on `bus` (the
+// bus opened if it is not yet). A heartbeat consumer's view of the bus.
+func (t *Transport) LastFrame(bus string, id uint32) (Frame, time.Time, bool, error) {
+	b, err := t.ensureBus(bus)
+	if err != nil {
+		return Frame{}, time.Time{}, false, err
+	}
+	f, at, ok := b.Latest(id)
+	return f, at, ok, nil
+}
+
+// Heartbeat implements transport.HeartbeatSource for a node's own heartbeat
+// frame: the device's `heartbeatCanId` (the frame its node repeats) and
+// `heartbeatTimeoutMs` (how long a silence may last - CiA 301's consumer
+// heartbeat time); a device without them is not watched.
+func (t *Transport) Heartbeat(deviceName string, props models.ProtocolProperties) (time.Time, time.Duration, bool, error) {
+	rawID, okID := props["heartbeatCanId"]
+	rawMs, okMs := props["heartbeatTimeoutMs"]
+	if !okID || !okMs || fmt.Sprintf("%v", rawID) == "" || fmt.Sprintf("%v", rawMs) == "" {
+		return time.Time{}, 0, false, nil
+	}
+	id, err := parseCANID(fmt.Sprintf("%v", rawID))
+	if err != nil {
+		return time.Time{}, 0, false, fmt.Errorf("invalid %q property: %w", "heartbeatCanId", err)
+	}
+	ms, err := strconv.Atoi(fmt.Sprintf("%v", rawMs))
+	if err != nil || ms <= 0 {
+		return time.Time{}, 0, false, fmt.Errorf("invalid %q property %v: a positive number of ms", "heartbeatTimeoutMs", rawMs)
+	}
+	cfg, err := configFrom(props)
+	if err != nil {
+		return time.Time{}, 0, false, err
+	}
+	_, at, _, err := t.LastFrame(cfg.Bus, id)
+	return at, time.Duration(ms) * time.Millisecond, true, err
 }

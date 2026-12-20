@@ -55,6 +55,9 @@ type NexusDriver struct {
 	// buses - the bus records' settings read from the Devices API (nil - none)
 	buses     *transport.BusRegistry
 	stopBuses context.CancelFunc
+
+	// stopLiveness ends the heartbeat watch (liveness.go)
+	stopLiveness context.CancelFunc
 }
 
 // New creates a NexusDriver. Actual initialization happens in Initialize,
@@ -204,11 +207,21 @@ func (d *NexusDriver) Start() error {
 	for _, dev := range d.sdk.Devices() {
 		d.syncPushBinding(dev.Name, dev.Protocols, dev.ProfileName)
 	}
+	every, err := livenessCheckEvery()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	d.stopLiveness = cancel
+	go d.watchLiveness(ctx, every)
 	return nil
 }
 
 // Stop closes every registered transport.
 func (d *NexusDriver) Stop(force bool) error {
+	if d.stopLiveness != nil {
+		d.stopLiveness()
+	}
 	if d.stopBuses != nil {
 		d.stopBuses()
 	}
