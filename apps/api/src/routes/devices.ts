@@ -239,6 +239,28 @@ export async function publishPushedReading(edgexDeviceName: string, readingOrigi
   return targets.length;
 }
 
+// The last OperatingState seen per EdgeX device (core-metadata's system events) - a change only is published.
+const operatingStates = new Map<string, string>();
+
+/**
+ * A device's EdgeX OperatingState changed (edgexPushBridge.ts - core-metadata's
+ * system event; PLAN_LIVENESS.md): UP / DOWN as the device-service decided it -
+ * the SDK after AllowedFails failed requests, a transport's own protocol signal.
+ * Every active Device on that registration gets a `device` event with it.
+ */
+export async function publishOperatingState(edgexDeviceName: string, state: string): Promise<number> {
+  if (operatingStates.get(edgexDeviceName) === state) return 0;
+  operatingStates.set(edgexDeviceName, state);
+  const targets = await findActiveDevicesByEdgexName(edgexDeviceName);
+  const timestamp = new Date().toISOString();
+  await Promise.all(
+    targets.map((row) =>
+      publishDeviceEvent({ domain: "device", entityId: row.id, operatingState: state as "UP" | "DOWN", timestamp, source: "edgex-metadata" }),
+    ),
+  );
+  return targets.length;
+}
+
 /**
  * Publishes a metadata-only `device` event (AGENTS_TO_DO.md, 2026-08-23) -
  * called after any write that changes a device's *registry* fields

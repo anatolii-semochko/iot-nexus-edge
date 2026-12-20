@@ -20,3 +20,10 @@ Device:
   # faster than the SDK publishes them to the EdgeX bus.
   EnableAsyncReadings: true
   AsyncBufferSize: 16
+  # A device's liveness is EdgeX's own OperatingState (UP / DOWN in core-metadata,
+  # PLAN_LIVENESS.md): after AllowedFails failed requests in a row the SDK marks it
+  # DOWN and stops talking to it, then every DeviceDownTimeout seconds tries one
+  # read and marks it UP again when it answers. 0 - off. Overridden by env
+  # DEVICE_ALLOWEDFAILS / DEVICE_DEVICEDOWNTIMEOUT.
+  AllowedFails: 3
+  DeviceDownTimeout: 10

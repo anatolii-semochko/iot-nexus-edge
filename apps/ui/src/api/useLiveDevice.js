@@ -67,6 +67,8 @@ export function useDeviceLiveState(deviceId) {
           if ('expiresAt' in event) next.expiresAt = event.expiresAt
           // a physical device's last read failure - null once a read is good again
           if ('readError' in event) next.readError = event.readError
+          // EdgeX OperatingState - UP / DOWN as the device-service decided it (PLAN_LIVENESS.md)
+          if ('operatingState' in event) next.operatingState = event.operatingState
           return { ...prev, [event.entityId]: next }
         })
       }),

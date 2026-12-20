@@ -1103,5 +1103,6 @@
   "Start": "Start",
   "Stop": "Stopp",
   "Since the row opened - {{count}} readings": "Seit die Zeile offen ist - Werte: {{count}}",
-  "Since the row opened - the changes appear as they come": "Seit die Zeile offen ist - Änderungen erscheinen, sobald sie kommen"
+  "Since the row opened - the changes appear as they come": "Seit die Zeile offen ist - Änderungen erscheinen, sobald sie kommen",
+  "The device does not answer (EdgeX: DOWN)": "Das Gerät antwortet nicht (EdgeX: DOWN)"
 }

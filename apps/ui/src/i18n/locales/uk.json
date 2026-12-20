@@ -1103,5 +1103,6 @@
   "Start": "Старт",
   "Stop": "Стоп",
   "Since the row opened - {{count}} readings": "Відколи відкрито рядок - значень: {{count}}",
-  "Since the row opened - the changes appear as they come": "Відколи відкрито рядок - зміни з'являються, щойно приходять"
+  "Since the row opened - the changes appear as they come": "Відколи відкрито рядок - зміни з'являються, щойно приходять",
+  "The device does not answer (EdgeX: DOWN)": "Пристрій не відповідає (EdgeX: DOWN)"
 }

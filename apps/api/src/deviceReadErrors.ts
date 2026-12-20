@@ -25,6 +25,9 @@ export function noteRead(deviceId: number, err: unknown | null): boolean {
   const reason = (err as { reason?: string } | null)?.reason;
   const message = (reason || (err instanceof Error ? err.message : String(err))).slice(0, MAX_MESSAGE);
   const had = errors.get(deviceId);
+  // A DOWN device (EdgeX OperatingState) is refused by the SDK itself - "OperatingState is DOWN"
+  // says nothing new; the reason that brought it down stays (PLAN_LIVENESS.md).
+  if (had && /OperatingState is DOWN/i.test(message)) return false;
   errors.set(deviceId, { message, at: new Date().toISOString() });
   return !had || had.message !== message;
 }

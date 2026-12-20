@@ -47,6 +47,8 @@ export interface DeviceEventEnvelope {
   // a physical device's last read failure (deviceReadErrors.ts) - present on every
   // reading event and on a change of it; null - the last read was good
   readError?: { message: string; at: string } | null;
+  // the device's EdgeX OperatingState (core-metadata's system events, PLAN_LIVENESS.md) - on a change
+  operatingState?: "UP" | "DOWN" | "UNKNOWN";
   // AGENTS_TO_DO.md, 2026-08-23 - present only for a metadata change
   // (rename, Device Group membership, Node assignment, simulated toggle,
   // capabilities) - the same list-row shape `GET /devices` returns per

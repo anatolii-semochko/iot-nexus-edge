@@ -311,6 +311,9 @@ services:
       MODBUS_TIMEOUT_MS: ${MODBUS_TIMEOUT_MS:-}
       MODBUS_RETRIES: ${MODBUS_RETRIES:-}
       BUS_MONITOR_FRAMES: ${BUS_MONITOR_FRAMES:-}
+      # a device DOWN after N failed requests, retried every N s (EdgeX OperatingState)
+      DEVICE_ALLOWEDFAILS: ${DEVICE_ALLOWED_FAILS:-3}
+      DEVICE_DEVICEDOWNTIMEOUT: ${DEVICE_DOWN_TIMEOUT_S:-10}
       # the bus records (Communication -> Buses): their settings over the devices' own,
       # read from the Devices API with SERVICE_API_TOKEN
       BUS_SETTINGS_URL: http://api:${API_PORT}/buses/settings

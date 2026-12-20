@@ -1103,5 +1103,6 @@
   "Start": "Iniciar",
   "Stop": "Detener",
   "Since the row opened - {{count}} readings": "Desde que se abrió la fila (lecturas: {{count}})",
-  "Since the row opened - the changes appear as they come": "Desde que se abrió la fila: los cambios aparecen según llegan"
+  "Since the row opened - the changes appear as they come": "Desde que se abrió la fila: los cambios aparecen según llegan",
+  "The device does not answer (EdgeX: DOWN)": "El dispositivo no responde (EdgeX: DOWN)"
 }

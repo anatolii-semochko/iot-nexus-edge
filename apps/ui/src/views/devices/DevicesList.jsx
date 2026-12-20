@@ -647,9 +647,15 @@ const DeviceRow = ({
   // with its reason even without an overdue limit; `live` null - a read was good again
   const readError =
     live.readError !== undefined ? live.readError : (fetched?.readError ?? device.readError ?? null)
+  // EdgeX's OperatingState (PLAN_LIVENESS.md): DOWN - the device-service gave up on the device
+  // (AllowedFails failed requests, or its protocol said so) until it answers again
+  const operatingState = live.operatingState ?? device.edgex?.operatingState
+  const down = operatingState === 'DOWN'
+  const statusReason =
+    readError?.message ?? (down ? t('The device does not answer (EdgeX: DOWN)') : undefined)
   // while its reads fail a device has no current value - "-", not the last one (Last reading
   // still says when that was)
-  const shownValue = readError ? null : value
+  const shownValue = readError || down ? null : value
 
   // Background-color rule (AGENTS_TO_DO.md, 2026-08-15, applied across
   // Devices/Nodes/Processes tables): error -> danger, simulation -> info
@@ -661,7 +667,7 @@ const DeviceRow = ({
   // value, not a second parallel condition, so the two can't drift.
   const hideSimulation = useHideSimulation()
   const rowColor =
-    isOverdue || readError ? 'danger' : simulationTint(effectivelySimulated, hideSimulation)
+    isOverdue || readError || down ? 'danger' : simulationTint(effectivelySimulated, hideSimulation)
   const noBorderWhenExpanded = expanded ? 'border-bottom-0' : undefined
   const backend = (
     <CBadge color={backendColor(device.backend)} className="mb-1">
@@ -674,7 +680,7 @@ const DeviceRow = ({
     <React.Fragment>
       <CTableRow color={rowColor}>
         <CTableDataCell className={cx(WIDE_ONLY, noBorderWhenExpanded)}>
-          <RowStatusBadge rowColor={rowColor} title={readError?.message} />
+          <RowStatusBadge rowColor={rowColor} title={statusReason} />
         </CTableDataCell>
         <CTableDataCell className={cx(WIDE_ONLY, noBorderWhenExpanded)}>{backend}</CTableDataCell>
         <CTableDataCell className={cx(WIDE_ONLY, noBorderWhenExpanded)}>
@@ -697,7 +703,7 @@ const DeviceRow = ({
           {device.name}
           {/* a phone: the status under the name - no column of its own (the row's tint shows it too) */}
           <div className={NARROW_ONLY}>
-            <RowStatusBadge rowColor={rowColor} title={readError?.message} />
+            <RowStatusBadge rowColor={rowColor} title={statusReason} />
           </div>
         </CTableDataCell>
         <CTableDataCell className={cx(WIDE_ONLY, noBorderWhenExpanded)}>
@@ -803,7 +809,7 @@ const deviceEffectivelySimulated = (device) =>
 // push) - marginally fresher, but the two agree within one read/push
 // interval of each other.
 const deviceRowColor = (device, hideSimulation = false) =>
-  device.isOverdue || device.readError
+  device.isOverdue || device.readError || device.edgex?.operatingState === 'DOWN'
     ? 'danger'
     : simulationTint(deviceEffectivelySimulated(device), hideSimulation)
 
