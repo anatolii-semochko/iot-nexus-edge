@@ -26,13 +26,17 @@ import { t } from 'src/i18n'
 
 const TYPE_LABEL = { process: t('Process'), device: t('Device'), node: t('Node') }
 
-const formatThreshold = (threshold) =>
-  threshold
-    ? t('{{numberSkippedTicks}} ticks → level {{level}}', {
-        numberSkippedTicks: threshold.numberSkippedTicks,
-        level: threshold.level,
-      })
-    : 'off'
+// A node's thresholds have no ticks (PLAN_LIVENESS.md): its state comes from its devices' EdgeX
+// OperatingStates, the timing lives at the devices - only the level is shown.
+const formatThreshold = (threshold, type) =>
+  !threshold
+    ? 'off'
+    : type === 'node'
+      ? t('level {{level}}', { level: threshold.level })
+      : t('{{numberSkippedTicks}} ticks → level {{level}}', {
+          numberSkippedTicks: threshold.numberSkippedTicks,
+          level: threshold.level,
+        })
 
 // Same background-color rule as Devices/Nodes/Processes (section 56):
 // error -> danger, warning -> warning - no "simulation" tier here, this
@@ -210,8 +214,12 @@ const HeartbeatControlPanel = () => {
                   </CTableDataCell>
                   <CTableDataCell>{entry.name}</CTableDataCell>
                   <CTableDataCell>{TYPE_LABEL[entry.type]}</CTableDataCell>
-                  <CTableDataCell>{formatThreshold(entry.heartbeatControl.warning)}</CTableDataCell>
-                  <CTableDataCell>{formatThreshold(entry.heartbeatControl.error)}</CTableDataCell>
+                  <CTableDataCell>
+                    {formatThreshold(entry.heartbeatControl.warning, entry.type)}
+                  </CTableDataCell>
+                  <CTableDataCell>
+                    {formatThreshold(entry.heartbeatControl.error, entry.type)}
+                  </CTableDataCell>
                   <CTableDataCell className="text-end">
                     <div className="d-flex justify-content-end align-items-center gap-2">
                       <IconButton

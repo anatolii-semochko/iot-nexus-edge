@@ -36,7 +36,6 @@ import { usePersistedState } from '../../hooks/usePersistedState'
 import { useLiveConnectionStatus } from '../../api/useLiveDevice'
 import { useNodesLiveState } from '../../api/useLiveNode'
 import RowStatusBadge from '../../components/table/RowStatusBadge'
-import { formatRelativeTime } from '../../utils/format'
 import NodeSettingsModal from './NodeSettingsModal'
 import AiButton from '../../components/ai/AiButton'
 import PageTitle from '../../components/PageTitle'
@@ -326,7 +325,7 @@ const NodesList = () => {
                         {t('Type')}
                       </CTableHeaderCell>
                       <CTableHeaderCell scope="col" className={WIDE_ONLY}>
-                        {t('Last heartbeat')}
+                        {t('Devices answering')}
                       </CTableHeaderCell>
                       <CTableHeaderCell scope="col" className="text-end">
                         <div className="d-flex justify-content-end align-items-center gap-2">
@@ -351,7 +350,11 @@ const NodesList = () => {
                       const noBorderWhenExpanded = expandedRow ? 'border-bottom-0' : undefined
                       const rowColor = nodeRowColor(node, hideSimulation)
                       const typeLink = <LibraryTypeLink kind="node" typeName={node.type} />
-                      const heartbeat = formatRelativeTime(node.last_heartbeat_at)
+                      // its physical devices that answer of all of them - EdgeX OperatingState (PLAN_LIVENESS.md);
+                      // "-" - none to judge (a simulated node, no physical devices)
+                      const heartbeat = node.liveness?.total
+                        ? `${node.liveness.total - node.liveness.down} / ${node.liveness.total}`
+                        : '-'
                       return (
                         <React.Fragment key={node.id}>
                           <CTableRow color={rowColor}>
@@ -437,7 +440,7 @@ const NodesList = () => {
                                     { label: t('Group'), value: node.group_name },
                                     { label: t('Location'), value: node.location },
                                     { label: t('Type'), value: typeLink },
-                                    { label: t('Last heartbeat'), value: heartbeat },
+                                    { label: t('Devices answering'), value: heartbeat },
                                   ]}
                                 />
                                 <NodeDetailRow node={node} />

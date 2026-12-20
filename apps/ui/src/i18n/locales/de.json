@@ -1106,5 +1106,10 @@
   "Since the row opened - the changes appear as they come": "Seit die Zeile offen ist - Änderungen erscheinen, sobald sie kommen",
   "The device does not answer (EdgeX: DOWN)": "Das Gerät antwortet nicht (EdgeX: DOWN)",
   "Node '{{name}}' does not answer: {{down}} of {{total}} devices down": "Knoten '{{name}}' antwortet nicht: {{down}} von {{total}} Geräten nicht erreichbar",
-  "{{down}} of {{total}} devices do not answer": "{{down}} von {{total}} Geräten antworten nicht"
+  "{{down}} of {{total}} devices do not answer": "{{down}} von {{total}} Geräten antworten nicht",
+  "Devices answering": "Geräte antworten",
+  "level {{level}}": "Stufe {{level}}",
+  "Some devices down": "Einige Geräte nicht erreichbar",
+  "All devices down": "Alle Geräte nicht erreichbar",
+  "A node's state comes from its devices: they answer, their heartbeat comes, their node's Last Will says online (EdgeX: UP / DOWN). Warning - some of its devices do not answer, Error - none does.": "Der Zustand eines Knotens kommt von seinen Geräten: Sie antworten, ihr Heartbeat kommt, der Last Will des Knotens meldet online (EdgeX: UP / DOWN). Warnung - einige Geräte antworten nicht, Fehler - keines antwortet."
 }

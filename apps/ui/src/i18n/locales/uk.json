@@ -1106,5 +1106,10 @@
   "Since the row opened - the changes appear as they come": "Відколи відкрито рядок - зміни з'являються, щойно приходять",
   "The device does not answer (EdgeX: DOWN)": "Пристрій не відповідає (EdgeX: DOWN)",
   "Node '{{name}}' does not answer: {{down}} of {{total}} devices down": "Вузол '{{name}}' не відповідає: недоступно пристроїв - {{down}} з {{total}}",
-  "{{down}} of {{total}} devices do not answer": "Не відповідають пристрої: {{down}} з {{total}}"
+  "{{down}} of {{total}} devices do not answer": "Не відповідають пристрої: {{down}} з {{total}}",
+  "Devices answering": "Пристрої відповідають",
+  "level {{level}}": "рівень {{level}}",
+  "Some devices down": "Частина пристроїв недоступна",
+  "All devices down": "Усі пристрої недоступні",
+  "A node's state comes from its devices: they answer, their heartbeat comes, their node's Last Will says online (EdgeX: UP / DOWN). Warning - some of its devices do not answer, Error - none does.": "Стан вузла береться з його пристроїв: вони відповідають, від них приходить heartbeat, заповіт вузла каже online (EdgeX: UP / DOWN). Попередження - частина пристроїв не відповідає, помилка - не відповідає жоден."
 }

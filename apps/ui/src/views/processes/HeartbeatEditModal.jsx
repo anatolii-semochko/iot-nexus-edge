@@ -40,7 +40,7 @@ const levelOptionLabel = (type, level, messageLevels) => {
 // "off" (null - not monitored at this severity at all, AGENTS.md's
 // Heartbeating Control section) plus a skipped-ticks number input, only
 // enabled once a level is actually picked.
-const ThresholdRow = ({ type, label, value, onChange, messageLevels }) => {
+const ThresholdRow = ({ type, label, value, onChange, messageLevels, ticks = true }) => {
   // `!= null` (not `!== null`) - belt and braces against a sparse
   // `heartbeatControl` object (an entity whose column was never written
   // comes back missing this key entirely, `undefined`, not explicit
@@ -56,7 +56,9 @@ const ThresholdRow = ({ type, label, value, onChange, messageLevels }) => {
         <div className="text-body-secondary small">{label}</div>
       </CCol>
       <CCol xs="4">
+        {/* a node has no ticks (PLAN_LIVENESS.md) - its state comes from its devices' EdgeX states */}
         <CFormInput
+          className={ticks ? undefined : 'd-none'}
           size="sm"
           type="number"
           min={1}
@@ -135,19 +137,28 @@ const HeartbeatEditModal = ({ entry, onClose, onSaved }) => {
       </CModalHeader>
       <CModalBody>
         {saveError && <CAlert color="danger">{saveError}</CAlert>}
+        {entry.type === 'node' && (
+          <div className="small text-body-secondary mb-2">
+            {t(
+              "A node's state comes from its devices: they answer, their heartbeat comes, their node's Last Will says online (EdgeX: UP / DOWN). Warning - some of its devices do not answer, Error - none does.",
+            )}
+          </div>
+        )}
         <ThresholdRow
           type="warning"
-          label={t('Warning')}
+          label={entry.type === 'node' ? t('Some devices down') : t('Warning')}
           value={warning}
           onChange={setWarning}
           messageLevels={messageLevels}
+          ticks={entry.type !== 'node'}
         />
         <ThresholdRow
           type="error"
-          label={t('Error')}
+          label={entry.type === 'node' ? t('All devices down') : t('Error')}
           value={error_}
           onChange={setError_}
           messageLevels={messageLevels}
+          ticks={entry.type !== 'node'}
         />
       </CModalBody>
       <CModalFooter>

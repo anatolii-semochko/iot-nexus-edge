@@ -1106,5 +1106,10 @@
   "Since the row opened - the changes appear as they come": "Desde que se abrió la fila: los cambios aparecen según llegan",
   "The device does not answer (EdgeX: DOWN)": "El dispositivo no responde (EdgeX: DOWN)",
   "Node '{{name}}' does not answer: {{down}} of {{total}} devices down": "El nodo '{{name}}' no responde: {{down}} de {{total}} dispositivos caídos",
-  "{{down}} of {{total}} devices do not answer": "{{down}} de {{total}} dispositivos no responden"
+  "{{down}} of {{total}} devices do not answer": "{{down}} de {{total}} dispositivos no responden",
+  "Devices answering": "Dispositivos que responden",
+  "level {{level}}": "nivel {{level}}",
+  "Some devices down": "Algunos dispositivos caídos",
+  "All devices down": "Todos los dispositivos caídos",
+  "A node's state comes from its devices: they answer, their heartbeat comes, their node's Last Will says online (EdgeX: UP / DOWN). Warning - some of its devices do not answer, Error - none does.": "El estado de un nodo viene de sus dispositivos: responden, llega su latido, el último mensaje (Last Will) del nodo dice online (EdgeX: UP / DOWN). Aviso: algunos dispositivos no responden; error: no responde ninguno."
 }
