@@ -13,10 +13,12 @@ import (
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
 )
 
-// The liveness watch (PLAN_LIVENESS.md, stage 2): a device whose transport
+// The liveness watch (PLAN_LIVENESS.md, stages 2-4): a device whose transport
 // proves it alive by a repeated frame (transport.HeartbeatSource - CiA 301's
 // heartbeat, a node's own heartbeat frame) is set DOWN in EdgeX when that
-// frame falls silent longer than its timeout and UP when it comes back -
+// frame falls silent longer than its timeout and UP when it comes back; one
+// whose node announces itself (transport.PresenceSource - MQTT's Last Will)
+// follows that announcement -
 // EdgeX's own OperatingState, the same one the SDK sets for a device that
 // stops answering requests (AllowedFails). Nothing of NexusEdge's own: the
 // state lives in core-metadata, its change reaches the API as core-metadata's
@@ -75,24 +77,37 @@ func (d *NexusDriver) checkHeartbeat(dev models.Device, now time.Time, since map
 	if !ok {
 		return false
 	}
-	src, ok := t.(transport.HeartbeatSource)
-	if !ok {
-		return false
-	}
-	last, timeout, watched, err := src.Heartbeat(dev.Name, dev.Protocols[protocolTransport])
-	if !watched {
-		return false
-	}
-	if err != nil {
-		d.lc.Debugf("device %s: heartbeat: %s", dev.Name, err.Error())
-		return true
-	}
-	if _, ok := since[dev.Name]; !ok {
-		since[dev.Name] = now
-	}
+	props := dev.Protocols[protocolTransport]
 	want := models.OperatingState(models.Down)
-	if transport.HeartbeatAlive(now, since[dev.Name], last, timeout) {
-		want = models.OperatingState(models.Up)
+	reason := ""
+	if src, ok := t.(transport.PresenceSource); ok {
+		// a node that announces itself (MQTT Last Will) - its own word, as soon as the broker passes it
+		alive, known := src.Presence(dev.Name, props)
+		if !known {
+			return false
+		}
+		if alive {
+			want = models.OperatingState(models.Up)
+		}
+		reason = "its node's status is offline (Last Will)"
+	} else if src, ok := t.(transport.HeartbeatSource); ok {
+		last, timeout, watched, err := src.Heartbeat(dev.Name, props)
+		if !watched {
+			return false
+		}
+		if err != nil {
+			d.lc.Debugf("device %s: heartbeat: %s", dev.Name, err.Error())
+			return true
+		}
+		if _, ok := since[dev.Name]; !ok {
+			since[dev.Name] = now
+		}
+		if transport.HeartbeatAlive(now, since[dev.Name], last, timeout) {
+			want = models.OperatingState(models.Up)
+		}
+		reason = fmt.Sprintf("no heartbeat for %s", timeout)
+	} else {
+		return false
 	}
 	if dev.OperatingState == want {
 		return true
@@ -102,9 +117,9 @@ func (d *NexusDriver) checkHeartbeat(dev models.Device, now time.Time, since map
 		return true
 	}
 	if want == models.OperatingState(models.Down) {
-		d.lc.Warnf("device %s: no heartbeat for %s - DOWN", dev.Name, timeout)
+		d.lc.Warnf("device %s: %s - DOWN", dev.Name, reason)
 	} else {
-		d.lc.Infof("device %s: heartbeat back - UP", dev.Name)
+		d.lc.Infof("device %s: alive again - UP", dev.Name)
 	}
 	return true
 }

@@ -139,3 +139,12 @@ func HeartbeatAlive(now, watchedSince, last time.Time, timeout time.Duration) bo
 	}
 	return now.Sub(last) <= timeout
 }
+
+// PresenceSource is implemented by a transport whose nodes announce their own
+// presence - MQTT's Last Will: a node publishes `online` (retained) on
+// connect and registers `offline` as its will, which the broker publishes
+// when the node vanishes (Keep Alive). known false - the device's node never
+// announced (no status topic): not watched this way.
+type PresenceSource interface {
+	Presence(deviceName string, props models.ProtocolProperties) (alive bool, known bool)
+}
