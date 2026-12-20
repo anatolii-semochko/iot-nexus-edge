@@ -40,6 +40,9 @@ const (
 	abortTransfer    = 0x08000020
 	abortDeviceState = 0x08000022
 	abortNoData      = 0x08000024
+	// the device behind the object does not answer (EdgeX DOWN - iot PLAN_LIVENESS.md): CiA 301's
+	// "access failed due to a hardware error"
+	abortHardware = 0x06060000
 )
 
 // Commander sends a device's command as the person a process acts for.
@@ -69,6 +72,8 @@ type object struct {
 
 // Node is one canopen-device process's CANopen node on its bus.
 type Node struct {
+	// down - a device does not answer (EdgeX DOWN); nil - none is
+	down     func(deviceID int) bool
 	dial     Dial
 	cmd      Commander
 	value    ValueOf
@@ -142,6 +147,9 @@ func (n *Node) dictionary(c *Config) map[uint32]object {
 		t := c.Tags[i]
 		o := object{name: t.Name, size: dataTypes[t.DataType].size}
 		o.read = func() ([]byte, uint32) {
+			if n.down != nil && n.down(t.DeviceID) {
+				return nil, abortHardware
+			}
 			v, ok := n.value(t.DeviceID)
 			if !ok {
 				return nil, abortNoData

@@ -10,7 +10,7 @@ ellos y el simulador, que puede sustituir a cualquiera de ellos.
 ![La página Dispositivos: cada dispositivo con su estado, su backend, su valor en vivo, su nodo y su tipo](screen:devices)
 
 - **Nodos** - los controladores y los equipos del bus: su tipo, grupo y
-  ubicación, su estado y el último heartbeat; los comandos y ajustes propios
+  ubicación, su estado - si sus dispositivos responden; los comandos y ajustes propios
   de un nodo.
 - **Dispositivos** - cada sensor y actuador con su valor en vivo, el nodo en
   el que está y el backend que lo lee; una fila abre su valor, su historial y

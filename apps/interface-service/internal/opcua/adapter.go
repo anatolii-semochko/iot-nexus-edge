@@ -119,6 +119,9 @@ func (a *Adapter) top() []string {
 	return a.tree.top
 }
 
+// deviceDown - a subscription's last "value" while its device is DOWN (a change to notify, never sent)
+type deviceDown struct{}
+
 func (a *Adapter) value(deviceID int) (any, bool) {
 	v, ok := a.values.Get(deviceID)
 	if !ok || v.Value == nil {
@@ -188,6 +191,10 @@ func (a *Adapter) Notify() {
 			continue
 		}
 		v, ok := a.value(it.tag.DeviceID)
+		// DOWN and back is a change too - a subscriber gets the Bad_CommunicationError, then the value
+		if a.values.Down(it.tag.DeviceID) {
+			v, ok = deviceDown{}, true
+		}
 		if old, had := a.last[vid]; ok && (!had || old != v) {
 			a.last[vid] = v
 			changed = append(changed, vid)
@@ -268,6 +275,9 @@ func (a *Adapter) write(it *item, v any) ua.StatusCode {
 	}
 	if !it.writable {
 		return refuse(ua.StatusBadNotWritable, "writes are off in the map or the tag is read-only", true)
+	}
+	if a.values.Down(it.tag.DeviceID) {
+		return refuse(ua.StatusBadCommunicationError, "the device does not answer (EdgeX DOWN)", false)
 	}
 	current, _ := a.value(it.tag.DeviceID)
 	value, ok := toDevice(current, v)

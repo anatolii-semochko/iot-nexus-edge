@@ -109,3 +109,42 @@ func SortedKeys(set map[string]struct{}) []string {
 	sort.Strings(out)
 	return out
 }
+
+// Validator is implemented by a transport that can check a device's own
+// properties before EdgeX accepts the device (the driver's ValidateDevice -
+// a new device or a changed binding), instead of the first read failing.
+// attributes / valueType are its profile's single resource's; nil when the
+// profile is not at hand - then only the transport properties are checked.
+type Validator interface {
+	Validate(deviceName string, props models.ProtocolProperties, valueType string, attributes map[string]any) error
+}
+
+// HeartbeatSource is implemented by a transport whose devices prove they are
+// alive by a frame they repeat on their own - CiA 301's heartbeat (CANopen
+// 0x700+node) or a node's own heartbeat frame - instead of by answering a
+// request (PLAN_LIVENESS.md, stage 2). For a device whose properties name such
+// a frame it returns when that frame last arrived (zero - not since the bus
+// opened) and how long a silence may last (the consumer heartbeat time, CiA
+// 301 object 0x1016); watched false - the device names none.
+type HeartbeatSource interface {
+	Heartbeat(deviceName string, props models.ProtocolProperties) (last time.Time, timeout time.Duration, watched bool, err error)
+}
+
+// HeartbeatAlive decides a watched device's liveness: its frame came within
+// `timeout`; none yet - alive while the watch itself is younger than `timeout`
+// (a node is given one period to be heard after a start, not marked DOWN at once).
+func HeartbeatAlive(now, watchedSince, last time.Time, timeout time.Duration) bool {
+	if last.IsZero() {
+		return now.Sub(watchedSince) <= timeout
+	}
+	return now.Sub(last) <= timeout
+}
+
+// PresenceSource is implemented by a transport whose nodes announce their own
+// presence - MQTT's Last Will: a node publishes `online` (retained) on
+// connect and registers `offline` as its will, which the broker publishes
+// when the node vanishes (Keep Alive). known false - the device's node never
+// announced (no status topic): not watched this way.
+type PresenceSource interface {
+	Presence(deviceName string, props models.ProtocolProperties) (alive bool, known bool)
+}

@@ -36,7 +36,6 @@ import { usePersistedState } from '../../hooks/usePersistedState'
 import { useLiveConnectionStatus } from '../../api/useLiveDevice'
 import { useNodesLiveState } from '../../api/useLiveNode'
 import RowStatusBadge from '../../components/table/RowStatusBadge'
-import { formatRelativeTime } from '../../utils/format'
 import NodeSettingsModal from './NodeSettingsModal'
 import AiButton from '../../components/ai/AiButton'
 import PageTitle from '../../components/PageTitle'
@@ -111,8 +110,24 @@ const matchesSearch = (node, search) => {
 // `heartbeatStopped`, which despite its name is only the "monitoring
 // paused" toggle and never flips on a real disconnect (found live,
 // 2026-08-15).
+// Since 2026-12-20 (PLAN_LIVENESS.md) the row shows the node's liveness as a fact - drawn by the API
+// from its devices' EdgeX OperatingStates (`liveness`: all of them DOWN - lost, some - degraded), whether
+// or not an alarm is set for it (`heartbeatStale` - the alarm's level, heartbeat_control).
 const nodeRowColor = (node, hideSimulation = false) =>
-  node.heartbeatStale === 'error' ? 'danger' : simulationTint(node.simulated, hideSimulation)
+  node.heartbeatStale === 'error' || node.liveness?.level === 'error'
+    ? 'danger'
+    : node.liveness?.level === 'warning'
+      ? 'warning'
+      : simulationTint(node.simulated, hideSimulation)
+
+// the reason on the status badge - how many of its devices do not answer
+const livenessTitle = (node) =>
+  node.liveness?.down
+    ? t('{{down}} of {{total}} devices do not answer', {
+        down: node.liveness.down,
+        total: node.liveness.total,
+      })
+    : undefined
 
 // Filter dropdown options, keyed by the exact rowColor value above ('' -
 // unset - means OK, the same "anything not danger/info" default
@@ -121,6 +136,7 @@ const STATUS_FILTER_OPTIONS = [
   { value: '', label: t('All statuses') },
   { value: 'ok', label: 'OK' },
   { value: 'danger', label: t('Error') },
+  { value: 'warning', label: t('Warning') },
   { value: 'info', label: t('Simulation') },
 ]
 
@@ -309,7 +325,7 @@ const NodesList = () => {
                         {t('Type')}
                       </CTableHeaderCell>
                       <CTableHeaderCell scope="col" className={WIDE_ONLY}>
-                        {t('Last heartbeat')}
+                        {t('Devices answering')}
                       </CTableHeaderCell>
                       <CTableHeaderCell scope="col" className="text-end">
                         <div className="d-flex justify-content-end align-items-center gap-2">
@@ -334,12 +350,16 @@ const NodesList = () => {
                       const noBorderWhenExpanded = expandedRow ? 'border-bottom-0' : undefined
                       const rowColor = nodeRowColor(node, hideSimulation)
                       const typeLink = <LibraryTypeLink kind="node" typeName={node.type} />
-                      const heartbeat = formatRelativeTime(node.last_heartbeat_at)
+                      // its physical devices that answer of all of them - EdgeX OperatingState (PLAN_LIVENESS.md);
+                      // "-" - none to judge (a simulated node, no physical devices)
+                      const heartbeat = node.liveness?.total
+                        ? `${node.liveness.total - node.liveness.down} / ${node.liveness.total}`
+                        : '-'
                       return (
                         <React.Fragment key={node.id}>
                           <CTableRow color={rowColor}>
                             <CTableDataCell className={noBorderWhenExpanded}>
-                              <RowStatusBadge rowColor={rowColor} />
+                              <RowStatusBadge rowColor={rowColor} title={livenessTitle(node)} />
                             </CTableDataCell>
                             <CTableDataCell className={cx(WIDE_ONLY, noBorderWhenExpanded)}>
                               <NodeIcon iconPath={node.icon_path} />
@@ -389,8 +409,7 @@ const NodesList = () => {
                                       (!node.simulated && !node.can_enable_simulated) ||
                                       !can('devices.simulate', { node: node.id })
                                     }
-                                    activeColor="#e55353"
-                                    inactiveColor="#d3d3d3"
+                                    activeColor="var(--cui-danger)"
                                     ariaLabel={
                                       node.simulated
                                         ? t('{{name}} is simulated - switch to physical', {
@@ -421,7 +440,7 @@ const NodesList = () => {
                                     { label: t('Group'), value: node.group_name },
                                     { label: t('Location'), value: node.location },
                                     { label: t('Type'), value: typeLink },
-                                    { label: t('Last heartbeat'), value: heartbeat },
+                                    { label: t('Devices answering'), value: heartbeat },
                                   ]}
                                 />
                                 <NodeDetailRow node={node} />

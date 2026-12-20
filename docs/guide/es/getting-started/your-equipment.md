@@ -33,7 +33,9 @@ instalación entera.
    firmware y se une a su bus (CAN, Modbus, MQTT, Ethernet). En la página
    Nodos, su interruptor **físico / simulado** lo pasa a la unidad real en
    marcha, nodo a nodo, mientras el resto de la instalación sigue en la
-   simulación.
+   simulación. Un dispositivo suelto (un medidor en Modbus TCP, un sensor en
+   CAN) recibe su transporte y su dirección en sus ajustes (Dispositivos -> el
+   dispositivo -> Conexión).
 
 Los pasos 2 y 3 los puede hacer el asistente de IA: describa el equipo y él
 propone los nodos, los dispositivos y los procesos (Instalar); una persona los

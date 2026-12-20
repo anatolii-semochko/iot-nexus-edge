@@ -27,6 +27,8 @@ const (
 type Bus interface {
 	Exchange(bus, device string, req can.Frame, answerID uint32, timeout time.Duration) (can.Frame, error)
 	Send(bus, device string, f can.Frame) error
+	// LastFrame - when a frame of `id` last arrived (a heartbeat consumer's view)
+	LastFrame(bus string, id uint32) (can.Frame, time.Time, bool, error)
 }
 
 // Transport is the CANopen implementation of transport.PhysicalTransport.
@@ -37,12 +39,13 @@ type Transport struct {
 	nmtStart bool
 
 	mu      sync.Mutex
-	started map[string]bool // bus/node -> the NMT start sent
+	started map[string]bool      // bus/node -> the NMT start sent
+	bootups map[string]time.Time // bus/node -> the last boot-up heartbeat handled
 }
 
 // New creates the CANopen transport over the CAN transport's buses.
 func New(lc logger.LoggingClient, bus Bus) (*Transport, error) {
-	t := &Transport{lc: lc, bus: bus, timeout: 500 * time.Millisecond, nmtStart: true, started: map[string]bool{}}
+	t := &Transport{lc: lc, bus: bus, timeout: 500 * time.Millisecond, nmtStart: true, started: map[string]bool{}, bootups: map[string]time.Time{}}
 	if raw := strings.TrimSpace(os.Getenv(envTimeout)); raw != "" {
 		ms, err := strconv.Atoi(raw)
 		if err != nil || ms <= 0 {
@@ -286,4 +289,70 @@ func fromResource(v any) (float64, error) {
 		return float64(x), nil
 	}
 	return 0, fmt.Errorf("unsupported value %T", v)
+}
+
+// Validate checks the object's address - bus, node, index - over the
+// profile's attributes (transport.Validator); without them only the bus.
+func (t *Transport) Validate(deviceName string, props models.ProtocolProperties, valueType string, attributes map[string]any) error {
+	if attributes == nil {
+		if _, ok := pick("bus", props, nil); !ok {
+			return fmt.Errorf("CANopen transport is missing required %q property", "bus")
+		}
+		return nil
+	}
+	_, err := placeOf(props, attributes)
+	return err
+}
+
+// Heartbeat implements transport.HeartbeatSource - CiA 301's heartbeat
+// consumer: a node repeats 0x700+node-ID (its NMT state in the byte) every
+// producer heartbeat time (its object 0x1017); the device's
+// `heartbeatTimeoutMs` is the consumer heartbeat time (object 0x1016) - how
+// long a silence may last. A device without it is not watched.
+func (t *Transport) Heartbeat(deviceName string, props models.ProtocolProperties) (time.Time, time.Duration, bool, error) {
+	raw, ok := props["heartbeatTimeoutMs"]
+	if !ok || fmt.Sprintf("%v", raw) == "" {
+		return time.Time{}, 0, false, nil
+	}
+	ms, err := strconv.Atoi(fmt.Sprintf("%v", raw))
+	if err != nil || ms <= 0 {
+		return time.Time{}, 0, false, fmt.Errorf("invalid %q property %v: a positive number of ms", "heartbeatTimeoutMs", raw)
+	}
+	p, err := placeOf(props, nil)
+	if err != nil {
+		// the address beyond the node (index) may come from the profile - only bus and node matter here
+		bus, okBus := pick("bus", props, nil)
+		node, okNode := pick("nodeId", props, nil)
+		if !okBus || !okNode {
+			return time.Time{}, 0, false, err
+		}
+		n, perr := parseUint(node, 8)
+		if perr != nil || n < 1 || n > 127 {
+			return time.Time{}, 0, false, fmt.Errorf("nodeId must be 1-127, got %q", node)
+		}
+		p = place{bus: bus, node: uint8(n)}
+	}
+	f, at, seen, err := t.bus.LastFrame(p.bus, cobHeartbeat+uint32(p.node))
+	if err == nil && seen && len(f.Data) > 0 && (f.Data[0] == StateBootup || f.Data[0] == StatePreOperational) {
+		t.rebooted(deviceName, p, at)
+	}
+	return at, time.Duration(ms) * time.Millisecond, true, err
+}
+
+// rebooted - the node's heartbeat says boot-up (CiA 301: the first heartbeat
+// after a reset) or pre-operational (the ones after it - the check may miss
+// the boot-up frame itself): the NMT master starts it again, as it did the
+// first time - once per such heartbeat, until it reports operational.
+func (t *Transport) rebooted(device string, p place, at time.Time) {
+	key := fmt.Sprintf("%s/%d", p.bus, p.node)
+	t.mu.Lock()
+	if !t.bootups[key].Before(at) {
+		t.mu.Unlock()
+		return
+	}
+	t.bootups[key] = at
+	delete(t.started, key)
+	t.mu.Unlock()
+	t.lc.Infof("CANopen: node %d on %s is not operational (boot-up / pre-operational) - starting it", p.node, p.bus)
+	t.start(device, p)
 }

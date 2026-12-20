@@ -9,6 +9,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { loadApiPlugins } from "./apiPlugins.js";
 import { config } from "./config.js";
 import { startEdgexPushBridge } from "./edgexPushBridge.js";
+import { reconcileNodeHeartbeats } from "./nodeHeartbeatReconcile.js";
 import { registerAccessGuard } from "./access/guard.js";
 import { logStreams } from "./logger.js";
 import { startMaintenance } from "./maintenance.js";
@@ -197,6 +198,11 @@ export async function startApiServer(): Promise<FastifyInstance> {
   // The project's own migrations (extraMigrations.ts) - after the core's
   // (run before this process started) and with the api up - so the api
   // plugins are already loaded; they hear of it via onProjectMigrationsApplied.
-  void runExtraMigrationsOnStart().catch((err) => app.log.error({ err }, "project migrations on start failed"));
+  // then a physical node's heartbeat onto its devices in EdgeX - the nodes installed before, a
+  // migration's bus_config.heartbeat included (PLAN_LIVENESS.md)
+  void runExtraMigrationsOnStart()
+    .catch((err) => app.log.error({ err }, "project migrations on start failed"))
+    .then(() => reconcileNodeHeartbeats())
+    .catch((err: unknown) => app.log.warn({ err }, "node heartbeat reconcile failed"));
   return app;
 }

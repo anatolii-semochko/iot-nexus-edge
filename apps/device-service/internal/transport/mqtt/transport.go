@@ -11,6 +11,7 @@ package mqtt
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -59,6 +60,7 @@ type Transport struct {
 	latest   map[string]sample  // state topic -> latest payload
 	bindings map[string]binding // state topic -> EdgeX device it pushes as
 	topics   map[string]string  // EdgeX device name -> its state topic
+	presence map[string]bool    // node -> its last status (online / offline)
 	sink     func(*sdkModels.AsyncValues)
 
 	// the broker link's traffic (Communication -> Buses) and the frame monitor's log
@@ -160,6 +162,7 @@ func New(lc logger.LoggingClient) (*Transport, error) {
 		latest:   make(map[string]sample),
 		bindings: make(map[string]binding),
 		topics:   make(map[string]string),
+		presence: make(map[string]bool),
 	}
 
 	opts := paho.NewClientOptions().
@@ -192,11 +195,50 @@ func (t *Transport) onConnect(c paho.Client) {
 	t.mu.Unlock()
 	topic := stateSubscription(t.cfg.TopicRoot)
 	token := c.Subscribe(topic, qos, t.onState)
+	statusTopic := statusSubscription(t.cfg.TopicRoot)
+	statusToken := c.Subscribe(statusTopic, qos, t.onStatus)
 	go func() {
 		if token.Wait() && token.Error() != nil {
 			t.lc.Errorf("MQTT transport: subscribing to %s: %s", topic, token.Error().Error())
 		}
+		if statusToken.Wait() && statusToken.Error() != nil {
+			t.lc.Errorf("MQTT transport: subscribing to %s: %s", statusTopic, statusToken.Error().Error())
+		}
 	}()
+}
+
+// onStatus keeps each node's presence - its retained `online` and its Last
+// Will `offline` (PLAN_LIVENESS.md, stage 4); an empty payload clears it.
+func (t *Transport) onStatus(_ paho.Client, msg paho.Message) {
+	node := nodeOfStatus(t.cfg.TopicRoot, msg.Topic())
+	if node == "" {
+		return
+	}
+	payload := strings.ToLower(strings.TrimSpace(string(msg.Payload())))
+	t.record("in", msg.Topic(), msg.Payload(), false, "", nil)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	switch payload {
+	case statusOnline:
+		t.presence[node] = true
+	case statusOffline:
+		t.presence[node] = false
+	case "":
+		delete(t.presence, node)
+	}
+}
+
+// Presence implements transport.PresenceSource - the device's node's last
+// status; known false while the node never announced one.
+func (t *Transport) Presence(deviceName string, props models.ProtocolProperties) (bool, bool) {
+	dev, err := deviceConfigFrom(deviceName, props)
+	if err != nil {
+		return false, false
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	alive, known := t.presence[dev.Node]
+	return alive, known
 }
 
 // onState caches every state payload (for Read) and, for a topic bound to
@@ -404,4 +446,10 @@ func (t *Transport) Write(deviceName string, props models.ProtocolProperties, re
 func (t *Transport) Close() error {
 	t.client.Disconnect(250)
 	return nil
+}
+
+// Validate checks the node / device topic segments (transport.Validator).
+func (t *Transport) Validate(deviceName string, props models.ProtocolProperties, valueType string, attributes map[string]any) error {
+	_, err := deviceConfigFrom(deviceName, props)
+	return err
 }

@@ -143,17 +143,19 @@ func (s *Server) Report(ctx context.Context) {
 			r.warnings = append(r.warnings, api.Message{Code: "map_problem_" + strconv.Itoa(i), Level: 1, Text: p})
 		}
 		if m := served[id]; m != nil {
-			missing := 0
+			missing, down := 0, 0
 			for _, t := range m.Tags {
 				v, _ := s.values.Get(t.DeviceID)
-				if _, ok := values.Number(v); !ok {
+				if v.Down {
+					down++
+				} else if _, ok := values.Number(v); !ok {
 					missing++
 				}
 			}
 			r.metrics = map[string]any{
 				"serving": true, "unitId": int(m.UnitID), "tags": len(m.Tags), "writesEnabled": m.Writes,
-				"tagsWithoutValue": missing,
-				"requests":         st.Reads + st.Writes, "writesDone": st.Writes, "refused": st.Refused, "errors": st.Errors,
+				"tagsWithoutValue": missing, "tagsDeviceDown": down,
+				"requests": st.Reads + st.Writes, "writesDone": st.Writes, "refused": st.Refused, "errors": st.Errors,
 			}
 			if st.LastClient != "" {
 				r.metrics["lastClient"] = st.LastClient
@@ -168,6 +170,10 @@ func (s *Server) Report(ctx context.Context) {
 			if missing > 0 {
 				r.warnings = append(r.warnings, api.Message{Code: "tags_without_value", Level: 1,
 					Text: fmt.Sprintf("%d of %d tags have no value - a client reading them gets exception 04", missing, len(m.Tags))})
+			}
+			if down > 0 {
+				r.warnings = append(r.warnings, api.Message{Code: "tags_device_down", Level: 1,
+					Text: fmt.Sprintf("%d of %d tags are on devices that do not answer - a client reading them gets exception 0B", down, len(m.Tags))})
 			}
 		}
 		reports = append(reports, r)
@@ -241,12 +247,18 @@ func (s *Server) read(unit uint8, client, table string, addr, quantity uint16) (
 	}
 	// the values first (one read lock), then the registers
 	nums := make([]float64, len(spans))
-	missing := false
+	missing, down := false, false
 	for i, sp := range spans {
 		v, _ := s.values.Get(sp.Tag.DeviceID)
 		n, ok := values.Number(v)
 		nums[i] = n
 		missing = missing || !ok
+		down = down || v.Down
+	}
+	if down {
+		// a device behind the tag does not answer (EdgeX DOWN) - Modbus's own word for it: exception 0x0B,
+		// gateway target device failed to respond (Nexus Edge is the gateway to it)
+		return nil, s.fail(st, false, mb.ErrGWTargetFailedToRespond)
 	}
 	if missing {
 		return nil, s.fail(st, false, mb.ErrServerDeviceFailure)
@@ -291,6 +303,11 @@ func (s *Server) write(unit uint8, client, table string, addr uint16, regs []uin
 	for i := range spans {
 		if !spans[i].Tag.Writable() {
 			return refuse(&spans[i], "the tag is read-only", mb.ErrIllegalFunction)
+		}
+	}
+	for i := range spans {
+		if s.values.Down(spans[i].Tag.DeviceID) {
+			return refuse(&spans[i], "the device does not answer (EdgeX DOWN)", mb.ErrGWTargetFailedToRespond)
 		}
 	}
 	// the API client's own timeout bounds each command

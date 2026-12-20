@@ -194,7 +194,7 @@ services:
       # the OPC UA server (opcua-server processes): the port in the container, the host
       # names it tells clients to use (the published host's), the namespace
       OPCUA_LISTEN_PORT: 4840
-      OPCUA_ADVERTISE_HOSTS: ${OPCUA_ADVERTISE_HOSTS:-localhost}
+      OPCUA_ADVERTISE_HOSTS: ${OPCUA_ADVERTISE_HOSTS:-localhost,127.0.0.1}
       OPCUA_NAMESPACE_URI: ${OPCUA_NAMESPACE_URI:-urn:nexus-edge}
       # the CANopen nodes (canopen-device processes): the identity's vendor id (hex; empty - 0, none assigned)
       CANOPEN_VENDOR_ID: ${CANOPEN_VENDOR_ID:-}

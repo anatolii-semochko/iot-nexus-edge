@@ -89,6 +89,7 @@ func (a *Adapter) RefreshMaps(ctx context.Context) error {
 			n.Close()
 		}
 		n := newNode(cfg, a.dial, a.api, a.value, a.writes, a.vendorID, a.log)
+		n.down = a.values.Down
 		a.nodes[p.ID] = n
 		go n.Run()
 	}

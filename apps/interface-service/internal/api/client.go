@@ -39,6 +39,9 @@ type Value struct {
 	Value  any    `json:"value"`
 	At     *int64 `json:"at"`
 	Source string `json:"source"`
+	// Down - the device's EdgeX OperatingState is DOWN (it does not answer - iot PLAN_LIVENESS.md);
+	// each interface says so in its own standard
+	Down bool `json:"down,omitempty"`
 }
 
 // StatusError is an API answer other than 2xx.

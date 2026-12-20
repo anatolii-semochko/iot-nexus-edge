@@ -119,8 +119,9 @@ func (a *Adapter) Sync() {
 		}
 		return v.Value, true
 	}
+	down := func(id int) bool { return a.values.Down(id) }
 	for _, n := range nodes {
-		n.Sync(value)
+		n.Sync(value, down)
 	}
 }
 

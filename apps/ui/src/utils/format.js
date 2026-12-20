@@ -149,3 +149,14 @@ export function userTitle(user, suffix) {
   const title = `${userRoleLabel(user)} ${user.display_name ?? user.username}`
   return suffix ? `${title} · ${suffix}` : title
 }
+
+/**
+ * A measured number as a person reads it: binary floating-point noise cut off
+ * (0.036000000000000004 -> 0.036, 0.1 + 0.2 -> 0.3) at 12 significant digits -
+ * far beyond any sensor's precision, so no real digit is lost. Not a rounding
+ * to a fixed number of decimals - a device's own scale stays visible.
+ */
+export function formatNumber(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return value
+  return Number(value.toPrecision(12))
+}

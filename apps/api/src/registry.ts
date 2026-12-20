@@ -6,9 +6,11 @@ import { parse as parseYaml } from "yaml";
 
 import { logCommand } from "./commandLog.js";
 import { pool } from "./db.js";
-import { addEdgeXDevice, deleteEdgeXDevice, EdgeXError } from "./edgex.js";
+import { addEdgeXDevice, deleteEdgeXDevice, EdgeXError, getEdgeXDeviceProtocols, updateEdgeXDeviceProtocols } from "./edgex.js";
 import { resolveAbsDir } from "./libraryCatalog.js";
+import { forgetDevice } from "./deviceReadErrors.js";
 import { logger } from "./logger.js";
+import { withNodeHeartbeat } from "./nodeHeartbeat.js";
 
 // The Device Registry's writes through the API (Nexus Edge AI Assistant,
 // stage 8 - nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-17): until now a
@@ -38,7 +40,12 @@ export class RegistryError extends Error {
 }
 
 interface NodeYaml {
-  bus?: { type?: string };
+  // `heartbeat` (PLAN_LIVENESS.md, 2026-12-20) - how the node proves it is alive on its bus, as CiA 301's
+  // heartbeat consumer sees it: `timeoutMs` - how long a silence may last (the consumer heartbeat time,
+  // object 0x1016), `canId` - the frame it repeats (its own CAN heartbeat; a CANopen node - 0x700+node-ID,
+  // none needed). Every device of a physical node gets them in its transport (heartbeatCanId /
+  // heartbeatTimeoutMs) - the device-service watches them and sets the EdgeX OperatingState.
+  bus?: { type?: string; heartbeat?: { canId?: string | number; timeoutMs?: number } };
   parents?: string[];
   supports?: string[];
   devices?: { role: string; type: string; name?: string }[];
@@ -114,6 +121,31 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+// The transports the device-service registers (driver.Initialize); each reads its own keys
+// from `transport` and checks them itself (ValidateDevice, then the first read).
+export const DEVICE_TRANSPORTS = ["modbus", "can", "canopen", "mqtt"] as const;
+
+/**
+ * A physical binding as EdgeX keeps it: `type` one of DEVICE_TRANSPORTS, every
+ * other key a scalar written as a string (EdgeX protocol properties), the
+ * empty ones dropped - an unset key falls back to the device type's profile.
+ */
+export function normalizeTransport(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new RegistryError("a physical device needs transport {type, ...}");
+  const input = raw as Record<string, unknown>;
+  const type = typeof input.type === "string" ? input.type.trim().toLowerCase() : "";
+  if (!(DEVICE_TRANSPORTS as readonly string[]).includes(type))
+    throw new RegistryError(`transport.type is one of ${DEVICE_TRANSPORTS.join(", ")}`);
+  const out: Record<string, string> = { type };
+  for (const [key, value] of Object.entries(input)) {
+    if (key === "type" || value === null || value === undefined) continue;
+    if (typeof value === "object") throw new RegistryError(`transport.${key} is a plain value`);
+    const v = String(value).trim();
+    if (v) out[key] = v;
+  }
+  return out;
+}
+
 export interface NewDevice {
   type: string;
   name: string;
@@ -133,7 +165,7 @@ export async function checkDevice(input: NewDevice): Promise<{ type: DeviceType;
   if (!input.name?.trim()) throw new RegistryError("name is required");
   const backend = input.backend ?? "virtual";
   if (backend !== "virtual" && backend !== "physical") throw new RegistryError("backend must be virtual or physical");
-  if (backend === "physical" && typeof input.transport?.type !== "string") throw new RegistryError("a physical device needs transport {type, ...}");
+  if (backend === "physical") normalizeTransport(input.transport);
   if (input.nodeId == null) return { type, nodeKey: "standalone" };
   const node = (await pool.query<{ id: number; type: string }>("SELECT id, type FROM nodes WHERE id = $1", [input.nodeId])).rows[0];
   if (!node) throw new RegistryError(`no node ${input.nodeId}`, 404);
@@ -157,7 +189,7 @@ export async function createDevice(input: NewDevice, actorUserId: number, source
   for (let i = 2; (await pool.query("SELECT 1 FROM devices WHERE edgex_device_name = $1", [edgexName])).rowCount; i++) edgexName = `${base}-${i}`;
 
   const protocols: Record<string, Record<string, unknown>> =
-    backend === "virtual" ? { backend: { mode: "virtual" } } : { backend: { mode: "physical" }, transport: input.transport! };
+    backend === "virtual" ? { backend: { mode: "virtual" } } : { backend: { mode: "physical" }, transport: normalizeTransport(input.transport) };
   try {
     await addEdgeXDevice({ name: edgexName, profileName: type.profileName, description: input.name, labels: type.labels, protocols });
   } catch (err) {
@@ -213,7 +245,7 @@ export async function checkNode(input: NewNode): Promise<{ nodeType: NodeYaml & 
   }
   const backend = input.backend ?? "virtual";
   if (backend !== "virtual" && backend !== "physical") throw new RegistryError("backend must be virtual or physical");
-  if (backend === "physical" && typeof input.transport?.type !== "string") throw new RegistryError("a physical node's devices need transport {type, ...}");
+  if (backend === "physical") normalizeTransport(input.transport);
   const declared = nodeType.devices ?? [];
   const roles = input.roles ?? declared.map((d) => d.role);
   const unknown = roles.filter((r) => !declared.some((d) => d.role === r));
@@ -246,11 +278,12 @@ export async function createNode(input: NewNode, actorUserId: number, source: st
     )
   ).rows[0].id;
   const deviceIds: number[] = [];
+  const transport = backend === "physical" ? withNodeHeartbeat(input.transport, nodeType.bus?.heartbeat) : input.transport;
   try {
     for (const d of devices) {
       deviceIds.push(
         await createDevice(
-          { type: d.type, name: d.name ?? `${input.name.trim()} ${d.role}`, nodeId, role: d.role, backend, transport: input.transport },
+          { type: d.type, name: d.name ?? `${input.name.trim()} ${d.role}`, nodeId, role: d.role, backend, transport },
           actorUserId,
           source,
         ),
@@ -270,6 +303,7 @@ export async function deleteDevice(id: number, actorUserId: number, source: stri
   if (!d) throw new RegistryError("device not found", 404);
   await logCommand({ deviceId: id, action: "delete", source, actorUserId });
   await pool.query("DELETE FROM devices WHERE id = $1", [id]);
+  forgetDevice(id);
   for (const name of [d.edgex_device_name, d.edgex_device_name_simulated]) if (name) await deleteEdgeXDevice(name);
 }
 
@@ -279,4 +313,56 @@ export async function deleteNode(id: number, actorUserId: number, source: string
   if ((await pool.query("SELECT 1 FROM nodes WHERE parent_id = $1", [id])).rowCount) throw new RegistryError("the node has modules (child nodes) - delete them first", 409);
   for (const d of (await pool.query<{ id: number }>("SELECT id FROM devices WHERE node_id = $1", [id])).rows) await deleteDevice(d.id, actorUserId, source);
   await pool.query("DELETE FROM nodes WHERE id = $1", [id]);
+}
+
+/** A device's backend and physical binding as core-metadata holds them (the device-service reads them from there). */
+export interface DeviceBinding {
+  backend: "virtual" | "physical";
+  transport: Record<string, string> | null;
+}
+
+async function edgexNameOf(id: number): Promise<string> {
+  const d = (await pool.query<{ edgex_device_name: string | null }>("SELECT edgex_device_name FROM devices WHERE id = $1", [id])).rows[0];
+  if (!d) throw new RegistryError("device not found", 404);
+  if (!d.edgex_device_name) throw new RegistryError("the device has no EdgeX registration - nothing to bind", 409);
+  return d.edgex_device_name;
+}
+
+export async function getDeviceBinding(id: number): Promise<DeviceBinding> {
+  const name = await edgexNameOf(id);
+  const protocols = await getEdgeXDeviceProtocols(name);
+  if (!protocols) throw new RegistryError(`EdgeX has no device ${name}`, 409);
+  const physical = protocols.backend?.mode === "physical";
+  const transport = physical && protocols.transport ? Object.fromEntries(Object.entries(protocols.transport).map(([k, v]) => [k, String(v)])) : null;
+  return { backend: physical ? "physical" : "virtual", transport };
+}
+
+/**
+ * Rebinds a device (Devices -> the device's settings): virtual <-> physical or
+ * another transport / address. A commissioning change, not a live toggle
+ * (AGENTS.md section 6) - the device-service takes it on the next read, no
+ * restart; the value it had is not carried over. The other protocol blocks
+ * (a virtual device's seed) are kept.
+ */
+export async function setDeviceBinding(id: number, input: DeviceBinding, actorUserId: number, source: string): Promise<DeviceBinding> {
+  const backend = input.backend;
+  if (backend !== "virtual" && backend !== "physical") throw new RegistryError("backend must be virtual or physical");
+  const transport = backend === "physical" ? normalizeTransport(input.transport) : null;
+  const name = await edgexNameOf(id);
+  const current = await getEdgeXDeviceProtocols(name);
+  if (!current) throw new RegistryError(`EdgeX has no device ${name}`, 409);
+  const protocols: Record<string, Record<string, unknown>> = { ...current, backend: { mode: backend } };
+  if (transport) protocols.transport = transport;
+  else delete protocols.transport;
+  try {
+    await updateEdgeXDeviceProtocols(name, protocols);
+  } catch (err) {
+    if (err instanceof EdgeXError) throw new RegistryError(err.message, err.status >= 500 ? 502 : 400);
+    throw err;
+  }
+  await pool.query("UPDATE devices SET backend = $1, updated_at = now() WHERE id = $2", [backend, id]);
+  // a new connection - the old one's failure says nothing about it
+  forgetDevice(id);
+  await logCommand({ deviceId: id, action: "config", value: { binding: { backend, transport } }, source, actorUserId });
+  return { backend, transport };
 }

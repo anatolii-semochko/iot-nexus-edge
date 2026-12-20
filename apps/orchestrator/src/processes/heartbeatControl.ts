@@ -10,14 +10,14 @@
 // own staleness (detecting that is the entire point of an independent
 // watchdog).
 //
-// Nodes are now evaluated here too (added 2026-08-09, AGENTS_TO_DO.md
-// "НОДА КОНТРОЛЮ") - the control-node's own `Heartbeat` device resource
-// is the first real heartbeat producer for a node, touched via
-// controlNode.ts's own runner calling POST /nodes/heartbeat. Devices
-// still aren't evaluated - still no real heartbeat producer for that
-// kind (confirmed scope with the user: processes first since they
-// already had a natural 1s tick driver, nodes next once a real producer
-// existed, devices whenever one shows up for them too).
+// Nodes are evaluated here too - since 2026-12-20 (PLAN_LIVENESS.md) from
+// the state the API draws from the node's physical devices' EdgeX
+// OperatingStates (`heartbeatStale`, `liveness`: every device DOWN - the
+// node lost, some - degraded), set by the device-service with the
+// protocols' own mechanisms (CANopen heartbeat consumer, MQTT Last Will,
+// the SDK's AllowedFails). No ticks and no touched counter for a node:
+// the timing lives at the device. Devices themselves are watched by that
+// same OperatingState, not here.
 //
 // A `simulated` node (partial physical network, AGENTS_TO_DO.md,
 // 2026-08-09/10) is skipped entirely, not just quietly stale - there is
@@ -141,6 +141,21 @@ async function notifyStalenessChanges(nodes: NodeRecord[]): Promise<void> {
   }
 }
 
+// A node's alarm - from the state the API drew (heartbeatStale / liveness); the levels its heartbeat_control gives.
+function evaluateNodes(nodes: NodeRecord[], errorEntries: MessageInput[], warningEntries: MessageInput[]): void {
+  for (const node of nodes) {
+    const { warning, error } = node.heartbeat_control;
+    const down = node.liveness?.down ?? 0;
+    const total = node.liveness?.total ?? 0;
+    const text = wem("Node '{{name}}' does not answer: {{down}} of {{total}} devices down", { name: node.name, down, total });
+    if (node.heartbeatStale === "error" && error) {
+      errorEntries.push({ code: `stale_node_${node.id}`, level: error.level, ...text });
+    } else if (node.heartbeatStale !== "ok" && warning) {
+      warningEntries.push({ code: `stale_node_${node.id}`, level: warning.level, ...text });
+    }
+  }
+}
+
 export async function runHeartbeatControl(process: ProcessRecord): Promise<void> {
   let processes: ProcessRecord[];
   let nodes: NodeRecord[];
@@ -163,7 +178,7 @@ export async function runHeartbeatControl(process: ProcessRecord): Promise<void>
   const warningEntries: MessageInput[] = [];
 
   evaluate("process", processes, errorEntries, warningEntries);
-  evaluate("node", nodes, errorEntries, warningEntries);
+  evaluateNodes(nodes, errorEntries, warningEntries);
   await notifyStalenessChanges(nodes);
 
   // Same row-highlight convention as resourceMonitor.ts - the boolean

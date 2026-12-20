@@ -12,18 +12,30 @@
 // for each ordinary core-command read/write, and those already went
 // through the Device API's own read path - processing them here too would
 // publish every polled reading twice.
+//
+// It also listens to core-metadata's system events for devices
+// (PLAN_LIVENESS.md, 2026-12-20): a device's OperatingState - UP / DOWN, the
+// EdgeX standard for "does it answer" - reaches the UI as it changes
+// (routes/devices.ts publishOperatingState).
 
 import mqtt from "mqtt";
 
 import { config } from "./config.js";
-import { normalizeReading, type EdgeXReading } from "./edgex.js";
+import { setOperatingState } from "./deviceOperatingStates.js";
+import { listEdgeXDevices, normalizeReading, type EdgeXReading } from "./edgex.js";
 import { logger } from "./logger.js";
-import { publishPushedReading } from "./routes/devices.js";
+import { publishOperatingState, publishPushedReading } from "./routes/devices.js";
 
 // Must match device-service's transport.PushTag.
 const PUSH_TAG = "nexusPush";
 // Every device event EdgeX publishes: edgex/events/device/<service>/<profile>/<device>/<source>.
 const EVENTS_TOPIC = "edgex/events/device/#";
+// core-metadata's device changes: edgex/system-events/core-metadata/device/<action>/<service>/<profile>.
+const SYSTEM_TOPIC = "edgex/system-events/core-metadata/device/#";
+
+interface SystemEnvelope {
+  payload?: { type?: string; action?: string; details?: { name?: string; operatingState?: string } };
+}
 
 interface BusEnvelope {
   payload?: {
@@ -35,7 +47,19 @@ interface BusEnvelope {
   };
 }
 
+/** Every device's OperatingState as core-metadata holds it now - then the system events keep it current. */
+async function loadOperatingStates(): Promise<void> {
+  try {
+    for (const d of await listEdgeXDevices()) setOperatingState(d.name, d.operatingState);
+    logger.info("device operating states loaded");
+  } catch (err) {
+    logger.warn({ err }, "device operating states: core-metadata not reachable - retrying");
+    setTimeout(() => void loadOperatingStates(), config.edgex.messageBus.statesRetryMs);
+  }
+}
+
 export function startEdgexPushBridge(): void {
+  void loadOperatingStates();
   const { host, port } = config.edgex.messageBus;
   if (!host) {
     logger.warn("EDGEX_MESSAGEBUS_HOST not set - device pushes will not be bridged (polling still works)");
@@ -47,13 +71,14 @@ export function startEdgexPushBridge(): void {
   const client = mqtt.connect({ host, port, clientId: config.edgex.messageBus.clientId, clean: true });
   client.on("connect", () => {
     logger.info({ host, port }, "EdgeX push bridge connected");
-    client.subscribe(EVENTS_TOPIC, { qos: 0 }, (err) => {
+    client.subscribe([EVENTS_TOPIC, SYSTEM_TOPIC], { qos: 0 }, (err) => {
       if (err) logger.error({ err }, "EdgeX push bridge: subscribe failed");
     });
   });
   client.on("error", (err) => logger.warn({ err }, "EdgeX push bridge: connection error"));
-  client.on("message", (_topic, payload) => {
-    void handleMessage(payload).catch((err) => logger.warn({ err }, "EdgeX push bridge: failed to handle event"));
+  client.on("message", (topic, payload) => {
+    const handle = topic.startsWith("edgex/system-events/") ? handleSystemEvent : handleMessage;
+    void handle(payload).catch((err) => logger.warn({ err, topic }, "EdgeX push bridge: failed to handle event"));
   });
 }
 
@@ -70,4 +95,12 @@ async function handleMessage(payload: Buffer): Promise<void> {
   if (delivered === 0) {
     logger.debug({ edgexDevice: event.deviceName }, "EdgeX push bridge: no active Device for this EdgeX device");
   }
+}
+
+async function handleSystemEvent(payload: Buffer): Promise<void> {
+  const event = (JSON.parse(payload.toString("utf8")) as SystemEnvelope).payload;
+  if (event?.type !== "device" || event.action === "delete") return;
+  const { name, operatingState } = event.details ?? {};
+  if (!name || !operatingState) return;
+  await publishOperatingState(name, operatingState);
 }

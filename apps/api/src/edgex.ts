@@ -2,6 +2,7 @@
 // the Devices API needs today. Not a general-purpose EdgeX SDK.
 
 import { config } from "./config.js";
+import { edgexReason } from "./edgexReason.js";
 
 /**
  * An EdgeX call that returned a non-2xx response. Carries the *EdgeX*
@@ -14,11 +15,14 @@ export class EdgeXError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    // the device-service's own words, without EdgeX's wrapping - for a person (a device's read error)
+    public readonly reason?: string,
   ) {
     super(message);
     this.name = "EdgeXError";
   }
 }
+
 
 export interface EdgeXDeviceStatus {
   name: string;
@@ -119,7 +123,10 @@ export async function readValue(deviceName: string, commandName: string): Promis
   const url = `${config.edgex.coreCommandUrl}/api/v3/device/name/${encodeURIComponent(deviceName)}/${encodeURIComponent(commandName)}`;
   const res = await fetch(url);
   if (!res.ok) {
-    throw new EdgeXError(`core-command GET ${deviceName}/${commandName} failed: ${res.status}`, res.status);
+    // EdgeX answers {message} - the device-service's reason (a bus timeout, no connection)
+    const text = await res.text().catch(() => "");
+    const reason = text ? edgexReason(text) : "";
+    throw new EdgeXError(`core-command GET ${deviceName}/${commandName} failed: ${res.status}${reason ? ` - ${reason}` : ""}`, res.status, reason || undefined);
   }
   const body = (await res.json()) as CoreCommandReadResponse;
   const reading = body.event.readings.find((r) => r.resourceName === commandName) ?? body.event.readings[0];
@@ -199,4 +206,36 @@ export async function addEdgeXDevice(device: EdgeXDeviceInput): Promise<void> {
 export async function deleteEdgeXDevice(name: string): Promise<void> {
   const res = await fetch(`${config.edgex.coreMetadataUrl}/api/v3/device/name/${encodeURIComponent(name)}`, { method: "DELETE" });
   if (!res.ok && res.status !== 404) throw new EdgeXError(`core-metadata DELETE device ${name} failed: ${res.status} ${await res.text()}`, res.status);
+}
+
+/** A device's protocol properties in core-metadata (`null` - not registered). */
+export async function getEdgeXDeviceProtocols(name: string): Promise<Record<string, Record<string, unknown>> | null> {
+  const res = await fetch(`${config.edgex.coreMetadataUrl}/api/v3/device/name/${encodeURIComponent(name)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new EdgeXError(`core-metadata GET device ${name} failed: ${res.status} ${await res.text()}`, res.status);
+  const body = (await res.json()) as { device?: { protocols?: Record<string, Record<string, unknown>> } };
+  return body.device?.protocols ?? {};
+}
+
+/**
+ * Replaces a device's protocol properties in core-metadata. The device-service
+ * validates them first (ValidateDevice - a refusal comes back as the item's
+ * status) and takes them through its UpdateDevice callback, no restart: every
+ * read and write resolves the backend from the protocols it is handed.
+ */
+export async function updateEdgeXDeviceProtocols(name: string, protocols: Record<string, Record<string, unknown>>): Promise<void> {
+  const res = await fetch(`${config.edgex.coreMetadataUrl}/api/v3/device`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify([{ apiVersion: "v3", device: { name, protocols } }]),
+  });
+  const text = await res.text();
+  let item: { statusCode?: number; message?: string } | undefined;
+  try {
+    item = (JSON.parse(text) as { statusCode?: number; message?: string }[])[0];
+  } catch {
+    // not the batch answer - the HTTP status says it
+  }
+  const status = item?.statusCode ?? res.status;
+  if (status >= 300) throw new EdgeXError(`core-metadata: device ${name}: ${item?.message ?? text}`, status);
 }

@@ -15,6 +15,7 @@ import {
 } from '@coreui/react'
 import { api } from '../../api/client'
 import { t } from 'src/i18n'
+import BindingFields, { bindingOut, bindingReady } from './BindingFields'
 
 /**
  * Per-device Settings popup (AGENTS_TO_DO.md, 2026-08-01) - unlike Nodes'
@@ -28,6 +29,9 @@ import { t } from 'src/i18n'
  * node_id`/`device.name` already come back from GET /devices (see
  * routes/devices.ts's SELECT_DEVICE_LIST_BASE), so no separate fetch-on-
  * open is needed here, unlike ProcessSettingsModal's GroupCheckboxSection.
+ * The connection (virtual / physical on a transport - BindingFields) is read
+ * on open (GET /devices/:id/binding, devices.manage) and saved only when
+ * changed; without the right or an EdgeX registration it is not shown.
  */
 const DeviceSettingsModal = ({ visible, onClose, device, deviceGroups, nodes, onSaved }) => {
   const [name, setName] = useState('')
@@ -36,6 +40,9 @@ const DeviceSettingsModal = ({ visible, onClose, device, deviceGroups, nodes, on
   const [activeColor, setActiveColor] = useState('#2eb85c')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  // the binding as loaded (to save only a change) and as edited; null - not shown
+  const [binding0, setBinding0] = useState(null)
+  const [binding, setBinding] = useState(null)
 
   useEffect(() => {
     if (visible && device) {
@@ -47,8 +54,25 @@ const DeviceSettingsModal = ({ visible, onClose, device, deviceGroups, nodes, on
       setNodeId(device.node_id ?? '')
       setActiveColor(device.capabilities?.color ?? '#2eb85c')
       setError(null)
+      setBinding0(null)
+      setBinding(null)
+      let alive = true
+      api
+        .getDeviceBinding(device.id)
+        .then((b) => {
+          if (!alive) return
+          setBinding0(b)
+          setBinding(b)
+        })
+        .catch(() => {})
+      return () => {
+        alive = false
+      }
     }
   }, [visible, device])
+
+  const bindingChanged =
+    binding && JSON.stringify(bindingOut(binding)) !== JSON.stringify(bindingOut(binding0))
 
   const toggleGroup = (id) => {
     const next = new Set(selectedGroupIds)
@@ -75,6 +99,8 @@ const DeviceSettingsModal = ({ visible, onClose, device, deviceGroups, nodes, on
         api.setDeviceNode(device.id, nodeId === '' ? null : Number(nodeId)),
         api.setDeviceCapabilities(device.id, { color: activeColor }),
       ])
+      // after the rest - a refused binding (the device-service checks it) leaves the popup open
+      if (bindingChanged) await api.setDeviceBinding(device.id, bindingOut(binding))
       onSaved?.()
       onClose()
     } catch (err) {
@@ -108,6 +134,18 @@ const DeviceSettingsModal = ({ visible, onClose, device, deviceGroups, nodes, on
             ))}
           </CFormSelect>
         </div>
+        {binding && (
+          <>
+            <BindingFields value={binding} onChange={setBinding} disabled={busy} />
+            {bindingChanged && (
+              <CAlert color="warning" className="small py-2">
+                {t(
+                  'The device takes the new connection on its next read; the value it had is not carried over. Put a running actuator into a safe state first.',
+                )}
+              </CAlert>
+            )}
+          </>
+        )}
         <div className="mb-3">
           <CFormLabel>{t('Physical ID')}</CFormLabel>
           <CFormInput
@@ -155,7 +193,11 @@ const DeviceSettingsModal = ({ visible, onClose, device, deviceGroups, nodes, on
         <CButton color="secondary" variant="outline" onClick={onClose} disabled={busy}>
           {t('Cancel')}
         </CButton>
-        <CButton color="success" onClick={handleSave} disabled={busy}>
+        <CButton
+          color="success"
+          onClick={handleSave}
+          disabled={busy || (binding && !bindingReady(binding))}
+        >
           {busy ? <CSpinner size="sm" /> : t('Save')}
         </CButton>
       </CModalFooter>

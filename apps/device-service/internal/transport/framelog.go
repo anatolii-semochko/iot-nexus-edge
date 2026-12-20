@@ -2,6 +2,7 @@ package transport
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -31,80 +32,130 @@ type FrameRecord struct {
 	Devices []string `json:"devices,omitempty"`
 }
 
-// FrameLog keeps the last records of every bus in one ring, newest last.
-// Writers never block on readers; a reader asks for what came after the last
-// record it saw.
+// FrameLog keeps the last records of each link in a ring of its own, newest
+// last (2026-12-20 - one shared ring let a busy link, a meter polled every
+// second, push a rarely read device's exchanges out within minutes). Seq is
+// shared, so the records of all links still read in one order. Writers never
+// block on readers; a reader asks for what came after the last record it saw.
 type FrameLog struct {
-	mu   sync.Mutex
-	ring []FrameRecord
-	next int    // where the next record goes
-	full bool   // the ring has wrapped
-	seq  uint64 // the last record's Seq
+	mu      sync.Mutex
+	perLink int
+	rings   map[string]*frameRing // transport + " " + link -> its records
+	seq     uint64                // the last record's Seq
 }
 
-// NewFrameLog keeps up to size records; size <= 0 - a log that keeps nothing.
-func NewFrameLog(size int) *FrameLog {
-	if size < 0 {
-		size = 0
+type frameRing struct {
+	ring []FrameRecord
+	next int  // where the next record goes
+	full bool // the ring has wrapped
+}
+
+// NewFrameLog keeps up to perLink records of each link; perLink <= 0 - a log
+// that keeps nothing.
+func NewFrameLog(perLink int) *FrameLog {
+	if perLink < 0 {
+		perLink = 0
 	}
-	return &FrameLog{ring: make([]FrameRecord, size)}
+	return &FrameLog{perLink: perLink, rings: map[string]*frameRing{}}
 }
 
 // Add stores a record, stamping its Seq (and At, if unset). Safe on a nil log.
 func (l *FrameLog) Add(r FrameRecord) {
-	if l == nil || len(l.ring) == 0 {
+	if l == nil || l.perLink == 0 {
 		return
 	}
 	if r.At.IsZero() {
 		r.At = time.Now()
 	}
+	key := r.Transport + " " + r.Link
 	l.mu.Lock()
+	ring := l.rings[key]
+	if ring == nil {
+		ring = &frameRing{ring: make([]FrameRecord, l.perLink)}
+		l.rings[key] = ring
+	}
 	l.seq++
 	r.Seq = l.seq
-	l.ring[l.next] = r
-	l.next++
-	if l.next == len(l.ring) {
-		l.next = 0
-		l.full = true
+	ring.ring[ring.next] = r
+	ring.next++
+	if ring.next == len(ring.ring) {
+		ring.next = 0
+		ring.full = true
 	}
 	l.mu.Unlock()
+}
+
+// FrameFilter narrows a read to some records; an empty field - any.
+type FrameFilter struct {
+	Transport string
+	Link      string
+	// Devices - a record of any of these EdgeX devices
+	Devices []string
+}
+
+func (f FrameFilter) matches(r FrameRecord) bool {
+	if f.Transport != "" && r.Transport != f.Transport {
+		return false
+	}
+	if f.Link != "" && r.Link != f.Link {
+		return false
+	}
+	if len(f.Devices) == 0 {
+		return true
+	}
+	for _, d := range r.Devices {
+		for _, want := range f.Devices {
+			if d == want {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // Since returns the records after seq `after` (oldest first), at most limit of
 // the newest of them (limit <= 0 - all kept), and the last Seq written.
 func (l *FrameLog) Since(after uint64, limit int) ([]FrameRecord, uint64) {
+	return l.SinceMatching(after, limit, FrameFilter{})
+}
+
+// SinceMatching is Since over the records the filter lets through - the limit
+// counts only those, so a quiet link's or device's records are found however
+// busy the others are.
+func (l *FrameLog) SinceMatching(after uint64, limit int, f FrameFilter) ([]FrameRecord, uint64) {
 	if l == nil {
 		return []FrameRecord{}, 0
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	n := l.next
-	if l.full {
-		n = len(l.ring)
-	}
-	out := make([]FrameRecord, 0, n)
-	start := 0
-	if l.full {
-		start = l.next
-	}
-	for i := 0; i < n; i++ {
-		r := l.ring[(start+i)%len(l.ring)]
-		if r.Seq > after {
-			out = append(out, r)
+	out := make([]FrameRecord, 0)
+	for _, ring := range l.rings {
+		n := ring.next
+		start := 0
+		if ring.full {
+			n = len(ring.ring)
+			start = ring.next
+		}
+		for i := 0; i < n; i++ {
+			r := ring.ring[(start+i)%len(ring.ring)]
+			if r.Seq > after && f.matches(r) {
+				out = append(out, r)
+			}
 		}
 	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Seq < out[j].Seq })
 	if limit > 0 && len(out) > limit {
 		out = out[len(out)-limit:]
 	}
 	return out, l.seq
 }
 
-// Capacity is how many records the log keeps.
+// Capacity is how many records the log keeps per link.
 func (l *FrameLog) Capacity() int {
 	if l == nil {
 		return 0
 	}
-	return len(l.ring)
+	return l.perLink
 }
 
 // FrameLogger is implemented by a transport that records its exchanges in the

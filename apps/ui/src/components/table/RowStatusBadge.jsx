@@ -28,10 +28,11 @@ const LABELS = {
   info: { text: t('Simulation'), color: 'primary' },
 }
 
-const RowStatusBadge = ({ rowColor, defaultLabel }) => {
+/** `title` - the reason, shown on hover (a device's read error). */
+const RowStatusBadge = ({ rowColor, defaultLabel, title }) => {
   const { text, color } = LABELS[rowColor] ?? defaultLabel ?? { text: 'OK', color: 'success' }
   return (
-    <CBadge color={color} className="mb-1">
+    <CBadge color={color} className="mb-1" title={title}>
       {text}
     </CBadge>
   )

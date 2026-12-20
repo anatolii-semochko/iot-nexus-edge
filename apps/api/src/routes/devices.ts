@@ -11,6 +11,9 @@ import { EdgeXError, listEdgeXDevices, readValue, writeValue, type EdgeXDeviceSt
 import { entityChanges, type EntityChange } from "../entityChanges.js";
 import { config } from "../config.js";
 import { publishDeviceEvent } from "../messaging.js";
+import { noteRead, readErrorOf } from "../deviceReadErrors.js";
+import { operatingStateOf, setOperatingState } from "../deviceOperatingStates.js";
+import { republishNodes } from "./nodes.js";
 import { devicesNeededFor, validateWrite, type ForbiddenRule } from "../validator.js";
 
 /**
@@ -185,6 +188,7 @@ async function publishDeviceReading(
       ...(value !== undefined ? { value } : {}),
       isOverdue: result.isOverdue,
       expiresAt: result.expiresAt,
+      readError: readErrorOf(device.id),
       timestamp: new Date().toISOString(),
       source,
     }),
@@ -194,6 +198,16 @@ async function publishDeviceReading(
     dataLoggerControl.setOverdueSnapshot(device.id, result.isOverdue, result.expiresAt),
   ]);
   return result;
+}
+
+/**
+ * Records a live read's outcome (deviceReadErrors.ts) and, when the device's
+ * error state changed, tells the open pages - a batch read publishes no
+ * reading event of its own.
+ */
+async function noteReadOutcome(deviceId: number, err: unknown | null, source: string): Promise<void> {
+  if (!noteRead(deviceId, err)) return;
+  await publishDeviceEvent({ domain: "device", entityId: deviceId, readError: readErrorOf(deviceId), timestamp: new Date().toISOString(), source });
 }
 
 /**
@@ -224,6 +238,28 @@ export async function findActiveDevicesByEdgexName(edgexDeviceName: string): Pro
 export async function publishPushedReading(edgexDeviceName: string, readingOriginMs: number, value: unknown): Promise<number> {
   const targets = await findActiveDevicesByEdgexName(edgexDeviceName);
   await Promise.all(targets.map((row) => publishDeviceReading(row, readingOriginMs, value, "device-push")));
+  return targets.length;
+}
+
+
+/**
+ * A device's EdgeX OperatingState changed (edgexPushBridge.ts - core-metadata's
+ * system event; PLAN_LIVENESS.md): UP / DOWN as the device-service decided it -
+ * the SDK after AllowedFails failed requests, a transport's own protocol signal.
+ * Every active Device on that registration gets a `device` event with it.
+ */
+export async function publishOperatingState(edgexDeviceName: string, state: string): Promise<number> {
+  if (!setOperatingState(edgexDeviceName, state)) return 0;
+  const targets = await findActiveDevicesByEdgexName(edgexDeviceName);
+  // its node's state is drawn from its devices' (deviceOperatingStates.ts) - the node's page and its watch see it now
+  const nodeIds = [...new Set(targets.map((row) => row.node_id).filter((id): id is number => id !== null))];
+  if (nodeIds.length) await republishNodes(nodeIds, "device-operating-state");
+  const timestamp = new Date().toISOString();
+  await Promise.all(
+    targets.map((row) =>
+      publishDeviceEvent({ domain: "device", entityId: row.id, operatingState: state as "UP" | "DOWN", timestamp, source: "edgex-metadata" }),
+    ),
+  );
   return targets.length;
 }
 
@@ -284,6 +320,7 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
         ...device,
         edgex: resolvedEdgexName ? (edgexByName.get(resolvedEdgexName) ?? null) : null,
         isOverdue: overdue?.isOverdue ?? false,
+        readError: readErrorOf(device.id),
       };
     });
   });
@@ -311,16 +348,24 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
     const rows = (await pool.query<DeviceRowWithNode>(`${SELECT_DEVICE_WITH_NODE} WHERE d.id = ANY($1::int[])`, [ids])).rows;
     const { readings, states } = await dualDevicesModel.getCachedBatch(rows.map((r) => r.id));
     const now = Date.now();
-    const values: Record<number, { value: unknown; at: number | null; source: string }> = {};
+    // `down` - the device's EdgeX OperatingState is DOWN (PLAN_LIVENESS.md): no value - the interfaces say so
+    // in their own standard (Sparkplug is_null / DDEATH, OPC UA Bad_CommunicationError, Modbus 0x0B)
+    const values: Record<number, { value: unknown; at: number | null; source: string; down?: boolean }> = {};
     await Promise.all(
       rows.map(async (row, i) => {
         const caps = row.capabilities;
         const state = states[i];
+        const resolved = resolveEdgexName(row);
+        const down = !!resolved && operatingStateOf(resolved) === "DOWN";
         if (!caps.readOnly && state.active !== undefined) {
-          values[row.id] = { value: state.active, at: null, source: "state" };
+          // an actuator - what was commanded (a process reads its own command back), flagged when DOWN
+          values[row.id] = { value: state.active, at: null, source: "state", ...(down ? { down } : {}) };
           return;
         }
-        const resolved = resolveEdgexName(row);
+        if (down) {
+          values[row.id] = { value: null, at: null, source: "error", down };
+          return;
+        }
         const cached = readings[i];
         const cachedAt = cached ? Date.parse(cached.updatedAt) : null;
         const cacheIsSource = cacheIsSourceFor(row, resolved);
@@ -341,9 +386,15 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
           // actuator never given an AUTO value was otherwise read from EdgeX on every call, each tick
           // (iot PERF_PROD_2026-11-05.md: 32 demo devices, ~40 EdgeX reads / s)
           if (caps.readOnly || cacheIsSource) await dualDevicesModel.cacheReading(row.id, reading.value, at, "batch-read");
+          // a physical device's new value - the open pages see what the processes read (a live chart
+          // of it, 2026-12-20); only a change, so a steady value costs no traffic
+          if (!cacheIsSource && (!cached || cached.value !== reading.value))
+            await publishDeviceEvent({ domain: "device", entityId: row.id, value: reading.value, timestamp: new Date(at).toISOString(), source: "batch-read" });
+          await noteReadOutcome(row.id, null, "batch-read");
         } catch (err) {
           app.log.warn({ err, device: row.name }, "batch read: EdgeX read failed");
           values[row.id] = { value: null, at: null, source: "error" };
+          if (!cacheIsSource) await noteReadOutcome(row.id, err, "batch-read");
         }
       }),
     );
@@ -400,9 +451,11 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
         // 2026-08-14: a real reading's origin was a 19-digit number) - ms
         // for every JS Date/arithmetic consumer on this side.
         readingOrigin = Math.floor(reading.origin / 1e6);
+        noteRead(device.id, null);
       } catch (err) {
         app.log.warn({ err, device: device.name }, "failed to read device value");
         readFailed = true;
+        noteRead(device.id, err);
       }
       // a virtual / simulated device: EdgeX gives the type and the units, the value is the cache's (its
       // EdgeX twin is synced only every SIMULATED_EDGEX_SYNC_MS - simulate-auto)
@@ -413,6 +466,8 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
           readingOrigin = Date.parse(cached.updatedAt);
           readFailed = false;
         }
+        // the cache is its source - an EdgeX hiccup is no link failure of its
+        noteRead(device.id, null);
       }
       // A pure sensor (readOnly) has no AUTO/MANUAL mode at all - no
       // dualState, rather than defaulting to a misleading "AUTO".
@@ -445,7 +500,7 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
       }
     }
 
-    return { ...device, value, valueType, units, dualState, readingOrigin, isOverdue, expiresAt };
+    return { ...device, value, valueType, units, dualState, readingOrigin, isOverdue, expiresAt, readError: readErrorOf(device.id) };
   });
 
   // Write path (UI-driven): Model State Validator, then Dual Devices Model
@@ -742,9 +797,17 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
 
     // a virtual / simulated device - its cached reading (as the detail view above), no EdgeX round trip
     const cached = cacheIsSourceFor(device, resolvedEdgexName) ? await dualDevicesModel.getReading(device.id) : null;
-    const reading = cached
-      ? { value: cached.value, origin: Date.parse(cached.updatedAt) * 1e6 }
-      : await readValue(resolvedEdgexName, device.capabilities.edgexResource);
+    let reading: { value: unknown; origin: number };
+    if (cached) reading = { value: cached.value, origin: Date.parse(cached.updatedAt) * 1e6 };
+    else {
+      try {
+        reading = await readValue(resolvedEdgexName, device.capabilities.edgexResource);
+      } catch (err) {
+        await noteReadOutcome(device.id, err, "data-logger");
+        throw err;
+      }
+      noteRead(device.id, null);
+    }
     await logReading({ deviceId: device.id, value: reading.value, source: "data-logger" });
     await dataLoggerControl.touchLastLoggedAt(device.id);
     // AGENTS.md section 62 - this is the orchestrator's own periodic

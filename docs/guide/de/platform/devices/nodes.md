@@ -1,16 +1,18 @@
 ---
 title: "Knoten"
-description: "Die Knoten - Status, Heartbeat, Simulation, Einstellungen und Geräte."
+description: "Die Knoten - Status (antworten ihre Geräte), Simulation, Einstellungen und Geräte."
 order: 1
 ---
 
 ![Die Seite „Knoten“](screen:nodes)
 
-Jeder Knoten der Anlage mit Typ, Status und letztem Heartbeat. Eine Suche,
-ein Statusfilter (alle, Fehler, Simulation) und Gruppen grenzen die Liste ein.
+Jeder Knoten der Anlage mit Typ, Status und der Zahl seiner Geräte, die
+antworten. Eine Suche, ein Statusfilter (alle, Fehler, Warnung, Simulation)
+und Gruppen grenzen die Liste ein.
 
-- **Status** - online, überfällig (kein Heartbeat innerhalb der Grenze),
-  Fehler; ein simulierter Knoten ist gekennzeichnet.
+- **Status** - kommt von seinen Geräten: Alle antworten - OK, einige nicht -
+  Warnung, keines - Fehler; das Abzeichen nennt die Zahl (Geräte, „Antwortet
+  ein Gerät?“). Ein simulierter Knoten ist gekennzeichnet.
 - **Physisch / simuliert** - einen Knoten live zwischen echter Hardware und
   simuliertem Zwilling umschalten (wenn der Zwilling bereitsteht).
 - **Die Zeile** - aufklappen für die Geräte des Knotens; die Einstellungen
@@ -30,3 +32,20 @@ ein Statusfilter (alle, Fehler, Simulation) und Gruppen grenzen die Liste ein.
   Fensters; **Aktuelles Foto entfernen**;
 - **Position auf der Karte** - Breite und Länge (beide oder keine), zu sehen auf
   der Registerkarte Karte des Fensters.
+
+## Wie ein Knoten überwacht wird
+
+Der Zustand eines Knotens ist der seiner Geräte - einen eigenen Zähler hat er
+nicht. Die Zeiten legt die Ebene fest, die den Bus sieht: Einen Knoten, der
+regelmäßig einen Heartbeat sendet - 700h + Node-ID bei CANopen oder den
+eigenen Heartbeat-Frame der Plattformknoten (`bus.heartbeat` im Knotentyp:
+der Frame und wie lange er schweigen darf, standardmäßig 3 s) -, überwacht der
+Gerätedienst so, wie es ein Heartbeat-Consumer bei CANopen tut. Ein
+Netzwerkknoten an MQTT meldet sich selbst mit seinem Last Will. Ein früher
+installierter Knoten bekommt den Heartbeat seines Typs beim Systemstart auf
+seine Geräte.
+
+Den Alarm für einen überwachten Knoten löst Heartbeating Control (Prozesse)
+aus: **Einige Geräte nicht erreichbar** und **Alle Geräte nicht erreichbar**
+- jeweils aus oder eine Meldungsstufe, ohne eigene Zeit. Die Meldung nennt,
+wie viele Geräte des Knotens nicht antworten.
