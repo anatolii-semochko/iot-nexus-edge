@@ -24,7 +24,7 @@ import {
   CTableRow,
 } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
-import { cilCheck, cilLibrary, cilSettings, cilX } from '@coreui/icons'
+import { cilCheck, cilLibrary, cilReload, cilSettings, cilX } from '@coreui/icons'
 import { api } from '../../api/client'
 import { useCan } from '../../access'
 import { deviceSimulators } from '../../deviceTypeRegistry'
@@ -50,9 +50,10 @@ import { useNodesLiveState } from '../../api/useLiveNode'
 import RowStatusBadge from '../../components/table/RowStatusBadge'
 import TablePagination from '../../components/table/TablePagination'
 import TableSearchInput from '../../components/table/TableSearchInput'
-import { formatRelativeTime, formatSmartDateTime } from '../../utils/format'
+import { formatNumber, formatRelativeTime, formatSmartDateTime } from '../../utils/format'
 import DeviceMediaTab from './DeviceMediaTab'
 import DeviceSettingsModal from './DeviceSettingsModal'
+import DeviceValueChart, { useValueTrail } from './DeviceValueChart'
 import NumericStepper from './NumericStepper'
 import AiButton from '../../components/ai/AiButton'
 import PageTitle from '../../components/PageTitle'
@@ -145,7 +146,7 @@ const ValueCell = ({ value }) => {
       </span>
     )
   }
-  if (typeof value === 'number') return <span>{value}</span>
+  if (typeof value === 'number') return <span>{formatNumber(value)}</span>
   if (typeof value === 'object')
     return (
       <CBadge color="secondary" className="mb-1">
@@ -359,37 +360,64 @@ const ValueTab = ({
   valueAuto,
   valueManual,
   expiresAt,
+  readError,
   effectivelySimulated,
+  trail,
+  pollable,
   onWrite,
   onSimulate,
   onRelease,
 }) => (
   <div>
-    <KeyValueTable
-      title={t('Value')}
-      rows={[
-        { label: t('Value'), value },
-        { label: t('Value type'), value: fetched?.valueType },
-        { label: t('Units'), value: fetched?.units },
-        { label: t('Mode'), value: mode },
-        { label: t('Auto value'), value: valueAuto },
-        { label: t('Manual value'), value: valueManual },
-        // formatRelativeTime (utils/format.js, already used by
-        // NodesList.jsx's own last-heartbeat column) is typed for an
-        // ISO string but really just does `new Date(x)` - an epoch-ms
-        // number (readingOrigin/expiresAt) works identically.
-        {
-          label: t('Last reading'),
-          value: fetched?.readingOrigin ? formatRelativeTime(fetched.readingOrigin) : undefined,
-        },
-        // Same overdue threshold DeviceRow's own row-color check uses
-        // (data_logger_control's periodSeconds * error.
-        // numberSkippedPeriods) - previously only visible indirectly as
-        // the row turning danger-red, not as an actual value (AGENTS_TO_DO.md,
-        // 2026-08-15: "не бачу значення expiration").
-        { label: t('Expires'), value: expiresAt ? formatRelativeTime(expiresAt) : undefined },
-      ]}
-    />
+    {/* the table and, for a number or a Bool, its chart since the row opened (DeviceValueChart) */}
+    <div className="d-flex flex-wrap gap-3 align-items-start">
+      <div>
+        <KeyValueTable
+          title={t('Value')}
+          rows={[
+            // a failing device has no current value (Last reading says when the last one was)
+            { label: t('Value'), value: readError ? undefined : formatNumber(value) },
+            { label: t('Value type'), value: fetched?.valueType },
+            { label: t('Units'), value: fetched?.units },
+            { label: t('Mode'), value: mode },
+            { label: t('Auto value'), value: valueAuto },
+            { label: t('Manual value'), value: valueManual },
+            // formatRelativeTime (utils/format.js, already used by
+            // NodesList.jsx's own last-heartbeat column) is typed for an
+            // ISO string but really just does `new Date(x)` - an epoch-ms
+            // number (readingOrigin/expiresAt) works identically.
+            {
+              label: t('Last reading'),
+              value: fetched?.readingOrigin ? formatRelativeTime(fetched.readingOrigin) : undefined,
+            },
+            // Same overdue threshold DeviceRow's own row-color check uses
+            // (data_logger_control's periodSeconds * error.
+            // numberSkippedPeriods) - previously only visible indirectly as
+            // the row turning danger-red, not as an actual value (AGENTS_TO_DO.md,
+            // 2026-08-15: "не бачу значення expiration").
+            { label: t('Expires'), value: expiresAt ? formatRelativeTime(expiresAt) : undefined },
+            // a physical device's last failed read - why its row is an Error (deviceReadErrors.ts)
+            ...(readError
+              ? [
+                  {
+                    label: t('Read error'),
+                    value: `${formatRelativeTime(readError.at)}: ${readError.message}`,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </div>
+      {trail && (
+        <DeviceValueChart
+          deviceId={device.id}
+          points={trail.points}
+          units={fetched?.units}
+          bool={trail.bool}
+          pollable={pollable}
+        />
+      )}
+    </div>
     {/* A readOnly device's Override only makes sense while it's actually
         simulated - it writes straight through EdgeX (routes/devices.ts's
         own PUT .../simulate), and a physical sensor can never really be
@@ -471,12 +499,19 @@ const DeviceDetailRow = ({
   valueAuto,
   valueManual,
   expiresAt,
+  readError,
+  lastReadingAt,
+  pollable,
   effectivelySimulated,
   onWrite,
   onSimulate,
   onRelease,
 }) => {
   const [activeTab, setActiveTab] = useState('value')
+  // the value's trail while the row is open - held here, not in the tab, so the Info tab keeps it
+  const points = useValueTrail(device.id, readError ? null : value, lastReadingAt)
+  const bool = fetched?.valueType === 'Bool' || typeof value === 'boolean'
+  const charted = bool || typeof value === 'number' || points.length > 0
   return (
     <div className="pt-0 pb-3 px-2">
       <CTabs activeItemKey={activeTab} onChange={setActiveTab}>
@@ -497,7 +532,10 @@ const DeviceDetailRow = ({
           valueAuto={valueAuto}
           valueManual={valueManual}
           expiresAt={expiresAt}
+          readError={readError}
           effectivelySimulated={effectivelySimulated}
+          trail={charted ? { points, bool } : null}
+          pollable={pollable}
           onWrite={onWrite}
           onSimulate={onSimulate}
           onRelease={onRelease}
@@ -557,6 +595,24 @@ const DeviceRow = ({
       .catch(() => {})
   }, [device.id])
 
+  // "Read now" - a physical device answers a live read on demand (GET /devices/:id reads it
+  // through EdgeX and pushes the result to every open page, a failure included); a virtual or
+  // simulated one has nothing to poll - its value is the simulation's, already live
+  const [reading, setReading] = useState(false)
+  const canReadNow =
+    device.backend === 'physical' &&
+    !effectivelySimulated &&
+    !!device.edgex_device_name &&
+    !!device.capabilities?.edgexResource
+  const readNow = () => {
+    setReading(true)
+    api
+      .getDevice(device.id)
+      .then(setFetched)
+      .catch(() => {})
+      .finally(() => setReading(false))
+  }
+
   const value = live.value !== undefined ? live.value : fetched?.value
   // Mode/Auto/Manual (AGENTS_TO_DO.md, 2026-08-29 "СИМУЛЯЦІЯ", moved in
   // from the old Dev Simulator page's own DeviceSimulatorRow) - `live`
@@ -587,6 +643,13 @@ const DeviceRow = ({
   // useLiveDevice.js), otherwise whatever the last fetch computed.
   const isOverdue = live.isOverdue ?? fetched?.isOverdue ?? false
   const expiresAt = live.expiresAt ?? fetched?.expiresAt ?? null
+  // a physical device's last failed read (the bus, the device not answering) - an Error
+  // with its reason even without an overdue limit; `live` null - a read was good again
+  const readError =
+    live.readError !== undefined ? live.readError : (fetched?.readError ?? device.readError ?? null)
+  // while its reads fail a device has no current value - "-", not the last one (Last reading
+  // still says when that was)
+  const shownValue = readError ? null : value
 
   // Background-color rule (AGENTS_TO_DO.md, 2026-08-15, applied across
   // Devices/Nodes/Processes tables): error -> danger, simulation -> info
@@ -597,7 +660,8 @@ const DeviceRow = ({
   // RowStatusBadge (column 1 below) derives its label from this exact
   // value, not a second parallel condition, so the two can't drift.
   const hideSimulation = useHideSimulation()
-  const rowColor = isOverdue ? 'danger' : simulationTint(effectivelySimulated, hideSimulation)
+  const rowColor =
+    isOverdue || readError ? 'danger' : simulationTint(effectivelySimulated, hideSimulation)
   const noBorderWhenExpanded = expanded ? 'border-bottom-0' : undefined
   const backend = (
     <CBadge color={backendColor(device.backend)} className="mb-1">
@@ -610,7 +674,7 @@ const DeviceRow = ({
     <React.Fragment>
       <CTableRow color={rowColor}>
         <CTableDataCell className={cx(WIDE_ONLY, noBorderWhenExpanded)}>
-          <RowStatusBadge rowColor={rowColor} />
+          <RowStatusBadge rowColor={rowColor} title={readError?.message} />
         </CTableDataCell>
         <CTableDataCell className={cx(WIDE_ONLY, noBorderWhenExpanded)}>{backend}</CTableDataCell>
         <CTableDataCell className={cx(WIDE_ONLY, noBorderWhenExpanded)}>
@@ -626,14 +690,14 @@ const DeviceRow = ({
           {device.type === 'pulse' ? (
             <PulseDot beat={live.timestamp} label={t('Pulse - written every system tick')} />
           ) : (
-            <ValueCell value={value} />
+            <ValueCell value={shownValue} />
           )}
         </CTableDataCell>
         <CTableDataCell className={noBorderWhenExpanded}>
           {device.name}
           {/* a phone: the status under the name - no column of its own (the row's tint shows it too) */}
           <div className={NARROW_ONLY}>
-            <RowStatusBadge rowColor={rowColor} />
+            <RowStatusBadge rowColor={rowColor} title={readError?.message} />
           </div>
         </CTableDataCell>
         <CTableDataCell className={cx(WIDE_ONLY, noBorderWhenExpanded)}>
@@ -643,6 +707,17 @@ const DeviceRow = ({
         <CTableDataCell className={`text-end ${noBorderWhenExpanded ?? ''}`}>
           <div className="d-flex justify-content-end align-items-center gap-1 flex-nowrap ne-row-actions">
             <AiButton action subject={{ type: 'device', id: device.id }} label={device.name} />
+            {canReadNow && (
+              <IconButton
+                icon={cilReload}
+                size="sm"
+                center
+                disabled={reading}
+                onClick={readNow}
+                title={t('Read now')}
+                ariaLabel={t('Read {{name}} now', { name: device.name })}
+              />
+            )}
             {can('devices.manage', { device: device.id }) && (
               <IconButton
                 icon={cilSettings}
@@ -652,23 +727,20 @@ const DeviceRow = ({
                 ariaLabel={`${device.name} settings`}
               />
             )}
+            {/* physical <-> its simulated twin - only where a twin exists (or it is on it now); a
+                device without one has nothing to switch, the control is left out, not disabled */}
             {device.node_id === null &&
+              (device.simulated || !!device.edgex_device_name_simulated) &&
               (!hideSimulation || can('devices.simulate', { device: device.id })) && (
                 <Switch
                   checked={device.simulated}
                   onChange={onToggleSimulated}
-                  disabled={
-                    (!device.simulated && !device.edgex_device_name_simulated) ||
-                    !can('devices.simulate', { device: device.id })
-                  }
-                  activeColor="#e55353"
-                  inactiveColor="#d3d3d3"
+                  disabled={!can('devices.simulate', { device: device.id })}
+                  activeColor="var(--cui-danger)"
                   ariaLabel={
                     device.simulated
                       ? t('{{name}} is simulated - switch to physical', { name: device.name })
-                      : device.edgex_device_name_simulated
-                        ? t('{{name}} is physical - switch to simulated', { name: device.name })
-                        : t('{{name}} has no simulated twin provisioned', { name: device.name })
+                      : t('{{name}} is physical - switch to simulated', { name: device.name })
                   }
                 />
               )}
@@ -694,6 +766,9 @@ const DeviceRow = ({
               valueAuto={valueAuto}
               valueManual={valueManual}
               expiresAt={expiresAt}
+              readError={readError}
+              lastReadingAt={lastReadingAt}
+              pollable={canReadNow}
               effectivelySimulated={effectivelySimulated}
               onWrite={onWriteValue}
               onSimulate={onSimulateValue}
@@ -728,7 +803,9 @@ const deviceEffectivelySimulated = (device) =>
 // push) - marginally fresher, but the two agree within one read/push
 // interval of each other.
 const deviceRowColor = (device, hideSimulation = false) =>
-  device.isOverdue ? 'danger' : simulationTint(deviceEffectivelySimulated(device), hideSimulation)
+  device.isOverdue || device.readError
+    ? 'danger'
+    : simulationTint(deviceEffectivelySimulated(device), hideSimulation)
 
 const STATUS_FILTER_OPTIONS = [
   { value: '', label: t('All statuses') },

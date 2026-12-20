@@ -277,3 +277,14 @@ func (t *Transport) Links() []transport.LinkStats {
 	sort.Slice(out, func(i, j int) bool { return out[i].Link < out[j].Link })
 	return out
 }
+
+// Validate checks the bus and frame properties and, with the profile's
+// attributes, the value's place in the frame (transport.Validator).
+func (t *Transport) Validate(deviceName string, props models.ProtocolProperties, valueType string, attributes map[string]any) error {
+	cfg, err := configFrom(props)
+	if err != nil || attributes == nil {
+		return err
+	}
+	_, err = cfg.mappingOf(attributes, valueType)
+	return err
+}

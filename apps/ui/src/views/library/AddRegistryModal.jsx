@@ -15,6 +15,7 @@ import {
 } from '@coreui/react'
 import { api } from '../../api/client'
 import { t as tr } from 'src/i18n'
+import BindingFields, { bindingOut, bindingReady } from '../devices/BindingFields'
 
 /**
  * Library -> a node / device type's "Add node" / "Add device" (Nexus Edge
@@ -22,9 +23,9 @@ import { t as tr } from 'src/i18n'
  * proposals make the same calls). A node: its name, its parent (a module
  * type - required, of the types it plugs into), the devices its node.yaml
  * declares by role (all checked - uncheck what this unit hasn't got). A
- * device: its name, its node (optional - standalone) and role. Both
- * virtual (played by a simulation) - a physical binding (transport) is set
- * through the API for now.
+ * device: its name, its node (optional - standalone), role and connection -
+ * virtual (played by a simulation) or physical on a transport (BindingFields;
+ * changed later in the device's settings). A node - virtual.
  */
 
 const AddNodeForm = ({ item, nodes, value, onChange }) => {
@@ -119,6 +120,10 @@ const AddDeviceForm = ({ nodes, value, onChange }) => (
         onChange={(e) => onChange({ role: e.target.value })}
       />
     </div>
+    <BindingFields
+      value={{ backend: value.backend ?? 'virtual', transport: value.transport ?? null }}
+      onChange={(b) => onChange(b)}
+    />
   </>
 )
 
@@ -148,7 +153,12 @@ const AddRegistryModal = ({ kind, item, onClose, onCreated }) => {
           }),
         )
       } else {
-        await api.createDevice({ ...form, type: item.typeName, role: form.role || null })
+        await api.createDevice({
+          ...form,
+          ...bindingOut(form),
+          type: item.typeName,
+          role: form.role || null,
+        })
         onCreated(tr('Device "{{name}}" registered - see the Devices page.', { name: form.name }))
       }
       onClose()
@@ -182,15 +192,21 @@ const AddRegistryModal = ({ kind, item, onClose, onCreated }) => {
         ) : (
           <AddDeviceForm nodes={nodes} value={form} onChange={change} />
         )}
-        <div className="small text-body-secondary mt-2">
-          {tr('Virtual - played by a simulation until the hardware is wired.')}
-        </div>
+        {kind === 'node' && (
+          <div className="small text-body-secondary mt-2">
+            {tr('Virtual - played by a simulation until the hardware is wired.')}
+          </div>
+        )}
       </CModalBody>
       <CModalFooter>
         <CButton color="secondary" variant="outline" onClick={onClose} disabled={busy}>
           {tr('Cancel')}
         </CButton>
-        <CButton color="primary" onClick={submit} disabled={busy || !form.name?.trim()}>
+        <CButton
+          color="primary"
+          onClick={submit}
+          disabled={busy || !form.name?.trim() || (kind === 'device' && !bindingReady(form))}
+        >
           {busy && <CSpinner size="sm" className="me-1" />}
           {tr('Register')}
         </CButton>

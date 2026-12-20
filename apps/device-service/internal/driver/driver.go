@@ -310,16 +310,30 @@ func (d *NexusDriver) Discover() error {
 
 // ValidateDevice rejects a device whose protocol properties do not resolve
 // to a valid backend and (for physical devices) a registered transport,
-// before it is added to EdgeX. Transport-specific properties (e.g. CAN's
-// "bus") are validated by the transport itself on first use, not here.
+// before it is added to EdgeX or its binding changed. A transport that is a
+// transport.Validator checks its own properties here too (over the
+// profile's resource attributes when the profile is known).
 func (d *NexusDriver) ValidateDevice(device models.Device) error {
 	b, err := backendFor(device.Protocols)
 	if err != nil {
 		return err
 	}
 	if b.Mode == modePhysical {
-		if _, err := d.transportFor(b.TransportName); err != nil {
+		t, err := d.transportFor(b.TransportName)
+		if err != nil {
 			return err
+		}
+		if v, ok := t.(transport.Validator); ok {
+			var valueType string
+			var attrs map[string]any
+			if profile, perr := d.sdk.GetProfileByName(device.ProfileName); perr == nil && len(profile.DeviceResources) == 1 {
+				valueType = profile.DeviceResources[0].Properties.ValueType
+				attrs = profile.DeviceResources[0].Attributes
+				if attrs == nil {
+					attrs = map[string]any{}
+				}
+			}
+			return v.Validate(device.Name, device.Protocols[protocolTransport], valueType, attrs)
 		}
 	}
 	return nil
@@ -354,13 +368,14 @@ func (d *NexusDriver) busesHandler(e echo.Context) error {
 }
 
 // FramesRoute serves the live frame monitor: the records after `after` (a
-// Seq the page last saw; 0 - from the oldest kept), at most `limit` newest.
+// Seq the page last saw; 0 - from the oldest kept), at most `limit` newest,
+// optionally only a `transport`, a `link`, `devices` (EdgeX names, comma-separated).
 const FramesRoute = "/api/v3/nexus/buses/frames"
 
-// envFrameLog is how many records the frame monitor keeps (0 - none).
+// envFrameLog is how many records the frame monitor keeps per link (0 - none).
 const envFrameLog = "BUS_MONITOR_FRAMES"
 
-// defaultFrameLog is the frame monitor's size when BUS_MONITOR_FRAMES is unset.
+// defaultFrameLog is the frame monitor's size per link when BUS_MONITOR_FRAMES is unset.
 const defaultFrameLog = 2000
 
 func frameLogSize() (int, error) {
@@ -378,6 +393,11 @@ func frameLogSize() (int, error) {
 func (d *NexusDriver) framesHandler(e echo.Context) error {
 	after, _ := strconv.ParseUint(e.QueryParam("after"), 10, 64)
 	limit, _ := strconv.Atoi(e.QueryParam("limit"))
-	records, last := d.frames.Since(after, limit)
+	// narrowed before the limit - a quiet link's or device's records however busy the rest
+	filter := transport.FrameFilter{Transport: e.QueryParam("transport"), Link: e.QueryParam("link")}
+	if devices := strings.TrimSpace(e.QueryParam("devices")); devices != "" {
+		filter.Devices = strings.Split(devices, ",")
+	}
+	records, last := d.frames.SinceMatching(after, limit, filter)
 	return e.JSON(http.StatusOK, map[string]any{"frames": records, "last": last, "capacity": d.frames.Capacity()})
 }

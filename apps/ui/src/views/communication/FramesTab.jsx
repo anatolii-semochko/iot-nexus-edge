@@ -28,7 +28,14 @@ import { t as tr } from 'src/i18n'
 // timeout), an MQTT message - each with the devices it belongs to. Like
 // candump, but read through the devices. Polled every POLL_MS for what came
 // after the last record seen; Pause stops the polling.
+// The bus / link / device filters go to the server (2026-12-20): the
+// device-service keeps a ring per link and narrows before the limit, so a
+// rarely read device's exchanges are there however busy a meter's link is; a
+// changed filter reloads from what it holds. Their choices come from the bus
+// catalog (GET /buses - every link and the devices it serves), not only from
+// the frames on screen. Result and search narrow on the page.
 const POLL_MS = 1000
+const CATALOG_REFRESH_MS = 30000
 
 // The buffer sizes to pick from - two buffers like the Events tab: all frames,
 // and the frames matching the filters (a filter on one device keeps `limit`
@@ -53,11 +60,14 @@ const PERSISTED_DEFAULTS = {
 
 const deviceNames = (frame) => frame.devices.map((d) => d.name)
 
+// a device filter is a device's id (a name stored by an older page - none)
+const deviceIdOf = (v) => (/^\d+$/.test(String(v ?? '')) ? String(v) : '')
+
 const matches = (filters, frame) => {
   const { transportFilter, linkFilter, deviceFilter, resultFilter, search } = filters
   if (transportFilter && frame.transport !== transportFilter) return false
   if (linkFilter && frame.link !== linkFilter) return false
-  if (deviceFilter && !deviceNames(frame).includes(deviceFilter)) return false
+  if (deviceFilter && !frame.devices.some((d) => String(d.id) === deviceFilter)) return false
   if (resultFilter === 'errors' && !frame.error) return false
   if (resultFilter === 'ok' && frame.error) return false
   if (search) {
@@ -89,21 +99,56 @@ const FramesTab = () => {
     'nexusedge.communicationFrames',
     PERSISTED_DEFAULTS,
   )
-  const { transportFilter, linkFilter, deviceFilter, resultFilter, search, limit } = pageState
+  const { transportFilter, linkFilter, resultFilter, search, limit } = pageState
+  const deviceFilter = deviceIdOf(pageState.deviceFilter)
+  // every link the device-service knows and the devices on it (GET /buses)
+  const [catalog, setCatalog] = useState([])
   const limitRef = useRef(limit)
   const filtersRef = useRef({ transportFilter, linkFilter, deviceFilter, resultFilter, search })
   // the last record seen - the next poll asks for what came after it
   const lastRef = useRef(0)
+  // the server-side filter the buffers hold (a query string) - null before the first load
+  const scopeRef = useRef(null)
   const [searchResetToken, setSearchResetToken] = useState(0)
+
+  useEffect(() => {
+    let alive = true
+    let timer
+    const load = async () => {
+      try {
+        const res = await request('/buses')
+        if (alive) setCatalog(res.links ?? [])
+      } catch {
+        // the frames still show; the choices fall back to them
+      }
+      if (alive) timer = setTimeout(load, CATALOG_REFRESH_MS)
+    }
+    load()
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+  }, [])
 
   useEffect(() => {
     if (paused) return undefined
     let alive = true
     let timer
+    const narrow = new URLSearchParams()
+    if (transportFilter) narrow.set('transport', transportFilter)
+    if (linkFilter) narrow.set('link', linkFilter)
+    if (deviceFilter) narrow.set('deviceId', deviceFilter)
+    // a changed server-side filter (not a resumed pause) - the buffers start again from
+    // what the device-service holds for it; the first answer replaces them
+    let restart = scopeRef.current !== narrow.toString()
+    if (restart) {
+      scopeRef.current = narrow.toString()
+      lastRef.current = 0
+    }
     const poll = async () => {
       try {
         const res = await request(
-          `/buses/frames?after=${lastRef.current}&limit=${limitRef.current}`,
+          `/buses/frames?after=${lastRef.current}&limit=${limitRef.current}${narrow.size ? `&${narrow}` : ''}`,
         )
         if (!alive) return
         setAvailable(res.available)
@@ -112,9 +157,13 @@ const FramesTab = () => {
         if (res.last < lastRef.current) lastRef.current = 0
         else lastRef.current = res.last
         const fresh = (res.frames ?? []).slice().reverse() // newest first
-        if (fresh.length) {
+        const hits = fresh.filter((f) => matches(filtersRef.current, f))
+        if (restart) {
+          restart = false
+          setRows(fresh.slice(0, limitRef.current))
+          setMatched(hits.slice(0, limitRef.current))
+        } else if (fresh.length) {
           setRows((prev) => [...fresh, ...prev].slice(0, limitRef.current))
-          const hits = fresh.filter((f) => matches(filtersRef.current, f))
           if (hits.length) setMatched((prev) => [...hits, ...prev].slice(0, limitRef.current))
         }
       } catch (err) {
@@ -127,7 +176,7 @@ const FramesTab = () => {
       alive = false
       clearTimeout(timer)
     }
-  }, [paused])
+  }, [paused, transportFilter, linkFilter, deviceFilter])
 
   // a filter changed - its buffer starts from what the full one holds
   useEffect(() => {
@@ -149,15 +198,36 @@ const FramesTab = () => {
     setMatched([])
   }
 
-  const transports = useMemo(() => distinct(rows.map((f) => f.transport)), [rows])
+  const transports = useMemo(
+    () => distinct(catalog.map((l) => l.transport).concat(rows.map((f) => f.transport))),
+    [catalog, rows],
+  )
+  // the links of the chosen bus; the devices of the chosen link (or bus) - from the catalog,
+  // so a device read rarely is there to pick before any frame of it is on screen
+  const inScope = (l) =>
+    (!transportFilter || l.transport === transportFilter) && (!linkFilter || l.link === linkFilter)
   const links = useMemo(
-    () => distinct(rows.map((f) => f.link).concat(linkFilter ? [linkFilter] : [])),
-    [rows, linkFilter],
+    () =>
+      distinct(
+        catalog
+          .filter((l) => !transportFilter || l.transport === transportFilter)
+          .map((l) => l.link)
+          .concat(
+            rows.map((f) => f.link),
+            linkFilter ? [linkFilter] : [],
+          ),
+      ),
+
+    [catalog, rows, transportFilter, linkFilter],
   )
-  const devices = useMemo(
-    () => distinct(rows.flatMap(deviceNames).concat(deviceFilter ? [deviceFilter] : [])),
-    [rows, deviceFilter],
-  )
+  const devices = useMemo(() => {
+    const byId = new Map()
+    for (const l of catalog.filter(inScope))
+      for (const d of l.devices ?? []) byId.set(String(d.id), d.name)
+    for (const f of rows) for (const d of f.devices) byId.set(String(d.id), d.name)
+    return [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1]))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalog, rows, transportFilter, linkFilter])
 
   const hasActiveFilters = Boolean(
     transportFilter || linkFilter || deviceFilter || resultFilter || search,
@@ -234,9 +304,9 @@ const FramesTab = () => {
             onChange={(e) => setPageState({ deviceFilter: e.target.value })}
           >
             <option value="">{tr('All devices')}</option>
-            {devices.map((x) => (
-              <option key={x} value={x}>
-                {x}
+            {devices.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
               </option>
             ))}
           </CFormSelect>

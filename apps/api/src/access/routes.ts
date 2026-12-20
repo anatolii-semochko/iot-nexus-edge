@@ -66,6 +66,8 @@ const EXACT: Record<string, RoutePermission> = {
   "PATCH /devices/:id/simulated": "devices.simulate",
   "POST /devices/:id/media/simulate": "devices.simulate",
   "PATCH /nodes/:id/simulated": "devices.simulate",
+  // the physical binding names hosts and buses - read and changed by who registers devices
+  "GET /devices/:id/binding": "devices.manage",
   "GET /registry/node-types/:type": "nodes.view",
 
   // processes: control and configuration

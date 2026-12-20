@@ -179,8 +179,11 @@ the device it was just handed by the SDK — see
 `apps/device-service/internal/driver/backend.go`.
 
 This physical/virtual flag is **config-time only, not a live UI toggle**.
-Changing it means updating the device's Device Registry entry and restarting
-the device-service container — deliberately not a hot-swap. A device that is
+Changing it means updating the device's Device Registry entry — deliberately
+not a hot-swap. (Since 2026-12-20 the device's settings -> Connection write
+it to core-metadata and the device-service takes it through UpdateDevice
+without a restart - see "Device Registry writes"; still a commissioning
+change, with a warning, never a toggle.) A device that is
 physically active (e.g. a heater currently on) cannot be safely flipped to
 virtual mid-operation without first forcing it to a known safe state, and
 virtual-to-physical needs the same state resynced to real hardware first;
@@ -5579,6 +5582,55 @@ reads `primary`, not `info` - the row background and the badge accent
 are allowed to differ even though they share the same underlying
 `rowColor` value.
 
+**A device's read failure is an Error (2026-12-20).** A device's Status was
+Error only when its value was overdue (Data Logger's limit) - a physical
+device without that limit stayed "OK" with no value while its bus was down.
+Now `apps/api/src/deviceReadErrors.ts` (in memory - the API is the one
+reader) keeps each device's last failed live read: set by a failing EdgeX
+read in GET /devices/:id, POST /devices/values (the processes' batch) and
+POST /devices/:id/log (Data Logger), cleared by the next good one (a device
+whose cache is its source - virtual / simulated - never counts). `readError
+{message, at}` comes with GET /devices (each row), GET /devices/:id and every
+`device` event (`publishDeviceReading`; a batch read publishes only a
+change). `edgex.ts readValue` carries the device-service's reason (EdgeX's
+`message` - "dial tcp ...: connection refused", a timeout). The Devices
+list: `readError` -> danger like overdue (the status filter too), the badge's
+hover and the Value tab's "Read error" give the reason. A device deleted or
+rebound is forgotten. `Switch`'s defaults follow the theme too
+(`var(--cui-success)`, off - the emphasis color at 25%). The reason is the
+device-service's own words (`edgexReason.ts` - the innermost `message` of
+core-command's wrapping, its last "->" step: "resource Power: tcp://...:
+dial tcp ...: connection refused"), kept on `EdgeXError.reason`. A physical
+device's row has **Read now** (GET /devices/:id - a live read, its result or
+failure pushed to every open page); the physical / simulated-twin switch is
+shown only where a twin exists (or the device is on it). Device values are
+shown through `utils/format.js formatNumber` - 12 significant digits, the
+binary floating-point noise (0.036000000000000004) cut off.
+`useLiveDevice.js` merges `isOverdue` / `expiresAt` / `readError` from any
+device event, not only one with a value - a failed read's event has none,
+and the row turned Error only after a page reload. While `readError` is set
+the row and the Value tab show "-", not the last value.
+**A device's value chart (2026-12-20).** The Value tab has, beside its
+table, the value since the row opened (`views/devices/DeviceValueChart.jsx`,
+a number - a line, a Bool - a step 0 / 1; a translucent panel, the cursor
+snaps to the nearest reading - `ChartHover`'s `HoverMarks`). Nothing is
+stored: `useValueTrail` (held by the open row, so the Info tab keeps it)
+takes the device's live events with a value - 10 min / 600 points. So that
+the trail shows what the processes read, POST /devices/values now publishes
+an event when a physical device's value changed (a steady one costs
+nothing). A device that answers on request (Read now's - physical, not
+simulated) has "Poll every N s" + Start / Stop: GET /devices/:id each
+period, the next after the last answer, off when the row closes.
+
+**The row tints are translucent (2026-12-20).** CoreUI's `.table-<state>`
+are opaque light pastels with dark text - fine in the light theme, glaring
+in the dark one. `apps/ui/src/scss/style.scss` redefines them for
+primary / secondary / success / info / warning / danger: the status color
+at `--ne-row-tint` (0.14 light, 0.2 dark) over the theme's own background,
+the text in the body color, the border / striped / hover / active states as
+multiples of the same tint. One rule for every `CTableRow color=` - the
+core tables and the packages' (the aquarium's conflict rows) alike.
+
 **All three tables gained a new leading "Status" column** (this
 badge), with their next-most-important existing column moved to
 position 2 right after it - Devices: **Backend**, then the
@@ -8507,16 +8559,35 @@ Install proposals).
   device-service takes it through AddDevice, no restart), then the row; a
   failed row removes the registration. EdgeX name `<node type>-<node
   id>-<role or name>` (standalone - `standalone-...`). Virtual by default;
-  physical - `transport {type: can | mqtt, ...}`.
+  physical - `transport {type: modbus | can | canopen | mqtt, ...}`
+  (`normalizeTransport`: a known type, scalar values as strings, the empty
+  ones dropped - the transport itself checks the rest).
 - `deleteDevice` (row + EdgeX registrations, the simulated twin's too),
   `deleteNode` (its devices, then the row; refused while it has child
   nodes). `checkNode` / `checkDevice` - the same checks, nothing written.
   Device create / delete - log_command `create` / `delete`.
+- `getDeviceBinding` / `setDeviceBinding {backend, transport}` (2026-12-20)
+  - a device's connection read from / written to its core-metadata
+  protocols (`edgex.ts getEdgeXDeviceProtocols` /
+  `updateEdgeXDeviceProtocols`, PATCH); the other protocol blocks are kept,
+  `devices.backend` follows, log_command `config` `{binding}`. The
+  device-service validates it (ValidateDevice - a refusal is the item's
+  status) and takes it through UpdateDevice: reads and writes resolve the
+  backend from the protocols per call, push bindings re-sync - no restart
+  (section 6's "restart the device-service" predates this). The value is
+  not carried over between backends.
 - Routes (`routes/registry.ts`, signed-in): `POST /nodes`, `DELETE
-  /nodes/:id`, `POST /devices`, `DELETE /devices/:id`, `GET
-  /registry/node-types/:type`. UI: Library -> Nodes / Devices -> "Add node"
-  / "Add device" (`AddRegistryModal.jsx`; virtual). Not in the UI yet:
-  deleting from the Nodes / Devices pages, a physical binding.
+  /nodes/:id`, `POST /devices`, `DELETE /devices/:id`, `GET` / `PUT
+  /devices/:id/binding` (both `devices.manage` - the binding names hosts
+  and buses), `GET /registry/node-types/:type`. UI: Library -> Nodes /
+  Devices -> "Add node" / "Add device" (`AddRegistryModal.jsx`; a node -
+  virtual; a device - its Connection), Devices -> a device's settings ->
+  Connection (`DeviceSettingsModal.jsx`, saved only when changed, with a
+  warning). Both use `views/devices/BindingFields.jsx`: Virtual / Physical,
+  the transport, only its keys (Modbus by mode tcp / rtu), "where the
+  value is" keys optional over the device type's profile, CAN bus
+  suggestions from GET /buses. Not in the UI yet: deleting from the Nodes
+  / Devices pages, a physical node.
 
 ## Clear Logs with a choice (2026-10-17)
 
@@ -10199,8 +10270,12 @@ client and server, the server side meant for the coming simulator and the northb
   the devices), Modbus per endpoint, MQTT - the one broker link (messages in / out, lost connections, reconnects,
   the bound devices). Driver route `/api/v3/nexus/buses`; API `GET /buses` resolves the EdgeX names to devices and
   nodes and applies the person's scope (env `EDGEX_DEVICE_SERVICE_HOST` / `_PORT` / `_TIMEOUT_MS`).
-- **The frame monitor**: `transport.FrameLog` (`framelog.go`) - one ring of `FrameRecord`s for every transport
-  (`FrameLogger.SetFrameLog`, set by the driver at Initialize), env `BUS_MONITOR_FRAMES` (2000; 0 - off). A
+- **The frame monitor**: `transport.FrameLog` (`framelog.go`) - a ring of `FrameRecord`s per link (2026-12-20; one shared
+  ring let a meter polled every second push a rarely read device out in minutes), one Seq across them
+  (`FrameLogger.SetFrameLog`, set by the driver at Initialize), env `BUS_MONITOR_FRAMES` (2000 per link; 0 - off).
+  `SinceMatching` narrows by transport / link / devices before the limit (the route's `transport`, `link`,
+  `devices` - the API's `transport`, `link`, `deviceId`); Communication -> Frames sends its bus / link /
+  device filters there and takes their choices from GET /buses (every link and its devices). A
   record: seq, time, transport, link, dir (`in` / `out` - CAN and MQTT, `req` - a Modbus request with its
   answer), address (a CAN ID, `unit N`, a topic), op (Modbus: `03 holding 19026 x2`, `16 ...` for a multi-register
   write, `+ sf N` for a SunSpec scale factor read with it), data (hex bytes / registers, MQTT text cut to 120

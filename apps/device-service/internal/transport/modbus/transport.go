@@ -290,3 +290,14 @@ func applyBus(line lineConf, tm timing, bus transport.BusSettings) (lineConf, ti
 	}
 	return line, tm
 }
+
+// Validate checks the connection properties and, with the profile's
+// attributes, where the value sits (transport.Validator).
+func (t *Transport) Validate(deviceName string, props models.ProtocolProperties, valueType string, attributes map[string]any) error {
+	cfg, err := configFrom(props)
+	if err != nil || attributes == nil {
+		return err
+	}
+	_, err = cfg.mappingOf(attributes)
+	return err
+}

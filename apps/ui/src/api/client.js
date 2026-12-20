@@ -318,6 +318,10 @@ export const api = {
   createNode: (data) => request('/nodes', { method: 'POST', body: JSON.stringify(data) }),
   deleteNode: (id) => request(`/nodes/${id}`, { method: 'DELETE' }),
   createDevice: (data) => request('/devices', { method: 'POST', body: JSON.stringify(data) }),
+  // a device's backend and physical binding (BindingFields) - read and changed with devices.manage
+  getDeviceBinding: (id) => request(`/devices/${id}/binding`),
+  setDeviceBinding: (id, binding) =>
+    request(`/devices/${id}/binding`, { method: 'PUT', body: JSON.stringify(binding) }),
   deleteDevice: (id) => request(`/devices/${id}`, { method: 'DELETE' }),
   deleteProcess: (id) => request(`/processes/${id}`, { method: 'DELETE' }),
   getRegisteredProcessKinds: () => request('/processes/registered-kinds'),

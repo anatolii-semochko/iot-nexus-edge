@@ -283,60 +283,93 @@ export async function busRoutes(app: FastifyInstance): Promise<void> {
   // The live frame monitor: the records after `after` (the last seq the page
   // saw), at most `limit` newest, each with its devices resolved. A person
   // limited to some instances sees only the records of their devices.
-  app.get<{ Querystring: { after?: string; limit?: string } }>(
-    "/buses/frames",
-    async (request, reply) => {
-      if (!config.edgex.deviceServiceUrl)
-        return { available: false, frames: [], last: 0, capacity: 0 };
-      const after = Math.max(0, Math.trunc(Number(request.query.after) || 0));
-      const limit = Math.min(
-        FRAMES_MAX,
-        Math.max(1, Math.trunc(Number(request.query.limit) || FRAMES_MAX)),
+  // `transport` / `link` / `deviceId` narrow it in the device-service, before
+  // the limit (2026-12-20) - a rarely read device's exchanges are found
+  // however busy the other links are.
+  app.get<{
+    Querystring: {
+      after?: string;
+      limit?: string;
+      transport?: string;
+      link?: string;
+      deviceId?: string;
+    };
+  }>("/buses/frames", async (request, reply) => {
+    if (!config.edgex.deviceServiceUrl)
+      return { available: false, frames: [], last: 0, capacity: 0 };
+    const after = Math.max(0, Math.trunc(Number(request.query.after) || 0));
+    const limit = Math.min(
+      FRAMES_MAX,
+      Math.max(1, Math.trunc(Number(request.query.limit) || FRAMES_MAX)),
+    );
+
+    const query = new URLSearchParams({
+      after: String(after),
+      limit: String(limit),
+    });
+    if (request.query.transport)
+      query.set("transport", request.query.transport);
+    if (request.query.link) query.set("link", request.query.link);
+    if (request.query.deviceId) {
+      // the device's EdgeX registrations - its own and its simulated twin's
+      const row = (
+        await pool.query<{
+          edgex_device_name: string | null;
+          edgex_device_name_simulated: string | null;
+        }>(
+          "SELECT edgex_device_name, edgex_device_name_simulated FROM devices WHERE id = $1",
+          [Number(request.query.deviceId) || 0],
+        )
+      ).rows[0];
+      const names = [
+        row?.edgex_device_name,
+        row?.edgex_device_name_simulated,
+      ].filter((n): n is string => !!n);
+      if (names.length === 0)
+        return { available: true, frames: [], last: 0, capacity: 0 };
+      query.set("devices", names.join(","));
+    }
+
+    let body: { frames?: Frame[]; last?: number; capacity?: number };
+    try {
+      body = await fromDeviceService(`/api/v3/nexus/buses/frames?${query}`);
+    } catch (err) {
+      request.log.warn(
+        { err },
+        "buses/frames: the device-service is not reachable",
       );
+      return reply
+        .code(502)
+        .send({ error: "the device-service is not reachable" });
+    }
 
-      let body: { frames?: Frame[]; last?: number; capacity?: number };
-      try {
-        body = await fromDeviceService(
-          `/api/v3/nexus/buses/frames?after=${after}&limit=${limit}`,
-        );
-      } catch (err) {
-        request.log.warn(
-          { err },
-          "buses/frames: the device-service is not reachable",
-        );
-        return reply
-          .code(502)
-          .send({ error: "the device-service is not reachable" });
-      }
-
-      const frames = body.frames ?? [];
-      const byName = await devicesByEdgexName([
-        ...new Set(frames.flatMap((f) => f.devices ?? [])),
-      ]);
-      const scope = await scopeFilter(request, "devices.view");
-      const out = [];
-      for (const f of frames) {
-        const devices = (f.devices ?? [])
-          .map((n) => byName.get(n))
-          .filter(
-            (d): d is DeviceRow =>
-              d !== undefined && (!scope || scope.device(d.id)),
-          )
-          .map((d) => ({
-            id: d.id,
-            name: d.name,
-            nodeId: d.node_id,
-            nodeName: d.node_name,
-          }));
-        if (scope && devices.length === 0) continue;
-        out.push({ ...f, devices });
-      }
-      return {
-        available: true,
-        frames: out,
-        last: body.last ?? 0,
-        capacity: body.capacity ?? 0,
-      };
-    },
-  );
+    const frames = body.frames ?? [];
+    const byName = await devicesByEdgexName([
+      ...new Set(frames.flatMap((f) => f.devices ?? [])),
+    ]);
+    const scope = await scopeFilter(request, "devices.view");
+    const out = [];
+    for (const f of frames) {
+      const devices = (f.devices ?? [])
+        .map((n) => byName.get(n))
+        .filter(
+          (d): d is DeviceRow =>
+            d !== undefined && (!scope || scope.device(d.id)),
+        )
+        .map((d) => ({
+          id: d.id,
+          name: d.name,
+          nodeId: d.node_id,
+          nodeName: d.node_name,
+        }));
+      if (scope && devices.length === 0) continue;
+      out.push({ ...f, devices });
+    }
+    return {
+      available: true,
+      frames: out,
+      last: body.last ?? 0,
+      capacity: body.capacity ?? 0,
+    };
+  });
 }

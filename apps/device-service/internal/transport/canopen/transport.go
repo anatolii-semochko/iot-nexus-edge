@@ -287,3 +287,16 @@ func fromResource(v any) (float64, error) {
 	}
 	return 0, fmt.Errorf("unsupported value %T", v)
 }
+
+// Validate checks the object's address - bus, node, index - over the
+// profile's attributes (transport.Validator); without them only the bus.
+func (t *Transport) Validate(deviceName string, props models.ProtocolProperties, valueType string, attributes map[string]any) error {
+	if attributes == nil {
+		if _, ok := pick("bus", props, nil); !ok {
+			return fmt.Errorf("CANopen transport is missing required %q property", "bus")
+		}
+		return nil
+	}
+	_, err := placeOf(props, attributes)
+	return err
+}

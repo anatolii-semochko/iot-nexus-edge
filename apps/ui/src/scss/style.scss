@@ -653,3 +653,29 @@ html:has(.sidebar-backdrop.show) .app-scroll {
     overflow-wrap: anywhere;
   }
 }
+
+// Status rows (CTableRow color=... - warning / danger / simulation (info) / ...): a
+// translucent tint of the status color over the theme's own background instead of
+// CoreUI's opaque light pastels, which glare in the dark theme. The same rule in both
+// themes - only the strength differs; the text keeps the theme's body color.
+:root {
+  --ne-row-tint: 0.14;
+}
+
+@include color-mode(dark) {
+  --ne-row-tint: 0.2;
+}
+
+@each $state in (primary, secondary, success, info, warning, danger) {
+  .table-#{$state} {
+    --cui-table-color: var(--cui-body-color);
+    --cui-table-bg: rgba(var(--cui-#{$state}-rgb), var(--ne-row-tint));
+    --cui-table-border-color: rgba(var(--cui-#{$state}-rgb), calc(var(--ne-row-tint) * 2));
+    --cui-table-striped-bg: rgba(var(--cui-#{$state}-rgb), calc(var(--ne-row-tint) * 1.3));
+    --cui-table-striped-color: var(--cui-body-color);
+    --cui-table-hover-bg: rgba(var(--cui-#{$state}-rgb), calc(var(--ne-row-tint) * 1.6));
+    --cui-table-hover-color: var(--cui-body-color);
+    --cui-table-active-bg: rgba(var(--cui-#{$state}-rgb), calc(var(--ne-row-tint) * 2));
+    --cui-table-active-color: var(--cui-body-color);
+  }
+}

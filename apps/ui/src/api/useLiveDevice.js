@@ -58,9 +58,15 @@ export function useDeviceLiveState(deviceId) {
             if ('mode' in event) next.mode = event.mode
             if ('valueAuto' in event) next.valueAuto = event.valueAuto
             if ('valueManual' in event) next.valueManual = event.valueManual
-            if ('isOverdue' in event) next.isOverdue = event.isOverdue
-            if ('expiresAt' in event) next.expiresAt = event.expiresAt
           }
+          // The read's status - also on an event WITHOUT a value: a failed read
+          // (routes/devices.ts publishDeviceReading with no reading, a batch read's
+          // noteReadOutcome) reports only these; merged inside the `value` branch they
+          // were dropped and the row turned Error only after a page reload (2026-12-20).
+          if ('isOverdue' in event) next.isOverdue = event.isOverdue
+          if ('expiresAt' in event) next.expiresAt = event.expiresAt
+          // a physical device's last read failure - null once a read is good again
+          if ('readError' in event) next.readError = event.readError
           return { ...prev, [event.entityId]: next }
         })
       }),

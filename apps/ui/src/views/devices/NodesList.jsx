@@ -389,8 +389,7 @@ const NodesList = () => {
                                       (!node.simulated && !node.can_enable_simulated) ||
                                       !can('devices.simulate', { node: node.id })
                                     }
-                                    activeColor="#e55353"
-                                    inactiveColor="#d3d3d3"
+                                    activeColor="var(--cui-danger)"
                                     ariaLabel={
                                       node.simulated
                                         ? t('{{name}} is simulated - switch to physical', {

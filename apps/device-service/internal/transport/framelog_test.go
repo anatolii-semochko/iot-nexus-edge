@@ -21,6 +21,37 @@ func TestFrameLogSinceAndWrap(t *testing.T) {
 	}
 }
 
+// A busy link does not push a quiet one's records out - each link has its own
+// ring; a filter's limit counts only what it lets through.
+func TestFrameLogPerLinkAndFilter(t *testing.T) {
+	l := NewFrameLog(3)
+	l.Add(FrameRecord{Transport: "modbus", Link: "tcp://quiet:15020", Devices: []string{"meter-x"}})
+	for i := 0; i < 10; i++ {
+		l.Add(FrameRecord{Transport: "modbus", Link: "tcp://busy:502", Devices: []string{"grid"}})
+	}
+	all, last := l.Since(0, 0)
+	if last != 11 || len(all) != 4 || all[0].Link != "tcp://quiet:15020" {
+		t.Fatalf("per-link rings: last %d, %d records, first %+v", last, len(all), all[0])
+	}
+	for i := 1; i < len(all); i++ {
+		if all[i].Seq <= all[i-1].Seq {
+			t.Fatalf("not in Seq order: %+v", all)
+		}
+	}
+	quiet, _ := l.SinceMatching(0, 1, FrameFilter{Devices: []string{"meter-x"}})
+	if len(quiet) != 1 || quiet[0].Seq != 1 {
+		t.Fatalf("device filter: %+v", quiet)
+	}
+	busy, _ := l.SinceMatching(0, 2, FrameFilter{Transport: "modbus", Link: "tcp://busy:502"})
+	if len(busy) != 2 || busy[1].Seq != 11 {
+		t.Fatalf("link filter with limit: %+v", busy)
+	}
+	none, _ := l.SinceMatching(0, 0, FrameFilter{Transport: "can"})
+	if len(none) != 0 {
+		t.Fatalf("transport filter: %+v", none)
+	}
+}
+
 func TestFrameLogOff(t *testing.T) {
 	var nilLog *FrameLog
 	nilLog.Add(FrameRecord{})

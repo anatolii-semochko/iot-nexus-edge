@@ -109,3 +109,12 @@ func SortedKeys(set map[string]struct{}) []string {
 	sort.Strings(out)
 	return out
 }
+
+// Validator is implemented by a transport that can check a device's own
+// properties before EdgeX accepts the device (the driver's ValidateDevice -
+// a new device or a changed binding), instead of the first read failing.
+// attributes / valueType are its profile's single resource's; nil when the
+// profile is not at hand - then only the transport properties are checked.
+type Validator interface {
+	Validate(deviceName string, props models.ProtocolProperties, valueType string, attributes map[string]any) error
+}

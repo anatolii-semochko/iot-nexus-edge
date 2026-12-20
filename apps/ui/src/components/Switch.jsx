@@ -13,13 +13,16 @@ const KNOB_SIZE = HEIGHT - KNOB_MARGIN * 2
  * `activeColor`/`inactiveColor` are params, not a fixed palette, so any
  * caller can theme it - default green/light-gray is just this component's
  * own default, not a hardcoded assumption about what "on" means elsewhere.
+ * The defaults follow the theme (2026-12-20): the theme's success color, and
+ * "off" as a translucent emphasis color - light gray in the light theme, a
+ * muted gray in the dark one instead of a glaring light-gray bar.
  */
 const Switch = ({
   checked,
   onChange,
   disabled = false,
-  activeColor = '#198754',
-  inactiveColor = '#d3d3d3',
+  activeColor = 'var(--cui-success)',
+  inactiveColor = 'rgba(var(--cui-emphasis-color-rgb), 0.25)',
   ariaLabel,
 }) => (
   <button

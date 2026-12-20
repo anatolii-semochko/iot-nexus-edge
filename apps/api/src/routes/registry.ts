@@ -1,7 +1,19 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 
 import { requireAuth } from "../auth.js";
-import { createDevice, createNode, deleteDevice, deleteNode, nodeTypeOf, RegistryError, type NewDevice, type NewNode } from "../registry.js";
+import {
+  createDevice,
+  createNode,
+  deleteDevice,
+  deleteNode,
+  getDeviceBinding,
+  nodeTypeOf,
+  RegistryError,
+  setDeviceBinding,
+  type DeviceBinding,
+  type NewDevice,
+  type NewNode,
+} from "../registry.js";
 
 // The Device Registry's writes (registry.ts - Nexus Edge AI Assistant,
 // stage 8): a node of a Library node type with the devices its node.yaml
@@ -47,6 +59,23 @@ export async function registryRoutes(app: FastifyInstance): Promise<void> {
   app.post<{ Body: NewDevice }>("/devices", { preHandler: requireAuth }, async (request, reply) => {
     try {
       return { id: await createDevice(request.body ?? ({} as NewDevice), request.user.sub, "api") };
+    } catch (err) {
+      return failed(reply, err);
+    }
+  });
+
+  // a device's backend and physical binding (Devices -> the device's settings - its Connection)
+  app.get<{ Params: { id: string } }>("/devices/:id/binding", { preHandler: requireAuth }, async (request, reply) => {
+    try {
+      return await getDeviceBinding(Number(request.params.id));
+    } catch (err) {
+      return failed(reply, err);
+    }
+  });
+
+  app.put<{ Params: { id: string }; Body: DeviceBinding }>("/devices/:id/binding", { preHandler: requireAuth }, async (request, reply) => {
+    try {
+      return await setDeviceBinding(Number(request.params.id), request.body ?? ({} as DeviceBinding), request.user.sub, "api");
     } catch (err) {
       return failed(reply, err);
     }

@@ -32,11 +32,14 @@ const WemRow = ({ messages }) => {
   }
 
   return (
-    <div className="mb-2">
+    // px-2 pb-2 - one even inset: the Panel's own `px-2` at the sides and the same
+    // below the last pill, so the row's border sits as far under the messages as
+    // beside them (no messages - nothing rendered, the Panel's own bottom stays)
+    <div className="px-2 pb-2">
       {messages.map((message, index) => (
         <div
           key={message.id}
-          className={`d-flex align-items-center justify-content-between px-3 py-2 mb-1 ${wemBadgeClass(message.type)}`}
+          className={`d-flex align-items-center justify-content-between px-3 py-2 ${index < messages.length - 1 ? 'mb-1' : ''} ${wemBadgeClass(message.type)}`}
         >
           <span style={{ fontSize: '1.1rem', fontWeight: 700 }}>
             {index + 1}. {messageText(message)}

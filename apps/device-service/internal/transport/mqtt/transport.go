@@ -405,3 +405,9 @@ func (t *Transport) Close() error {
 	t.client.Disconnect(250)
 	return nil
 }
+
+// Validate checks the node / device topic segments (transport.Validator).
+func (t *Transport) Validate(deviceName string, props models.ProtocolProperties, valueType string, attributes map[string]any) error {
+	_, err := deviceConfigFrom(deviceName, props)
+	return err
+}
