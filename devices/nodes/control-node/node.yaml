@@ -6,11 +6,12 @@ description: >
   transceiver, mounted in the same enclosure as the Raspberry Pi it
   watches, on the enclosure's own internal CAN bus (same EdgeX
   device-service transport every other physical node uses, not a
-  separate USB link). Two entirely independent heartbeat directions:
-  the node watches NexusEdge (via `pulse`, firmware-autonomous LED/
+  separate USB link) - a CANopen node since firmware 2.0. Two entirely
+  independent liveness directions: the node watches NexusEdge (via
+  `pulse` - an SDO write of 0x2010 every second; firmware-autonomous LED/
   buzzer/reset escalation, keeps working even if NexusEdge itself has
-  crashed) and NexusEdge watches the node (via `heartbeat`, through the
-  platform's own Heartbeating Control, AGENTS.md section 28). Also
+  crashed) and NexusEdge watches the node (CiA 301's heartbeat, the
+  device-service's heartbeat consumer). Also
   carries an enclosure environment sensor (temperature + humidity,
   target hardware AHT10/AHT20 - I2C, chosen over DHT11 for the STM32's
   hardware I2C peripheral vs. DHT's fragile software bit-bang timing;
@@ -28,13 +29,60 @@ description: >
   for that outage (treats it as a hardware fault), independent of
   whether Mute Beeper was pressed.
 bus:
-  type: can
-  # its heartbeat frame (firmware CAN_ID_HEARTBEAT, every 1 s) - as CiA 301's
-  # heartbeat consumer sees it: silent longer than timeoutMs - the node's
-  # devices DOWN in EdgeX (PLAN_LIVENESS.md); 3 periods, the usual margin
+  type: canopen
+  # CiA 301's heartbeat (0x700 + node-ID, every 0x1017 ms - 1 s) as the
+  # device-service's heartbeat consumer sees it: silent longer than timeoutMs -
+  # the node's devices DOWN in EdgeX (iot PLAN_LIVENESS.md); 3 periods
   heartbeat:
-    canId: "0x301"
     timeoutMs: 3000
+# The node's CANopen object dictionary (iot PLAN_SIMULATION.md stage 6,
+# 2026-12-21 - the platform's own nodes on CANopen, CiA 301; firmware 2.0): the
+# communication objects CiA 301's, the board's values in the manufacturer-
+# specific area (0x2000 - 0x5FFF). The node -> Nexus Edge direction is CiA
+# 301's heartbeat; the Nexus Edge -> node direction stays the application's
+# pulse (the whole chain - the control-node process, the API, the
+# device-service, the bus - alive, not only the service that speaks CANopen):
+# each SDO write of 0x2010 is a pulse, the firmware's watchdog runs on them.
+#   0x2000 seconds since the start      UNSIGNED32 ro (a restart shows as a drop)
+#   0x2001 enclosure temperature, C     REAL32     ro \ TPDO1, 2 s
+#   0x2002 enclosure humidity, %        REAL32     ro /
+#   0x2003 LEDs 1 green, 2 yellow, 3 red BOOLEAN   ro \
+#   0x2004 buzzer sounding              BOOLEAN    ro  |
+#   0x2005 Mute Beeper pressed          BOOLEAN    ro  | TPDO2, 1 s (mirrors - the firmware decides)
+#   0x200A fan duty applied, %          UNSIGNED8  ro  |
+#   0x200B fan failsafe (forced 100 %)  BOOLEAN    ro /
+#   0x2007 Pi 5 V rail, V               REAL32     ro \ TPDO3, 1 s (INA226 #1; NaN - none)
+#   0x2008 Pi 5 V rail, A               REAL32     ro /
+#   0x2009 Pi 5 V rail, W               REAL32     ro - TPDO4, 1 s
+#   0x200C - 0x200E CAN bus 24 V: V, A, W  REAL32  ro (SDO; INA226 #2, NaN - not fitted)
+#   0x2010 Nexus Edge's pulse           BOOLEAN    rw (each write - a pulse; the value unused)
+#   0x2011 fan speed command, %         UNSIGNED8  rw (0-100)
+# The node-ID - the firmware's CANOPEN_NODE_ID (1 by default).
+canopen:
+  objects:
+    heartbeat:     { index: 0x2000, dataType: uint32, behavior: uptime }
+    temperature:   { index: 0x2001, dataType: real32 }
+    humidity:      { index: 0x2002, dataType: real32 }
+    led-green:     { index: 0x2003, subindex: 1, dataType: bool }
+    led-yellow:    { index: 0x2003, subindex: 2, dataType: bool }
+    led-red:       { index: 0x2003, subindex: 3, dataType: bool }
+    buzzer:        { index: 0x2004, dataType: bool }
+    mute-button:   { index: 0x2005, dataType: bool }
+    voltage:       { index: 0x2007, dataType: real32 }
+    current:       { index: 0x2008, dataType: real32 }
+    power:         { index: 0x2009, dataType: real32 }
+    fan-duty:      { index: 0x200A, dataType: uint8 }
+    fan-failsafe:  { index: 0x200B, dataType: bool }
+    bus-voltage:   { index: 0x200C, dataType: real32 }
+    bus-current:   { index: 0x200D, dataType: real32 }
+    bus-power:     { index: 0x200E, dataType: real32 }
+    pulse:         { index: 0x2010, dataType: bool, writable: true }
+    fan:           { index: 0x2011, dataType: uint8, writable: true }
+  tpdo:
+    - { number: 1, eventMs: 2000, map: [temperature, humidity] }
+    - { number: 2, eventMs: 1000, map: [led-green, led-yellow, led-red, buzzer, mute-button, fan-duty, fan-failsafe] }
+    - { number: 3, eventMs: 1000, map: [voltage, current] }
+    - { number: 4, eventMs: 1000, map: [power] }
 supports:
   - led
   - active-buzzer

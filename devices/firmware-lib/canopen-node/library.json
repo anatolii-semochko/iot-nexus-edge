@@ -1,0 +1,8 @@
+{
+  "name": "nexus-edge-canopen-node",
+  "version": "1.0.0",
+  "description": "A compact CANopen node (CiA 301): NMT with the boot-up, the heartbeat producer, an expedited SDO server, transmit PDOs - the C port of the Nexus Edge device emulator's node.",
+  "license": "Apache-2.0",
+  "frameworks": "*",
+  "platforms": "*"
+}

@@ -10548,3 +10548,21 @@ device - `backend: virtual`, the API's cache - stays for the demo's mass of devi
   checkout is beside), `canopen_test.go` (a value from a TPDO, the mapping over SDO, a silent node's TPDO grows
   old), `mqtt/field_test.go`, `busSettings.test.ts`, `busUnits.test.ts`.
 
+### The platform's own nodes on CANopen (2026-12-21, the plan's stage 6)
+
+- **`devices/firmware-lib/canopen-node`** - the compact CANopen node for the boards (PlatformIO library,
+  `lib_extra_dirs`): NMT with the boot-up, the heartbeat producer (0x1017), an SDO server - expedited and
+  segmented (an object longer than 4 bytes - a VISIBLE_STRING, up to 64 bytes) with CiA 301's aborts, TPDOs on
+  their event timers in Operational. The C port of the emulator's Go node; CANopenNode doesn't fit an F103's 64 KB
+  beside a firmware. `test/run.sh` (the host test), `test/od_check.py` (a firmware's dictionary against its
+  node.yaml `canopen`).
+- **Firmware 2.0** of every own node - a dictionary in node.yaml `canopen`, `src/od.cpp` binding the board to it,
+  `test/host/run.sh`: control-node (node-ID 1 - the mirrors, the air, the Pi's rail in TPDO1 - 4; Nexus Edge's
+  pulse an SDO write of 0x2010, the watchdog unchanged; the fan 0x2011), weather-node (20 - the AHT20 pair, the
+  pressure and the light in TPDO1 / 2), the aquarium's light (10) and light panel (11 - its display's text the
+  VISIBLE_STRING 0x2011). Not flashed yet; the Pi's devices move with the aquarium's migrations 051 / 052.
+- **Segmented SDO in the transport** - `dataType: string` (`segmented.go`): read and written as text, the
+  server's object padded with zeros; never in a PDO. The emulator takes `dataType: string, size: N`.
+- node.yaml's `bus` of these node types - `canopen` with the heartbeat's `timeoutMs` (CiA 301's 0x700 + node-ID,
+  no `canId`).
+

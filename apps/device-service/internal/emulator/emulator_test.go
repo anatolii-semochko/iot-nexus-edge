@@ -182,4 +182,39 @@ func TestLightNodeDescription(t *testing.T) {
 	if err != nil || len(tpdos) != 4 || tpdos[0].CobID != 0x18A || tpdos[3].CobID != 0x48A {
 		t.Fatalf("TPDOs %+v %v", tpdos, err)
 	}
+	// the panel: its display's text - a 32-byte VISIBLE_STRING
+	d, err = lib.CANopen("aquarium-light-control-panel")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if objs, err = parseObjects(d.Objects); err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range objs {
+		if o.role == "display" && (o.size != 32 || o.readOnly) {
+			t.Fatalf("the display: %+v", o)
+		}
+	}
+	if tpdos, err = parseTPDOs(d.TPDO, objs, 11); err != nil || len(tpdos) != 2 {
+		t.Fatalf("the panel's TPDOs %+v %v", tpdos, err)
+	}
+}
+
+// The core's own CANopen nodes' descriptions resolve: their objects and TPDOs.
+func TestCoreNodeDescriptions(t *testing.T) {
+	lib := Library{Dirs: []string{filepath.Join("..", "..", "..", "..", "devices", "nodes")}}
+	for nodeType, tpdoCount := range map[string]int{"weather-node": 2, "control-node": 4, "air-compressor": 0} {
+		d, err := lib.CANopen(nodeType)
+		if err != nil {
+			t.Fatalf("%s: %v", nodeType, err)
+		}
+		objs, err := parseObjects(d.Objects)
+		if err != nil {
+			t.Fatalf("%s: %v", nodeType, err)
+		}
+		tpdos, err := parseTPDOs(d.TPDO, objs, 1)
+		if err != nil || len(tpdos) != tpdoCount {
+			t.Fatalf("%s: TPDOs %d %v", nodeType, len(tpdos), err)
+		}
+	}
 }

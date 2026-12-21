@@ -166,3 +166,49 @@ func TestTransportReadsTPDO(t *testing.T) {
 		t.Fatal("a silent node's old TPDO still gave a value")
 	}
 }
+
+// A VISIBLE_STRING over segmented SDO (a display's two lines): written in
+// 7-byte segments, read back the same way, a shorter text padded; too long - aborted.
+func TestTransportSegmentedString(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	go canhub.New(slog.New(slog.NewTextHandler(io.Discard, nil)), 4).Serve(l)
+	bus := "tcp://" + l.Addr().String()
+	link, err := can.OpenLink(bus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer link.Close()
+	node := NewServer(link, 11, 0, 0x4E45, 1)
+	node.Set(0x2011, 0, make([]byte, 32), false)
+	go node.Run()
+	time.Sleep(50 * time.Millisecond)
+
+	lc := logger.NewMockClient()
+	ct := can.New(lc)
+	defer ct.Close()
+	tr, err := New(lc, ct)
+	if err != nil {
+		t.Fatal(err)
+	}
+	props := models.ProtocolProperties{"bus": bus, "nodeId": "11", "index": "0x2011", "dataType": "string"}
+	req := sdkModels.CommandRequest{DeviceResourceName: "Text", Type: "String"}
+	for _, text := range []string{"Plant 1 40.7 W\nMoon 12 %", "ok", ""} {
+		val, _ := sdkModels.NewCommandValue("Text", "String", text)
+		if err := tr.Write("panel", props, []sdkModels.CommandRequest{req}, []*sdkModels.CommandValue{val}); err != nil {
+			t.Fatalf("write %q: %v", text, err)
+		}
+		v, err := tr.Read("panel", props, []sdkModels.CommandRequest{req})
+		if err != nil || v[0].Value.(string) != text {
+			t.Fatalf("read back %q: %v %v", text, v, err)
+		}
+	}
+	long, _ := sdkModels.NewCommandValue("Text", "String", "this text is far longer than the display's 32 bytes")
+	var ab *AbortError
+	if err := tr.Write("panel", props, []sdkModels.CommandRequest{req}, []*sdkModels.CommandValue{long}); !errors.As(err, &ab) {
+		t.Fatalf("too long: %v", err)
+	}
+}

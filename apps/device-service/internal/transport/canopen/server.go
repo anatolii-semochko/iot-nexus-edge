@@ -40,6 +40,18 @@ type Server struct {
 	state   byte
 	fault   Fault
 	tpdos   []TPDO
+	// seg - a segmented transfer in progress (an object longer than 4 bytes)
+	seg *segTransfer
+}
+
+// segTransfer is one segmented SDO transfer: its object, its bytes, the next toggle.
+type segTransfer struct {
+	download bool
+	index    uint16
+	sub      uint8
+	buf      []byte
+	pos      int
+	toggle   bool
 }
 
 // Fault modes of an emulated node.
@@ -222,49 +234,115 @@ func abort(index uint16, sub uint8, code uint32) []byte {
 }
 
 // sdo answers one SDO request (nil - nothing to answer); a stopped node answers no SDO.
+// An object longer than 4 bytes (a VISIBLE_STRING) goes segmented (segmented.go's client):
+// a shorter text written to it is padded with zeros.
 func (s *Server) sdo(req []byte) []byte {
-	index, sub := binary.LittleEndian.Uint16(req[1:3]), req[3]
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.state == StateStopped || s.fault.Mode == FaultSilent {
 		return nil
 	}
+	cs := req[0] >> 5
+	// the segments of a transfer in progress carry no index
+	if cs == ccsDownloadSegment || cs == ccsUploadSegment {
+		return s.segment(req)
+	}
+	index, sub := binary.LittleEndian.Uint16(req[1:3]), req[3]
 	if s.fault.Mode == FaultAbort {
 		return abort(index, sub, s.fault.Code)
 	}
 	o, exists := s.objects[key(index, sub)]
-	switch req[0] >> 5 {
+	switch cs {
 	case ccsUploadInit:
+		s.seg = nil
 		if !exists {
 			return abort(index, sub, 0x06020000)
 		}
 		if len(o.Data) > 4 {
-			return abort(index, sub, 0x08000020)
+			s.seg = &segTransfer{index: index, sub: sub, buf: append([]byte(nil), o.Data...)}
+			out := []byte{scsUploadInit<<5 | 0x01, byte(index), byte(index >> 8), sub, 0, 0, 0, 0}
+			binary.LittleEndian.PutUint32(out[4:], uint32(len(o.Data)))
+			return out
 		}
 		out := []byte{byte(scsUploadInit<<5 | (4-len(o.Data))<<2 | 0x03), byte(index), byte(index >> 8), sub, 0, 0, 0, 0}
 		copy(out[4:], o.Data)
 		return out
 	case ccsDownloadInit:
-		if req[0]&0x02 == 0 {
-			return abort(index, sub, 0x08000020) // segmented - not served
-		}
-		size := 4
-		if req[0]&0x01 != 0 {
-			size = 4 - int((req[0]>>2)&0x03)
-		}
+		s.seg = nil
 		if !exists {
 			return abort(index, sub, 0x06020000)
 		}
 		if o.ReadOnly {
 			return abort(index, sub, 0x06010002)
 		}
-		if len(o.Data) != size {
+		if req[0]&0x02 == 0 { // segmented: the size in bytes 4-7 (when indicated)
+			size := len(o.Data)
+			if req[0]&0x01 != 0 {
+				size = int(binary.LittleEndian.Uint32(req[4:8]))
+			}
+			if len(o.Data) <= 4 || size > len(o.Data) {
+				return abort(index, sub, 0x06070010)
+			}
+			s.seg = &segTransfer{download: true, index: index, sub: sub, buf: make([]byte, 0, size)}
+			return []byte{scsDownloadInit << 5, byte(index), byte(index >> 8), sub, 0, 0, 0, 0}
+		}
+		size := 4
+		if req[0]&0x01 != 0 {
+			size = 4 - int((req[0]>>2)&0x03)
+		}
+		if size != len(o.Data) {
 			return abort(index, sub, 0x06070010)
 		}
 		o.Data = append([]byte(nil), req[4:4+size]...)
 		return []byte{scsDownloadInit << 5, byte(index), byte(index >> 8), sub, 0, 0, 0, 0}
 	}
 	return abort(index, sub, 0x05040001)
+}
+
+// segment answers a segment of the transfer in progress.
+func (s *Server) segment(req []byte) []byte {
+	t := s.seg
+	cs := req[0] >> 5
+	if t == nil || t.download != (cs == ccsDownloadSegment) {
+		return abort(0, 0, 0x05040001)
+	}
+	toggle := req[0]&0x10 != 0
+	if toggle != t.toggle {
+		s.seg = nil
+		return abort(t.index, t.sub, 0x05030000) // toggle bit not alternated
+	}
+	if t.download {
+		n := 7 - int((req[0]>>1)&0x07)
+		t.buf = append(t.buf, req[1:1+n]...)
+		ans := []byte{scsDownloadSegment<<5 | req[0]&0x10, 0, 0, 0, 0, 0, 0, 0}
+		if req[0]&0x01 != 0 { // the last: store, padded to the object's size
+			o := s.objects[key(t.index, t.sub)]
+			if len(t.buf) > len(o.Data) {
+				s.seg = nil
+				return abort(t.index, t.sub, 0x06070012)
+			}
+			data := make([]byte, len(o.Data))
+			copy(data, t.buf)
+			o.Data = data
+			s.seg = nil
+		} else {
+			t.toggle = !t.toggle
+		}
+		return ans
+	}
+	chunk := t.buf[t.pos:min(t.pos+7, len(t.buf))]
+	t.pos += len(chunk)
+	last := t.pos >= len(t.buf)
+	out := make([]byte, 8)
+	out[0] = byte(scsUploadSegment<<5) | req[0]&0x10 | byte(7-len(chunk))<<1
+	if last {
+		out[0] |= 0x01
+		s.seg = nil
+	} else {
+		t.toggle = !t.toggle
+	}
+	copy(out[1:], chunk)
+	return out
 }
 
 // CopyFrom takes another server's application objects (a node rejoining the bus

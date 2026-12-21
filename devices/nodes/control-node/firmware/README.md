@@ -7,6 +7,13 @@ documented there) for the platform-side design.
 
 ## Status
 
+**Firmware 2.0, 2026-12-21** - a CANopen node (CiA 301; iot
+PLAN_SIMULATION.md) on the core's compact node library
+(`../../../firmware-lib/canopen-node`, `lib_extra_dirs`): its dictionary
+`src/od.cpp` = `../node.yaml` `canopen` (`test/host/run.sh`), Nexus Edge's
+pulse an SDO write of 0x2010, the heartbeat CiA 301's. Builds (flash 52 %);
+not flashed yet - the 1.x notes below are the board's history.
+
 **Raspberry Control Node, 2026-11-28** - built and flashed (ST-Link,
 "Verified OK") on the hand-wired prototype: start-up LED test (2 s), fan
 PWM on PA8 with failsafe (`fan.cpp`), INA226 power monitors

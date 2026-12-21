@@ -12,28 +12,30 @@
 //
 
 #include <Arduino.h>
+#include <math.h>
 
 #include "buzzer.h"
 #include "can_bus.h"
+#include "canopen.h"
 #include "config.h"
 #include "fan.h"
 #include "leds.h"
 #include "mute_button.h"
+#include "od.h"
 #include "power_monitor.h"
 #include "reset_output.h"
 #include "sensor.h"
 #include "watchdog.h"
 
-static uint32_t heartbeatCounter = 0;
-static unsigned long lastHeartbeatSentAt = 0;
-static unsigned long lastMirrorSentAt = 0;
+static unsigned long lastMirrorAt = 0;
 static unsigned long lastPowerReadAt = 0;
 
-static void sendPower(uint8_t index, uint32_t idVi, uint32_t idW) {
+static void onFrame(uint32_t id, const uint8_t *data, uint8_t len) { coReceive(id, data, len); }
+
+static void readPower(uint8_t index) {
   PowerReading r;
   powerMonitorRead(index, &r);  // NaN values on a failed read
-  canSendFloatPair(idVi, r.volts, r.amps);
-  canSendFloat(idW, r.watts);
+  odSetPower(index, r.volts, r.amps, r.watts);
 }
 
 void setup() {
@@ -47,18 +49,17 @@ void setup() {
   powerMonitorInit();
   watchdogInit();
   canBusInit();
+  odInit(CANOPEN_NODE_ID);  // the boot-up message
 }
 
 void loop() {
   unsigned long now = millis();
 
-  // 1. Poll CAN for a fresh pulse frame - payload never inspected, only
-  // arrival matters (config.h's own CAN_ID_PULSE comment).
-  bool pulseReceived = false;
-  bool fanCommandReceived = false;
+  // 1. The bus: Nexus Edge's pulse (an SDO write of 0x2010) and the fan command (0x2011).
+  canBusPoll(onFrame);
+  bool pulseReceived = odTakePulse();
   uint8_t fanPercent = 0;
-  canBusPoll(&pulseReceived, &fanCommandReceived, &fanPercent);
-  if (fanCommandReceived) fanCommand(now, fanPercent);
+  if (odTakeFanCommand(&fanPercent)) fanCommand(now, fanPercent);
 
   // 2. Debounced button read.
   muteButtonUpdate(now);
@@ -73,39 +74,28 @@ void loop() {
   resetOutputUpdate(now);
   fanUpdate(now, watchdogPulseOk());
 
-  // 5. This node's own heartbeat, once/sec - the node -> NexusEdge
-  // liveness direction (sensor/heartbeat's own contract.schema.ts).
-  if (now - lastHeartbeatSentAt >= HEARTBEAT_TX_INTERVAL_MS) {
-    lastHeartbeatSentAt = now;
-    heartbeatCounter++;
-    canSendUint32(CAN_ID_HEARTBEAT, heartbeatCounter);
-  }
-
-  // 6. Enclosure sensor - only actually reads/sends on its own interval
-  // (sensorUpdate returns false most iterations - see sensor.h).
+  // 5. Enclosure sensor - on its own interval (sensorUpdate returns false most iterations).
   float temperatureC = 0.0f;
   float humidityPercent = 0.0f;
   bool hasHumidity = false;
-  if (sensorUpdate(now, &temperatureC, &humidityPercent, &hasHumidity)) {
-    canSendEnv(temperatureC, humidityPercent, hasHumidity);
+  if (sensorUpdate(now, &temperatureC, &humidityPercent, &hasHumidity))
+    odSetEnv(temperatureC, hasHumidity ? humidityPercent : NAN);
+
+  // 6. The LED / buzzer / button / fan mirrors - read-only for Nexus Edge.
+  if (now - lastMirrorAt >= MIRROR_TX_INTERVAL_MS) {
+    lastMirrorAt = now;
+    odSetMirrors(ledsGreenIsOn(), ledsYellowIsOn(), ledsRedIsOn(), buzzerIsSounding(), muteButtonIsPressed(),
+                 fanDutyPercent(), fanFailsafe());
   }
 
-  // 7. Mirror LED/buzzer/button state for NexusEdge-side visibility only
-  // (read-only from NexusEdge's perspective - see each device type's own
-  // contract.schema.ts) - rate-limited, not sent every loop() iteration.
-  if (now - lastMirrorSentAt >= MIRROR_TX_INTERVAL_MS) {
-    lastMirrorSentAt = now;
-    canSendLeds(ledsGreenIsOn(), ledsYellowIsOn(), ledsRedIsOn());
-    canSendBool(CAN_ID_BUZZER, buzzerIsSounding());
-    canSendBool(CAN_ID_BUTTON, muteButtonIsPressed());
-    canSendFanState(fanDutyPercent(), fanFailsafe());
-  }
-
-  // 8. Power monitors: #1 (Pi 5 V) always reported (NaN if missing),
-  // #2 (CAN bus 24 V) only when fitted.
+  // 7. Power monitors: #1 (Pi 5 V) always (NaN if missing), #2 (CAN bus 24 V) only when fitted.
   if (now - lastPowerReadAt >= POWER_READ_INTERVAL_MS) {
     lastPowerReadAt = now;
-    sendPower(0, CAN_ID_PI_POWER_VI, CAN_ID_PI_POWER_W);
-    if (powerMonitorFitted(1)) sendPower(1, CAN_ID_BUS_POWER_VI, CAN_ID_BUS_POWER_W);
+    readPower(0);
+    if (powerMonitorFitted(1)) readPower(1);
   }
+
+  // 8. The uptime, then the heartbeat (CiA 301 - the node -> Nexus Edge direction) and the TPDOs due.
+  odRefresh(now);
+  coProcess(now);
 }

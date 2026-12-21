@@ -35,6 +35,8 @@ type Bus interface {
 	Send(bus, device string, f can.Frame) error
 	// LastFrame - when a frame of `id` last arrived (a heartbeat consumer's view)
 	LastFrame(bus string, id uint32) (can.Frame, time.Time, bool, error)
+	// Listens - `device` takes its value from the frames of `id` (a TPDO)
+	Listens(bus, device string, id uint32) error
 }
 
 // Transport is the CANopen implementation of transport.PhysicalTransport.
@@ -175,6 +177,9 @@ func placeOf(props models.ProtocolProperties, attrs map[string]any) (place, erro
 			return p, fmt.Errorf("pdo must be a TPDO number 1-512, got %q", raw)
 		}
 		p.pdo = n
+		if p.dataType == "string" {
+			return p, errors.New("a string object is not carried in a PDO here")
+		}
 		if raw, ok = pick("pdoOffset", props, attrs); ok {
 			if p.pdoOffset, err = strconv.Atoi(raw); err != nil || p.pdoOffset < 0 || p.pdoOffset+dataTypes[p.dataType] > 8 {
 				return p, fmt.Errorf("pdoOffset %q: the value's bytes within the frame's 8", raw)
@@ -204,6 +209,9 @@ func placeOf(props models.ProtocolProperties, attrs map[string]any) (place, erro
 // (the node sends it unasked; NMT "start" first - a node sends PDOs only when Operational).
 func (t *Transport) readPDO(device string, p place) ([]byte, error) {
 	t.start(device, p)
+	if err := t.bus.Listens(p.bus, device, p.pdoCob); err != nil {
+		return nil, err
+	}
 	f, at, ok, err := t.bus.LastFrame(p.bus, p.pdoCob)
 	if err != nil {
 		return nil, err
@@ -240,12 +248,21 @@ func (t *Transport) start(device string, p place) {
 }
 
 func (t *Transport) exchange(device string, p place, data []byte, upload bool) ([]byte, error) {
+	ans, err := t.rawExchange(device, p, data)
+	if err != nil {
+		return nil, err
+	}
+	return parseAnswer(ans, p.index, p.sub, upload)
+}
+
+// rawExchange is one SDO request and the server's answer as it came (a segment's has no index).
+func (t *Transport) rawExchange(device string, p place, data []byte) ([]byte, error) {
 	t.start(device, p)
 	ans, err := t.bus.Exchange(p.bus, device, can.Frame{ID: cobSDORx + uint32(p.node), Data: data}, cobSDOTx+uint32(p.node), t.timeout)
 	if err != nil {
 		return nil, err
 	}
-	return parseAnswer(ans.Data, p.index, p.sub, upload)
+	return ans.Data, nil
 }
 
 // Read implements transport.PhysicalTransport: an SDO upload per resource.
@@ -256,11 +273,23 @@ func (t *Transport) Read(deviceName string, props models.ProtocolProperties, req
 		if err != nil {
 			return nil, fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
 		}
+		if p.dataType == "string" {
+			b, err := t.sdoRead(deviceName, p)
+			if err != nil {
+				return nil, fmt.Errorf("resource %s: node %d 0x%04X:%02X: %w", req.DeviceResourceName, p.node, p.index, p.sub, err)
+			}
+			cv, err := sdkModels.NewCommandValueWithOrigin(req.DeviceResourceName, req.Type, visibleString(b), time.Now().UnixNano())
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, cv)
+			continue
+		}
 		var b []byte
 		if p.pdo > 0 {
 			b, err = t.readPDO(deviceName, p)
 		} else {
-			b, err = t.exchange(deviceName, p, uploadRequest(p.index, p.sub), true)
+			b, err = t.sdoRead(deviceName, p)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("resource %s: node %d 0x%04X:%02X: %w", req.DeviceResourceName, p.node, p.index, p.sub, err)
@@ -289,19 +318,23 @@ func (t *Transport) Write(deviceName string, props models.ProtocolProperties, re
 		if err != nil {
 			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
 		}
-		v, err := fromResource(params[i].Value)
-		if err != nil {
-			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
+		var b []byte
+		if p.dataType == "string" {
+			text, ok := params[i].Value.(string)
+			if !ok {
+				return fmt.Errorf("resource %s: a string object takes text, not %T", req.DeviceResourceName, params[i].Value)
+			}
+			b = []byte(text)
+		} else {
+			v, err := fromResource(params[i].Value)
+			if err != nil {
+				return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
+			}
+			if b, err = encodeValue(p.dataType, (v-p.offset)/p.scale); err != nil {
+				return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
+			}
 		}
-		b, err := encodeValue(p.dataType, (v-p.offset)/p.scale)
-		if err != nil {
-			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
-		}
-		data, err := downloadRequest(p.index, p.sub, b)
-		if err != nil {
-			return err
-		}
-		if _, err := t.exchange(deviceName, p, data, false); err != nil {
+		if err := t.sdoWrite(deviceName, p, b); err != nil {
 			return fmt.Errorf("resource %s: node %d 0x%04X:%02X: %w", req.DeviceResourceName, p.node, p.index, p.sub, err)
 		}
 	}

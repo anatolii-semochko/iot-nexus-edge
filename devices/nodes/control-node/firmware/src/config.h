@@ -60,26 +60,20 @@
 // project-wide bit rate to match instead.
 #define CAN_BITRATE 500000
 
-// One arbitration ID per resource, matching apps/device-service's own CAN
-// mapping convention (canId + byteOffset attributes on the EdgeX device
-// profile - devices/standalone/*/edgex-device-profile.yaml). IDs in the
-// 0x300-0x30F block are reserved for this node type; pick a different,
-// documented block if a second control-node-type instance ever shares a
-// bus with this one.
-#define CAN_ID_PULSE 0x300      // Raspberry -> node (RX here). Bool, 1 byte. Value irrelevant, only arrival matters.
-#define CAN_ID_HEARTBEAT 0x301  // node -> Raspberry (TX here). Uint32, 4 bytes, free-running counter.
-#define CAN_ID_ENV 0x302        // node -> Raspberry (TX here). Temperature Float32 @ offset 0, Humidity Float32 @ offset 4.
-#define CAN_ID_LEDS 0x303       // node -> Raspberry (TX here, mirror only). Green Bool @0, Yellow Bool @1, Red Bool @2.
-#define CAN_ID_BUZZER 0x304     // node -> Raspberry (TX here, mirror only). Bool, 1 byte.
-#define CAN_ID_BUTTON 0x305     // node -> Raspberry (TX here, mirror only). Bool, 1 byte - live Mute Beeper state.
-// Raspberry Control Node additions.
-#define CAN_ID_PI_POWER_VI 0x306   // node -> Raspberry. INA226 #1 (Pi 5 V rail): Voltage Float32 @0 (V), Current Float32 @4 (A).
-#define CAN_ID_PI_POWER_W 0x307    // node -> Raspberry. INA226 #1: Power Float32 @0 (W).
-#define CAN_ID_FAN_COMMAND 0x308   // Raspberry -> node (RX here). Uint32 @0, fan speed 0-100 % (4-byte fields: the
-                                   // EdgeX CAN codec reads Bool / Int32 / Uint32 / Float32 only).
-#define CAN_ID_FAN_STATE 0x309     // node -> Raspberry. Applied duty Uint32 @0 (%), failsafe Bool @4.
-#define CAN_ID_BUS_POWER_VI 0x30A  // node -> Raspberry. INA226 #2 (CAN bus 24 V), same layout as 0x306; only if fitted.
-#define CAN_ID_BUS_POWER_W 0x30B   // node -> Raspberry. INA226 #2: Power Float32 @0 (W); only if fitted.
+// CANopen (CiA 301; iot PLAN_SIMULATION.md stage 6) - the node's objects and
+// TPDOs: od.cpp, as node.yaml `canopen` names them. Nexus Edge's pulse - an SDO
+// write of 0x2010 (each write one pulse); the fan command - 0x2011. The node-ID
+// (1..127) - one per node on the bus, the installation's (-D CANOPEN_NODE_ID=..).
+#ifndef CANOPEN_NODE_ID
+#define CANOPEN_NODE_ID 1
+#endif
+// The heartbeat producer time (0x1017), ms - Nexus Edge's consumer time is 3x it.
+#define CANOPEN_HEARTBEAT_MS 1000
+// The identity (0x1018): no CiA vendor-ID assigned; the product code - the node
+// type's ("CTN1"); the revision - the firmware's.
+#define CANOPEN_VENDOR_ID 0x00000000UL
+#define CANOPEN_PRODUCT_CODE 0x43544E31UL
+#define FIRMWARE_REVISION 0x00020000UL  // 2.0 - CANopen (1.x - the node's own frames 0x300 - 0x30B)
 
 // ---------------------------------------------------------------------
 // Pulse watchdog timing (AGENTS_TO_DO.md, 2026-08-09 - fully specified
@@ -87,7 +81,7 @@
 // constants).
 // ---------------------------------------------------------------------
 
-// Expected cadence of CAN_ID_PULSE frames from NexusEdge, once/sec -
+// Expected cadence of pulses (SDO writes of 0x2010) from NexusEdge, once/sec -
 // matches apps/orchestrator's own TICK_INTERVAL_MS (1000ms) and the
 // System Tick indicator's own pulse rate (nexus-edge AGENTS.md section
 // 36), by design - this firmware's "pulse" *is* that same tick, carried
@@ -134,7 +128,7 @@
 // LED timing.
 // ---------------------------------------------------------------------
 
-// Green (pulse present): pulses in time with the incoming CAN_ID_PULSE
+// Green (pulse present): pulses in time with the incoming pulse (0x2010)
 // frame, same period/on-duration as the UI's own System Tick dot
 // (apps/ui/src/scss/style.scss's `.system-tick-pulse`, shortened
 // 2026-08-09 from 450ms to 100ms specifically so this firmware could

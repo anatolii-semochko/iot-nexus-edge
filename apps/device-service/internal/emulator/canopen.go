@@ -127,6 +127,13 @@ func parseObjects(objects map[string]map[string]any) ([]object, error) {
 		}
 		dt := fmt.Sprintf("%v", o["dataType"])
 		size, ok := objectSizes[dt]
+		if dt == "string" { // a VISIBLE_STRING of its `size` bytes (segmented SDO)
+			n, err := strconv.Atoi(fmt.Sprintf("%v", o["size"]))
+			if err != nil || n < 1 || n > canopen.MaxSegmentedSize {
+				return nil, fmt.Errorf("%s: a string needs its size, 1-%d bytes", role, canopen.MaxSegmentedSize)
+			}
+			size, ok = n, true
+		}
 		if !ok {
 			return nil, fmt.Errorf("%s: dataType %q", role, dt)
 		}

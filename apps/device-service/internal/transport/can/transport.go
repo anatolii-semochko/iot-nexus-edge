@@ -241,6 +241,19 @@ func (t *Transport) Exchange(bus, device string, req Frame, answerID uint32, tim
 	}
 }
 
+// Listens notes that `device` takes its value from the frames of arbitration ID
+// `id` (a CANopen TPDO it reads from the last one) - the link's devices, the
+// frame monitor's names for those frames.
+func (t *Transport) Listens(bus, device string, id uint32) error {
+	b, err := t.ensureBus(bus)
+	if err != nil {
+		return err
+	}
+	b.counters.served(device)
+	b.counters.servedID(device, id)
+	return nil
+}
+
 // Send puts one frame on the bus (a CANopen NMT command) on behalf of `device`.
 func (t *Transport) Send(bus, device string, f Frame) error {
 	b, err := t.ensureBus(bus)

@@ -10,6 +10,7 @@ import { loadApiPlugins } from "./apiPlugins.js";
 import { config } from "./config.js";
 import { startEdgexPushBridge } from "./edgexPushBridge.js";
 import { reconcileNodeHeartbeats } from "./nodeHeartbeatReconcile.js";
+import { reconcileEdgeXAdminStates } from "./edgexAdminReconcile.js";
 import { registerAccessGuard } from "./access/guard.js";
 import { logStreams } from "./logger.js";
 import { startMaintenance } from "./maintenance.js";
@@ -205,6 +206,8 @@ export async function startApiServer(): Promise<FastifyInstance> {
   void runExtraMigrationsOnStart()
     .catch((err) => app.log.error({ err }, "project migrations on start failed"))
     .then(() => reconcileNodeHeartbeats())
-    .catch((err: unknown) => app.log.warn({ err }, "node heartbeat reconcile failed"));
+    .catch((err: unknown) => app.log.warn({ err }, "node heartbeat reconcile failed"))
+    .then(() => reconcileEdgeXAdminStates())
+    .catch((err: unknown) => app.log.warn({ err }, "EdgeX admin state reconcile failed"));
   return app;
 }

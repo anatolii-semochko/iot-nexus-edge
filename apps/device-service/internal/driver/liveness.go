@@ -69,6 +69,11 @@ func (d *NexusDriver) watchLiveness(ctx context.Context, every time.Duration) {
 
 // checkHeartbeat sets one device's OperatingState from its heartbeat; false - not watched.
 func (d *NexusDriver) checkHeartbeat(dev models.Device, now time.Time, since map[string]time.Time) bool {
+	// a LOCKED registration is not in use (the API locks the ones no device names) - not watched,
+	// so a bus that isn't there is not knocked on every second
+	if dev.AdminState == models.Locked {
+		return false
+	}
 	b, err := backendFor(dev.Protocols)
 	if err != nil || b.Mode != modePhysical {
 		return false
