@@ -469,7 +469,6 @@ const InfoTab = ({ device }) => (
         { label: t('EdgeX name'), value: device.edgex_device_name },
         { label: t('EdgeX status'), value: device.edgex?.operatingState },
         { label: t('Simulated'), value: device.simulated },
-        { label: t('Simulated twin'), value: device.edgex_device_name_simulated },
         { label: t('Capabilities'), value: device.capabilities },
         { label: t('Data Logger'), value: device.data_logger_control },
         { label: t('Heartbeat Control'), value: device.heartbeat_control },
@@ -733,10 +732,10 @@ const DeviceRow = ({
                 ariaLabel={`${device.name} settings`}
               />
             )}
-            {/* physical <-> its simulated twin - only where a twin exists (or it is on it now); a
-                device without one has nothing to switch, the control is left out, not disabled */}
+            {/* a standalone physical device's simulated mode - its world the model's while it sits on an
+                emulated line (the API refuses a real line); a virtual one has nothing to switch */}
             {device.node_id === null &&
-              (device.simulated || !!device.edgex_device_name_simulated) &&
+              (device.simulated || device.backend === 'physical') &&
               (!hideSimulation || can('devices.simulate', { device: device.id })) && (
                 <Switch
                   checked={device.simulated}

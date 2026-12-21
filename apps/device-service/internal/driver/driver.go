@@ -116,6 +116,7 @@ func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 		if err != nil {
 			return err
 		}
+		mqttTransport.SetBusSource(busSource)
 		d.transports[mqttTransport.Name()] = mqttTransport
 	}
 

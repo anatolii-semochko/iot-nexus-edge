@@ -39,6 +39,13 @@ import (
 //	      nodes:
 //	        - node: 5
 //	          nodeType: air-compressor   # node.yaml canopen.objects
+//	  - name: device-broker
+//	    mqtt:                        # mqtt.go
+//	      broker: tcp://device-mqtt-broker:1883
+//	      root: ${DEVICE_MQTT_TOPIC_ROOT}   # ${VAR} - the environment
+//	      nodes:
+//	        - node: ai-camera-01
+//	          devices: [{ name: image-caster }, { name: result-receiver, retained: true }]
 type Config struct {
 	Lines []LineConfig `yaml:"lines"`
 }
@@ -48,6 +55,7 @@ type LineConfig struct {
 	Name    string         `yaml:"name"`
 	Modbus  *ModbusConfig  `yaml:"modbus"`
 	CANopen *CANopenConfig `yaml:"canopen"`
+	MQTT    *MQTTConfig    `yaml:"mqtt"`
 }
 
 // ModbusConfig is a Modbus line: its listener (modbus.go - tcp://,
@@ -76,7 +84,8 @@ func LoadConfig(path string) (Config, error) {
 		return Config{}, err
 	}
 	var cfg Config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
+	// ${VAR} - the stack's environment (a topic root, a broker shared with the services)
+	if err := yaml.Unmarshal([]byte(os.ExpandEnv(string(data))), &cfg); err != nil {
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
 	if len(cfg.Lines) == 0 {
@@ -91,8 +100,14 @@ func LoadConfig(path string) (Config, error) {
 			return Config{}, fmt.Errorf("%s: line %q twice", path, l.Name)
 		}
 		seen[l.Name] = true
-		if (l.Modbus == nil) == (l.CANopen == nil) {
-			return Config{}, fmt.Errorf("%s: line %q needs one protocol block (modbus or canopen)", path, l.Name)
+		blocks := 0
+		for _, set := range []bool{l.Modbus != nil, l.CANopen != nil, l.MQTT != nil} {
+			if set {
+				blocks++
+			}
+		}
+		if blocks != 1 {
+			return Config{}, fmt.Errorf("%s: line %q needs one protocol block (modbus, canopen or mqtt)", path, l.Name)
 		}
 	}
 	return cfg, nil

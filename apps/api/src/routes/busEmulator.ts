@@ -7,14 +7,14 @@ import { unitOf } from "../busUnits.js";
 
 // An emulated bus's devices (iot PLAN_SIMULATION.md stage 3, 2026-12-21): the
 // device emulator's line named by a bus record's `emulator` - each unit (a
-// Modbus unit id, a CANopen node id) with the devices it serves here and its
+// Modbus unit id, a CANopen node id, an MQTT node) with the devices it serves here and its
 // fault; a person who simulates makes a unit fail as a real device does (no
 // answer, an exception) and recover. The API only relays to the emulator - the
 // line inside the stack's network is never reached from the browser.
 
 interface EmulatorUnit {
   unit?: number;
-  node?: number;
+  node?: number | string;
   addresses?: number;
   fault?: { mode: string; code?: number };
 }
@@ -75,7 +75,7 @@ export async function busEmulatorRoutes(app: FastifyInstance): Promise<void> {
         "SELECT id, name, edgex_device_name FROM devices WHERE edgex_device_name = ANY($1::text[]) ORDER BY name",
         [names],
       );
-      const byUnit = new Map<number, { id: number; name: string }[]>();
+      const byUnit = new Map<number | string, { id: number; name: string }[]>();
       await Promise.all(
         rows.map(async (d) => {
           const protocols = await getEdgeXDeviceProtocols(
@@ -109,7 +109,10 @@ export async function busEmulatorRoutes(app: FastifyInstance): Promise<void> {
     const bus = await emulatorOf(Number(request.params.id));
     if (!bus) return reply.code(404).send({ error: "the bus has no emulator" });
     const { unit, mode, code } = request.body ?? {};
-    if (!Number.isInteger(unit) || typeof mode !== "string")
+    const address =
+      Number.isInteger(unit) ||
+      (typeof unit === "string" && unit.trim() !== "");
+    if (!address || typeof mode !== "string")
       return reply.code(400).send({ error: "a body {unit, mode, code?}" });
     const key = bus.transport === "modbus" ? "unit" : "node";
     const res = await fetch(`${bus.url}/fault`, {

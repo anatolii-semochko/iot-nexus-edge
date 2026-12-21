@@ -8,6 +8,7 @@ import * as heartbeatControl from "../heartbeatControl.js";
 import type { HeartbeatControlConfig } from "../heartbeatControl.js";
 import { publishNodeEvent } from "../messaging.js";
 import { nodeLivenessOf } from "../deviceOperatingStates.js";
+import { emulatedDeviceNames, reachedByModel } from "../emulatedLines.js";
 
 interface NodeRow {
   id: number;
@@ -37,7 +38,6 @@ interface NodeRow {
   // routes/devices.ts's resolveEdgexName) - a device ignores its own
   // `simulated` column entirely once it has a `node_id`.
   simulated: boolean;
-  can_enable_simulated: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -52,34 +52,38 @@ interface NodeRow {
 // time-adjacent but written by the same touchNodeHeartbeats call as the
 // Redis key below, not a separate concern.
 async function withLiveHeartbeat(node: NodeRow) {
-  const [heartbeatStopped, heartbeatLastSeenAt, devices] = await Promise.all([
+  const [heartbeatStopped, heartbeatLastSeenAt, devices, emulated] = await Promise.all([
     heartbeatControl.getNodeHeartbeatStopped(node.id),
     heartbeatControl.getNodeLastSeenAt(node.id),
     physicalDevicesOf([node.id]),
+    emulatedDeviceNames(),
   ]);
-  return withHeartbeat(node, heartbeatStopped, heartbeatLastSeenAt, devices.get(node.id) ?? []);
+  return withHeartbeat(node, heartbeatStopped, heartbeatLastSeenAt, devices.get(node.id) ?? [], emulated);
 }
 
 /**
- * Each node's devices whose active registration is the physical one - its liveness is drawn from their
- * OperatingStates: a simulated node's device with a simulated twin is played by it (not judged), one
- * without (a simulation behind a real bus - the factory's oven PLC, the compressor on CANopen) is still
- * read over the bus and judged.
+ * Each node's physical devices - its liveness is drawn from their OperatingStates; a simulated node's
+ * too (they sit on emulated lines - read over the bus and judged like real ones).
  */
 async function physicalDevicesOf(nodeIds: number[]): Promise<Map<number, string[]>> {
   const out = new Map<number, string[]>();
   if (!nodeIds.length) return out;
   const { rows } = await pool.query<{ node_id: number; edgex_device_name: string }>(
     `SELECT d.node_id, d.edgex_device_name FROM devices d JOIN nodes n ON n.id = d.node_id
-     WHERE d.node_id = ANY($1::int[]) AND d.backend = 'physical' AND d.edgex_device_name IS NOT NULL
-       AND NOT (n.simulated AND d.edgex_device_name_simulated IS NOT NULL)`,
+     WHERE d.node_id = ANY($1::int[]) AND d.backend = 'physical' AND d.edgex_device_name IS NOT NULL`,
     [nodeIds],
   );
   for (const r of rows) out.set(r.node_id, [...(out.get(r.node_id) ?? []), r.edgex_device_name]);
   return out;
 }
 
-function withHeartbeat(node: NodeRow, heartbeatStopped: boolean, heartbeatLastSeenAt: string | null, devices: string[]) {
+function withHeartbeat(
+  node: NodeRow,
+  heartbeatStopped: boolean,
+  heartbeatLastSeenAt: string | null,
+  devices: string[],
+  emulated: Set<string>,
+) {
   // AGENTS_TO_DO.md, 2026-08-15 - `heartbeatStopped` above is the "monitoring
   // paused" toggle, not a staleness result (see heartbeatControl.ts's own
   // doc comment) - it never flips on a real disconnect. `heartbeatStale` is
@@ -93,7 +97,7 @@ function withHeartbeat(node: NodeRow, heartbeatStopped: boolean, heartbeatLastSe
     heartbeatStopped,
     liveness.level,
   );
-  return { ...node, heartbeatStopped, heartbeatLastSeenAt, heartbeatStale, liveness };
+  return { ...node, heartbeatStopped, heartbeatLastSeenAt, heartbeatStale, liveness, can_enable_simulated: reachedByModel(devices, emulated) };
 }
 
 /** Pushes these nodes' rows to the open pages - a device's OperatingState changed (routes/devices.ts). */
@@ -126,28 +130,12 @@ async function publishNodeState(node: Awaited<ReturnType<typeof withLiveHeartbea
 // view (NodesList.jsx) needs it for every row up front, unlike the
 // per-process Tab/Message Group membership (routes/processes.ts), which
 // is only fetched on-demand when a Settings popup opens.
-// `can_enable_simulated` (2026-08-09/10, renamed from `has_simulated_twin`
-// 2026-08-23 - AGENTS_TO_DO.md) - computed here rather than forcing
-// NodesList.jsx to fetch every node's devices just to know whether its
-// own simulated switch should be enabled (that list is only fetched
-// today for the per-row detail expansion, not up front for every row -
-// see DevicesList.jsx's own SELECT_DEVICE_LIST_BASE for the same
-// "resolve everything the list view needs in one query" idiom). Mirrors
-// PATCH /nodes/:id/simulated's own guard below EXACTLY (same NOT EXISTS
-// shape, not just "some twin exists somewhere") - the original
-// `has_simulated_twin` version of this only checked for the presence of
-// ANY twin, which blocked a node with zero physical devices (e.g.
-// weather-node before any hardware exists) from ever enabling simulated
-// mode at all, since it could never have a twin to begin with. A stale
-// client-side switch state disabled on such a node even after the PATCH
-// route itself was fixed to allow it - this field has to encode the
-// exact same condition as the write path, not a looser proxy for it.
+// `can_enable_simulated` (since 2026-12-21, iot PLAN_SIMULATION.md stage 5) - whether the node may be
+// switched to simulated: the model reaches it - one of its physical devices on an emulated line (the device
+// emulator's; the rest may be real - hardware in the loop), or none physical at all. Computed with the device-service's links
+// (emulatedLines.ts) in withHeartbeat, the same for the list, a node and PATCH /nodes/:id/simulated.
 const SELECT_NODE = `
-  SELECT n.*, g.name AS group_name, li.icon_path, li.parent_types, parent.name AS parent_name,
-    NOT EXISTS(
-      SELECT 1 FROM devices d
-      WHERE d.node_id = n.id AND d.backend = 'physical' AND d.edgex_device_name_simulated IS NULL
-    ) AS can_enable_simulated
+  SELECT n.*, g.name AS group_name, li.icon_path, li.parent_types, parent.name AS parent_name
   FROM nodes n
   LEFT JOIN node_groups g ON g.id = n.group_id
   LEFT JOIN library_items li ON li.type_name = n.type AND li.kind = 'node'
@@ -170,12 +158,13 @@ export async function nodeRoutes(app: FastifyInstance): Promise<void> {
     const scope = await scopeFilter(request, "nodes.view");
     // the heartbeat state of all of them in one MGET - read every orchestrator tick
     const nodes = result.rows.filter((n) => !scope || scope.node(n.id));
-    const [beats, devices] = await Promise.all([
+    const [beats, devices, emulated] = await Promise.all([
       heartbeatControl.nodeHeartbeatMany(nodes.map((n) => n.id)),
       physicalDevicesOf(nodes.map((n) => n.id)),
+      emulatedDeviceNames(),
     ]);
     return nodes.map((node) =>
-      withHeartbeat(node, beats.get(node.id)!.stopped, beats.get(node.id)!.lastSeenAt, devices.get(node.id) ?? []),
+      withHeartbeat(node, beats.get(node.id)!.stopped, beats.get(node.id)!.lastSeenAt, devices.get(node.id) ?? [], emulated),
     );
   });
 
@@ -255,33 +244,11 @@ export async function nodeRoutes(app: FastifyInstance): Promise<void> {
     },
   );
 
-  // Partial physical network (AGENTS_TO_DO.md, 2026-08-09/10) - toggles
-  // this node's simulated redirect for every device attached to it at
-  // once (the switching granularity confirmed with the user - a device
-  // never drifts out of sync with its own physical neighbors). Rejected
-  // when the node has at least one `physical` device but not one single
-  // device anywhere on it has a simulated twin provisioned - otherwise
-  // turning simulated on would silently be a no-op (resolveEdgexName,
-  // routes/devices.ts, falls back to the physical name for any device
-  // with no twin), which would look like a bug, not a deliberate choice.
-  // Original 2026-08-09/10 check, unchanged for any node with physical
-  // devices - e.g. control-node, which has 2 (`pulse`/`heartbeat`, no
-  // twins of their own) but passes via its other 2 twinned devices
-  // (`led-green`/`temperature`) - the check is "some redirect happens
-  // somewhere on this node", not "every physical device has its own
-  // twin".
-  //
-  // A node with NO physical devices at all (every device already
-  // `backend: virtual`, e.g. weather-node before any hardware exists -
-  // AGENTS_TO_DO.md, 2026-08-23) skips this check entirely: there is
-  // nothing for a twin to redirect away from, so requiring one here would
-  // just be friction, not a no-op guard against real confusion. `simulated`
-  // still does real work for such a node even with zero twins - it's what
-  // suppresses Heartbeating Control's staleness alarm for a node that has
-  // no firmware yet to ever send a real heartbeat (heartbeatControl.ts's
-  // `nodeHeartbeatStaleness`: `if (simulated) return "ok"`) - a second,
-  // independent use of this same flag, not contingent on any device
-  // redirect happening at all.
+  // A node's simulated mode (2026-08-09; since 2026-12-21 - iot PLAN_SIMULATION.md stage 5 - without the
+  // simulated twins): its world is the model's - the simulation processes run for it, the UI marks it. Only
+  // a node the model reaches may turn it on (`can_enable_simulated` - a device on an emulated line); the model
+  // never writes a real line (the field write refuses it); a node without physical devices always may
+  // (e.g. a node type before any hardware exists - the flag also keeps Heartbeating Control quiet for it).
   // No `log_command` row (that table has no `node_id` column - a bigger
   // schema change not attempted in this pass) - `value` carries the
   // node's own name instead, for at least some audit context.
@@ -292,12 +259,9 @@ export async function nodeRoutes(app: FastifyInstance): Promise<void> {
       const node = await findNode(request.params.id);
       if (!node) return reply.code(404).send({ error: "node not found" });
 
-      // `node` already carries `can_enable_simulated` (SELECT_NODE) -
-      // the exact same condition NodesList.jsx's own switch disables on,
-      // computed once, in one place, rather than re-derived here with its
-      // own separate query that could silently drift out of sync with it.
-      if (request.body.simulated && !node.can_enable_simulated) {
-        return reply.code(409).send({ error: "no device on this node has a simulated twin provisioned" });
+      // the same condition NodesList.jsx's switch disables on (withHeartbeat)
+      if (request.body.simulated && !(await withLiveHeartbeat(node)).can_enable_simulated) {
+        return reply.code(409).send({ error: "no device of this node is on an emulated line - the model can't reach it" });
       }
 
       await logCommand({

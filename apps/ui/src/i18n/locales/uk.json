@@ -624,7 +624,6 @@
   "Simulate": "Симулювати",
   "Simulate heartbeat failure": "Симулювати збій heartbeat",
   "Simulated": "Симульовано",
-  "Simulated twin": "Симульований двійник",
   "Simulation": "Симуляція",
   "Simulator": "Симулятор",
   "Size": "Розмір",
@@ -884,7 +883,6 @@
   "{{name}} - read": "{{name}} - читання",
   "{{name}} - report": "{{name}} - звіт",
   "{{name}} - what shall we do?": "{{name}} - що робимо?",
-  "{{name}} has no simulated twin provisioned": "{{name}} не має симульованого двійника",
   "{{name}} is physical - switch to simulated": "{{name}} фізичний - перемкнути на симуляцію",
   "{{name}} is simulated - switch to physical": "{{name}} симульований - перемкнути на фізичний",
   "{{name}} shown": "{{name}} показано",
@@ -1131,5 +1129,7 @@
   "Gone from the bus (no heartbeat, no answers)": "Зник із шини (без heartbeat, без відповідей)",
   "SDO abort 0x06060000 - hardware error": "SDO abort 0x06060000 - апаратна помилка",
   "SDO abort 0x08000022 - not in the present state": "SDO abort 0x08000022 - не в поточному стані",
-  "node {{n}}": "вузол {{n}}"
+  "node {{n}}": "вузол {{n}}",
+  "Off the network (status offline)": "Поза мережею (статус offline)",
+  "{{name}} has no device on an emulated line - the model can't reach it": "{{name}} не має пристрою на емульованій лінії - модель до неї не дістається"
 }

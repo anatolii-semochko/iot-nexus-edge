@@ -10476,13 +10476,13 @@ iot `PLAN_LIVENESS.md`.
 The principle: a model of the world (the simulation processes) gives its values to devices that stand in for the
 real ones on their real protocols, built from their descriptions; Nexus Edge only ever acts as the master, as in
 production. A simulated and a real installation differ by the line's address, not by a code path. (A virtual
-device - `backend: virtual`, the API's cache - stays for the demo's mass of devices and computed ones; the
-simulated twins are to go - the plan's stage 5.)
+device - `backend: virtual`, the API's cache - stays for the demo's mass of devices and computed ones.)
 
 - **`cmd/device-emulator`** (Dockerfile target `device-emulator`, `internal/emulator`): lines from
   `EMULATOR_CONFIG` (YAML - `lines: [{name, modbus | canopen}]`), the node types' descriptions from
   `EMULATOR_LIBRARY` (directories of `<nodeType>/node.yaml`, ":"-separated; the image carries the core's
-  `devices/nodes` at `/library/nodes` - a project adds its own by a volume). Env `EMULATOR_HTTP_LISTEN` (the field
+  `devices/nodes` at `/library/nodes` - a project adds its own by a volume). The config file expands `${VAR}`
+  from the environment. Env `EMULATOR_HTTP_LISTEN` (the field
   side), `EMULATOR_STATE_DIR` + `EMULATOR_SAVE_SECONDS` (the values kept, a file per line),
   `EMULATOR_MODBUS_MAX_CLIENTS`, `EMULATOR_MODBUS_IDLE_SECONDS`, `EMULATOR_SILENT_HOLD_MS`.
 - **Modbus lines** (`internal/transport/modbus/emulated.go`, `rtuserver.go`): `listen` - `tcp://` (MBAP),
@@ -10494,31 +10494,57 @@ simulated twins are to go - the plan's stage 5.)
   answer either.
 - **CANopen lines** (`internal/emulator/canopen.go`, `canopen.Server`): `bus` (a hub or an interface),
   `heartbeatMs`, `vendorId`, `nmtMaster` (false where Nexus Edge is the bus's NMT master), `nodes` - a `nodeType`
-  (node.yaml `canopen.objects`: role -> `index`, `subindex`, `dataType`, `writable`) or its own `objects`. Each node
-  on its own bus connection (rejoined, values kept): NMT, heartbeat, expedited SDO - an object it doesn't have
-  aborts 0x06020000 to a write too, a read-only one 0x06010002.
+  (node.yaml `canopen.objects`: role -> `index`, `subindex`, `dataType`, `writable`, `behavior: uptime` - the
+  node counts it itself; `canopen.tpdo`: `number`, `eventMs`, `cobId` beyond TPDO 4, `map` - the roles in order)
+  or its own `objects` / `tpdo`. Each node on its own bus connection (rejoined, values kept): NMT, heartbeat,
+  expedited SDO - an object it doesn't have aborts 0x06020000 to a write too, a read-only one 0x06010002 - and
+  its TPDOs every event timer while Operational (0x1800 / 0x1A00 readable over SDO; `canopen/pdo.go`).
+- **MQTT lines** (`internal/emulator/mqtt.go`): `broker`, `root` (the transport's topic root), `nodes` - each
+  `node` with its `devices` (`name`, `retained` - a value's state; a media device's frames are not): its own
+  client with the Last Will "offline", "online" on connect, a field value published on the device's state topic,
+  a set echoed as its state; a silent node leaves the network (status offline) and comes back.
 - **The field side** (HTTP, inside the stack's network only): `GET /lines`, `GET /lines/{name}`,
-  `POST /lines/{name}/field` (Modbus `{unit, table, register, words | bits}`; CANopen `{node, index, sub, data}`),
-  `POST /lines/{name}/fault` (Modbus `{unit, mode: none | silent | exception, code}`; CANopen `{node, mode: none |
-  silent | abort, code}` - silent: no heartbeat, no answers, back with its boot-up), `GET /health`.
+  `POST /lines/{name}/field` (Modbus `{unit, table, register, words | bits}`; CANopen `{node, index, sub, data}`;
+  MQTT `{node, device, payload}`), `POST /lines/{name}/fault` (Modbus `{unit, mode: none | silent | exception,
+  code}`; CANopen `{node, mode: none | silent | abort, code}` - silent: no heartbeat, no answers, back with its
+  boot-up; MQTT `{node, mode: none | silent}`), `GET /health`.
 - **The device-service**: a bus record's `emulator` (`transport.BusSettings.Emulator` - the line's URL) marks the
   link emulated. Route `POST /api/v3/nexus/field {device, value}` (`driver/field.go`): the device's transport
-  (`transport.FieldWriter` - Modbus, CANopen) encodes the value by the device's own mapping and posts it to the
+  (`transport.FieldWriter` - Modbus, CANopen, MQTT: the broker's record; a media device's value - its frame,
+  base64) encodes the value by the device's own mapping and posts it to the
   line's emulator; 409 - the line is real (`ErrNotEmulated`), 503 - the bus records not read yet
   (`ErrBusesPending`, the service just started). The Modbus transport reaches an RS-485 line behind a converter
   as mode `rtuovertcp` (`host`, `port`).
-- **The API**: `simulateOverBus` (routes/devices.ts) - the field write, then the device read back over the bus.
+- **The API**: `simulateOverBus` (routes/devices.ts; `fieldWrite.ts`) - the field write, then the device read back
+  over the bus; a frame uploaded on a physical media device's page goes to its emulated node (202 - the
+  device-service stores it as a real frame).
   Bus records take `emulator` on any transport (`busSettings.ts` `checkEmulator` - http(s), no credentials /
   query); `GET /buses/:id/emulator` (the line's units with this bus's devices by their address - `busUnits.ts`
-  `unitOf`), `POST /buses/:id/emulator/fault` (`devices.simulate`).
+  `unitOf` - a Modbus unit id, a CANopen node id, an MQTT node), `POST /buses/:id/emulator/fault`
+  (`devices.simulate`).
+- **No simulated twins** (since 2026-12-21, the plan's stage 5): a device has one EdgeX registration
+  (`resolveEdgexName` is its name; `edgex_device_name_simulated` stays in the table, unread - the projects'
+  early migrations still write it). A node may turn simulated when the model reaches it - one of its physical
+  devices on an emulated line (the rest may be real - hardware in the loop) or none physical
+  (`emulatedLines.ts` - the device-service's links and the bus records with an emulator, cached
+  `EMULATED_LINES_CACHE_MS`; `busUnits.ts` `reachedByModel`); a standalone physical device the same. The model
+  never writes a real line.
+- **CANopen PDOs** (`internal/transport/canopen`): a device with `pdo` (the TPDO number) and `pdoOffset` takes
+  its value from the node's last TPDO frame - nothing on the bus; COB-ID - TPDO 1 - 4's default or `pdoCobId`; a
+  frame older than `pdoMaxAgeMs` (env `CANOPEN_PDO_MAX_AGE_MS`, 3000) is no value; NMT "start" first. Writes
+  stay SDO.
 - **The UI**: Communication -> Buses - an "Emulated" mark, the bus form's Emulator field, an emulated bus's row
   lists its addresses with what each does (answers / no answer / an exception or an SDO abort) -
   `EmulatorUnits.jsx`.
 - **Descriptions**: grid-meter (Janitza UMG 604-PRO's 19000 block), power-meter (UMG 96-PA's, the official
   address list - firmware 3.43, Dok. 2.061.028.3.a; bus type modbus-rtu), air-compressor (`canopen.objects`
-  0x2001 pressure, 0x2002 power, 0x2003 relay; bus type canopen). The drying-oven process gives the model's
+  0x2001 pressure, 0x2002 power, 0x2003 relay; bus type canopen); the aquarium project's light node
+  (aquarium-light-control - its 0x2000 - 0x210C objects, TPDO1 - 4; firmware 2.0 a CANopen node - the aquarium's
+  AGENTS.md). The drying-oven process gives the model's
   temperature to the chamber's probe when it has one (`oven.devices.probe` - the PLC reads it).
 - Tests: `emulated_test.go` (the map, exceptions, faults, the field, the kept values), `rtuserver_test.go` (CRC
   of the specification's example), `emulator_test.go` (a line from the Library answering the library's own TCP and
-  RTU-over-TCP clients, the config's checks, the compressor's objects), `busSettings.test.ts`, `busUnits.test.ts`.
+  RTU-over-TCP clients, the config's checks, the compressor's objects, the light's description when the aquarium
+  checkout is beside), `canopen_test.go` (a value from a TPDO, the mapping over SDO, a silent node's TPDO grows
+  old), `mqtt/field_test.go`, `busSettings.test.ts`, `busUnits.test.ts`.
 

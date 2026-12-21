@@ -39,6 +39,7 @@ type Server struct {
 	objects map[uint32]*Object
 	state   byte
 	fault   Fault
+	tpdos   []TPDO
 }
 
 // Fault modes of an emulated node.
@@ -164,6 +165,7 @@ func (s *Server) Run() error {
 	}
 	stop := make(chan struct{})
 	defer close(stop)
+	s.sendTPDOs(stop)
 	if s.heartbeat > 0 {
 		go func() {
 			t := time.NewTicker(s.heartbeat)

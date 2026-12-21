@@ -165,3 +165,21 @@ func TestCANopenObjectsFromTheLibrary(t *testing.T) {
 		t.Fatal("u16")
 	}
 }
+
+// The aquarium light's description (the aquarium project's node type, beside
+// this repository): its objects and TPDOs resolve - each TPDO within 8 bytes.
+func TestLightNodeDescription(t *testing.T) {
+	lib := Library{Dirs: []string{filepath.Join("..", "..", "..", "..", "..", "nexus-edge-aquarium", "plugins", "nodes")}}
+	d, err := lib.CANopen("aquarium-light-control")
+	if err != nil {
+		t.Skip("the aquarium checkout is not beside this one:", err)
+	}
+	objs, err := parseObjects(d.Objects)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tpdos, err := parseTPDOs(d.TPDO, objs, 10)
+	if err != nil || len(tpdos) != 4 || tpdos[0].CobID != 0x18A || tpdos[3].CobID != 0x48A {
+		t.Fatalf("TPDOs %+v %v", tpdos, err)
+	}
+}

@@ -102,10 +102,13 @@ func run(log *slog.Logger) error {
 	for _, lc := range cfg.Lines {
 		var l emulator.Line
 		var err error
-		if lc.Modbus != nil {
+		switch {
+		case lc.Modbus != nil:
 			l, err = emulator.NewModbusLine(*lc.Modbus, lib, opt)
-		} else {
+		case lc.CANopen != nil:
 			l, err = emulator.NewCANopenLine(*lc.CANopen, lib, log)
+		default:
+			l, err = emulator.NewMQTTLine(*lc.MQTT, log)
 		}
 		if err != nil {
 			return fmt.Errorf("line %s: %w", lc.Name, err)

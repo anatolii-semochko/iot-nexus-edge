@@ -31,12 +31,30 @@ type CANopenConfig struct {
 	Nodes       []NodeConfig `yaml:"nodes"`
 }
 
-// NodeConfig is one emulated CANopen node: its objects from a Library node
-// type (node.yaml canopen.objects) or its own.
+// NodeConfig is one emulated CANopen node: its objects and TPDOs from a
+// Library node type (node.yaml canopen) or its own.
 type NodeConfig struct {
 	Node     int                       `yaml:"node"`
 	NodeType string                    `yaml:"nodeType"`
 	Objects  map[string]map[string]any `yaml:"objects"`
+	TPDO     []TPDOConfig              `yaml:"tpdo"`
+}
+
+// TPDOConfig is one transmit PDO of a node type (node.yaml canopen.tpdo):
+// its number, how often it is sent (eventMs - the event timer), its COB-ID
+// (cobId - only beyond TPDO 4, the pre-defined connection set gives 1 - 4
+// theirs) and the objects it carries, in order, by their roles.
+type TPDOConfig struct {
+	Number  int      `yaml:"number"`
+	EventMs int      `yaml:"eventMs"`
+	CobID   string   `yaml:"cobId"`
+	Map     []string `yaml:"map"`
+}
+
+// CANopenDescription is a node type's CANopen part (node.yaml canopen).
+type CANopenDescription struct {
+	Objects map[string]map[string]any `yaml:"objects"`
+	TPDO    []TPDOConfig              `yaml:"tpdo"`
 }
 
 // objectSizes are the data types' sizes (the CANopen transport's names).
@@ -45,8 +63,14 @@ var objectSizes = map[string]int{"bool": 1, "int8": 1, "uint8": 1, "int16": 2, "
 // CANopenObjects is a node type's objects (node.yaml canopen.objects): role ->
 // index, subindex, dataType, writable.
 func (lib Library) CANopenObjects(nodeType string) (map[string]map[string]any, error) {
+	d, err := lib.CANopen(nodeType)
+	return d.Objects, err
+}
+
+// CANopen is a node type's CANopen description (node.yaml canopen).
+func (lib Library) CANopen(nodeType string) (CANopenDescription, error) {
 	if strings.ContainsAny(nodeType, `/\`) || nodeType == "" || strings.HasPrefix(nodeType, ".") {
-		return nil, fmt.Errorf("node type %q", nodeType)
+		return CANopenDescription{}, fmt.Errorf("node type %q", nodeType)
 	}
 	for _, dir := range lib.Dirs {
 		data, err := os.ReadFile(filepath.Join(dir, nodeType, "node.yaml"))
@@ -54,30 +78,31 @@ func (lib Library) CANopenObjects(nodeType string) (map[string]map[string]any, e
 			continue
 		}
 		if err != nil {
-			return nil, err
+			return CANopenDescription{}, err
 		}
 		var d struct {
-			CANopen struct {
-				Objects map[string]map[string]any `yaml:"objects"`
-			} `yaml:"canopen"`
+			CANopen CANopenDescription `yaml:"canopen"`
 		}
 		if err := yaml.Unmarshal(data, &d); err != nil {
-			return nil, fmt.Errorf("%s node.yaml: %w", nodeType, err)
+			return CANopenDescription{}, fmt.Errorf("%s node.yaml: %w", nodeType, err)
 		}
 		if len(d.CANopen.Objects) == 0 {
-			return nil, fmt.Errorf("%s node.yaml has no canopen.objects", nodeType)
+			return CANopenDescription{}, fmt.Errorf("%s node.yaml has no canopen.objects", nodeType)
 		}
-		return d.CANopen.Objects, nil
+		return d.CANopen, nil
 	}
-	return nil, fmt.Errorf("node type %s not found in the library (%s)", nodeType, strings.Join(lib.Dirs, ", "))
+	return CANopenDescription{}, fmt.Errorf("node type %s not found in the library (%s)", nodeType, strings.Join(lib.Dirs, ", "))
 }
 
 // object is one declared application object.
 type object struct {
+	role     string
 	index    uint16
 	sub      uint8
 	size     int
 	readOnly bool
+	// uptime - the node counts it itself: seconds since it joined the bus (`behavior: uptime`)
+	uptime bool
 }
 
 func parseObjects(objects map[string]map[string]any) ([]object, error) {
@@ -106,7 +131,56 @@ func parseObjects(objects map[string]map[string]any) ([]object, error) {
 			return nil, fmt.Errorf("%s: dataType %q", role, dt)
 		}
 		writable := strings.EqualFold(fmt.Sprintf("%v", o["writable"]), "true")
-		out = append(out, object{index: uint16(idx), sub: uint8(sub), size: size, readOnly: !writable})
+		obj := object{role: role, index: uint16(idx), sub: uint8(sub), size: size, readOnly: !writable}
+		if b, ok := o["behavior"]; ok {
+			if fmt.Sprintf("%v", b) != "uptime" || size != 4 {
+				return nil, fmt.Errorf("%s: behavior %v (uptime - on a 4-byte object)", role, b)
+			}
+			obj.uptime = true
+		}
+		out = append(out, obj)
+	}
+	return out, nil
+}
+
+// parseTPDOs resolves a node's TPDOs: the mapped objects by their roles, the
+// COB-IDs (TPDO 1 - 4's default, else the description's).
+func parseTPDOs(cfgs []TPDOConfig, objects []object, node uint8) ([]canopen.TPDO, error) {
+	byRole := map[string]object{}
+	for _, o := range objects {
+		byRole[o.role] = o
+	}
+	var out []canopen.TPDO
+	for _, c := range cfgs {
+		p := canopen.TPDO{Number: c.Number, Event: time.Duration(c.EventMs) * time.Millisecond}
+		if c.CobID != "" {
+			v, err := strconv.ParseUint(strings.TrimPrefix(strings.ToLower(c.CobID), "0x"), 16, 32)
+			if err != nil || v > 0x7FF {
+				return nil, fmt.Errorf("TPDO %d: cobId %q", c.Number, c.CobID)
+			}
+			p.CobID = uint32(v)
+		} else {
+			var err error
+			if p.CobID, err = canopen.DefaultTPDOCobID(c.Number, node); err != nil {
+				return nil, err
+			}
+		}
+		if c.EventMs <= 0 {
+			return nil, fmt.Errorf("TPDO %d: eventMs", c.Number)
+		}
+		size := 0
+		for _, role := range c.Map {
+			o, ok := byRole[role]
+			if !ok {
+				return nil, fmt.Errorf("TPDO %d maps %q - no such object", c.Number, role)
+			}
+			p.Map = append(p.Map, canopen.MapEntry{Index: o.index, Sub: o.sub, Size: o.size})
+			size += o.size
+		}
+		if size == 0 || size > 8 {
+			return nil, fmt.Errorf("TPDO %d maps %d bytes (1 - 8)", c.Number, size)
+		}
+		out = append(out, p)
 	}
 	return out, nil
 }
@@ -116,6 +190,7 @@ func parseObjects(objects map[string]map[string]any) ([]object, error) {
 type canopenNode struct {
 	id      uint8
 	objects []object
+	tpdos   []canopen.TPDO
 
 	mu  sync.Mutex
 	srv *canopen.Server
@@ -153,24 +228,28 @@ func NewCANopenLine(cfg CANopenConfig, lib Library, log *slog.Logger) (Line, err
 		if _, dup := l.nodes[uint8(nc.Node)]; dup {
 			return nil, fmt.Errorf("node %d twice", nc.Node)
 		}
-		objs := nc.Objects
+		desc := CANopenDescription{Objects: nc.Objects, TPDO: nc.TPDO}
 		if nc.NodeType != "" {
-			if objs != nil {
+			if nc.Objects != nil {
 				return nil, fmt.Errorf("node %d: nodeType or objects, not both", nc.Node)
 			}
 			var err error
-			if objs, err = lib.CANopenObjects(nc.NodeType); err != nil {
+			if desc, err = lib.CANopen(nc.NodeType); err != nil {
 				return nil, fmt.Errorf("node %d: %w", nc.Node, err)
 			}
 		}
-		parsed, err := parseObjects(objs)
+		parsed, err := parseObjects(desc.Objects)
 		if err != nil {
 			return nil, fmt.Errorf("node %d: %w", nc.Node, err)
 		}
 		if len(parsed) == 0 {
 			return nil, fmt.Errorf("node %d: no objects (nodeType or objects)", nc.Node)
 		}
-		l.nodes[uint8(nc.Node)] = &canopenNode{id: uint8(nc.Node), objects: parsed, keptValues: map[[2]uint16][]byte{}, fault: canopen.Fault{Mode: canopen.FaultNone}}
+		tpdos, err := parseTPDOs(desc.TPDO, parsed, uint8(nc.Node))
+		if err != nil {
+			return nil, fmt.Errorf("node %d: %w", nc.Node, err)
+		}
+		l.nodes[uint8(nc.Node)] = &canopenNode{id: uint8(nc.Node), objects: parsed, tpdos: tpdos, keptValues: map[[2]uint16][]byte{}, fault: canopen.Fault{Mode: canopen.FaultNone}}
 	}
 	if len(l.nodes) == 0 {
 		return nil, fmt.Errorf("no nodes")
@@ -210,11 +289,19 @@ func (l *canopenLine) runNode(n *canopenNode) {
 			}
 			srv.Set(o.index, o.sub, data, o.readOnly)
 		}
+		for _, p := range n.tpdos {
+			if err := srv.AddTPDO(p); err != nil {
+				l.log.Warn("CANopen node: a TPDO not set", "node", n.id, "error", err)
+			}
+		}
 		_ = srv.SetFault(n.fault)
 		n.srv = srv
 		n.mu.Unlock()
 		l.log.Info("CANopen node on the bus", "node", n.id, "bus", l.cfg.Bus)
+		joined := make(chan struct{})
+		go countUptime(srv, n.objects, joined)
 		err = srv.Run()
+		close(joined)
 		_ = link.Close()
 		n.mu.Lock()
 		for _, o := range n.objects {
@@ -232,6 +319,34 @@ func (l *canopenLine) runNode(n *canopenNode) {
 		}
 		l.log.Warn("CANopen node: the bus lost - rejoining", "node", n.id, "error", err)
 		time.Sleep(time.Second)
+	}
+}
+
+// countUptime keeps the node's uptime objects: seconds since it joined the bus,
+// until done closes (a node that rejoins starts over - as a restarted one).
+func countUptime(srv *canopen.Server, objects []object, done <-chan struct{}) {
+	var mine []object
+	for _, o := range objects {
+		if o.uptime {
+			mine = append(mine, o)
+		}
+	}
+	if len(mine) == 0 {
+		return
+	}
+	start := time.Now()
+	t := time.NewTicker(time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-done:
+			return
+		case <-t.C:
+			secs := binary.LittleEndian.AppendUint32(nil, uint32(time.Since(start).Seconds()))
+			for _, o := range mine {
+				_ = srv.Field(o.index, o.sub, secs)
+			}
+		}
 	}
 }
 

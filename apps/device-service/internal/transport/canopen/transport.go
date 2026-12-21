@@ -22,6 +22,11 @@ import (
 const (
 	envTimeout  = "CANOPEN_SDO_TIMEOUT_MS"
 	envNMTStart = "CANOPEN_NMT_START"
+	// envPDOMaxAge - how old a TPDO may be to give a value (ms); older - the node
+	// stopped sending it (a device's pdoMaxAgeMs wins)
+	envPDOMaxAge = "CANOPEN_PDO_MAX_AGE_MS"
+
+	fallbackPDOMaxAge = 3 * time.Second
 )
 
 // Bus is what the transport needs of the CAN transport (its shared bus connections).
@@ -38,6 +43,7 @@ type Transport struct {
 	bus      Bus
 	timeout  time.Duration
 	nmtStart bool
+	pdoAge   time.Duration
 
 	// buses - the bus records (an emulated bus's field side); nil - none
 	buses transport.BusSource
@@ -49,7 +55,14 @@ type Transport struct {
 
 // New creates the CANopen transport over the CAN transport's buses.
 func New(lc logger.LoggingClient, bus Bus) (*Transport, error) {
-	t := &Transport{lc: lc, bus: bus, timeout: 500 * time.Millisecond, nmtStart: true, started: map[string]bool{}, bootups: map[string]time.Time{}}
+	t := &Transport{lc: lc, bus: bus, timeout: 500 * time.Millisecond, nmtStart: true, pdoAge: fallbackPDOMaxAge, started: map[string]bool{}, bootups: map[string]time.Time{}}
+	if raw := strings.TrimSpace(os.Getenv(envPDOMaxAge)); raw != "" {
+		ms, err := strconv.Atoi(raw)
+		if err != nil || ms <= 0 {
+			return nil, fmt.Errorf("%s must be a positive integer, got %q", envPDOMaxAge, raw)
+		}
+		t.pdoAge = time.Duration(ms) * time.Millisecond
+	}
 	if raw := strings.TrimSpace(os.Getenv(envTimeout)); raw != "" {
 		ms, err := strconv.Atoi(raw)
 		if err != nil || ms <= 0 {
@@ -81,6 +94,13 @@ type place struct {
 	dataType string
 	scale    float64
 	offset   float64
+	// pdo - the TPDO (1..512) the node sends the value in (0 - read over SDO):
+	// at byte pdoOffset of the frame under pdoCob (pdoCobId, or TPDO 1 - 4's
+	// default); pdoAge - how old the frame may be (0 - the transport's)
+	pdo       int
+	pdoOffset int
+	pdoCob    uint32
+	pdoAge    time.Duration
 }
 
 func pick(key string, props models.ProtocolProperties, attrs map[string]any) (string, bool) {
@@ -149,7 +169,57 @@ func placeOf(props models.ProtocolProperties, attrs map[string]any) (place, erro
 	if p.scale == 0 {
 		return p, errors.New("scale can't be 0")
 	}
+	if raw, ok = pick("pdo", props, attrs); ok {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > 512 {
+			return p, fmt.Errorf("pdo must be a TPDO number 1-512, got %q", raw)
+		}
+		p.pdo = n
+		if raw, ok = pick("pdoOffset", props, attrs); ok {
+			if p.pdoOffset, err = strconv.Atoi(raw); err != nil || p.pdoOffset < 0 || p.pdoOffset+dataTypes[p.dataType] > 8 {
+				return p, fmt.Errorf("pdoOffset %q: the value's bytes within the frame's 8", raw)
+			}
+		}
+		if raw, ok = pick("pdoCobId", props, attrs); ok {
+			cob, err := parseUint(raw, 32)
+			if err != nil || cob > 0x7FF {
+				return p, fmt.Errorf("invalid pdoCobId %q", raw)
+			}
+			p.pdoCob = uint32(cob)
+		} else if p.pdoCob, err = DefaultTPDOCobID(n, p.node); err != nil {
+			return p, err
+		}
+		if raw, ok = pick("pdoMaxAgeMs", props, attrs); ok {
+			ms, err := strconv.Atoi(raw)
+			if err != nil || ms <= 0 {
+				return p, fmt.Errorf("pdoMaxAgeMs %q: a positive number of ms", raw)
+			}
+			p.pdoAge = time.Duration(ms) * time.Millisecond
+		}
+	}
 	return p, nil
+}
+
+// readPDO is a value from the node's last TPDO frame - nothing goes on the bus
+// (the node sends it unasked; NMT "start" first - a node sends PDOs only when Operational).
+func (t *Transport) readPDO(device string, p place) ([]byte, error) {
+	t.start(device, p)
+	f, at, ok, err := t.bus.LastFrame(p.bus, p.pdoCob)
+	if err != nil {
+		return nil, err
+	}
+	age := p.pdoAge
+	if age == 0 {
+		age = t.pdoAge
+	}
+	if !ok || time.Since(at) > age {
+		return nil, fmt.Errorf("no TPDO %d (0x%03X) from node %d within %s", p.pdo, p.pdoCob, p.node, age)
+	}
+	size := dataTypes[p.dataType]
+	if len(f.Data) < p.pdoOffset+size {
+		return nil, fmt.Errorf("TPDO %d (0x%03X) has %d bytes, the value needs %d at %d", p.pdo, p.pdoCob, len(f.Data), size, p.pdoOffset)
+	}
+	return f.Data[p.pdoOffset : p.pdoOffset+size], nil
 }
 
 // start sends NMT "start remote node" once per node and bus.
@@ -186,7 +256,12 @@ func (t *Transport) Read(deviceName string, props models.ProtocolProperties, req
 		if err != nil {
 			return nil, fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)
 		}
-		b, err := t.exchange(deviceName, p, uploadRequest(p.index, p.sub), true)
+		var b []byte
+		if p.pdo > 0 {
+			b, err = t.readPDO(deviceName, p)
+		} else {
+			b, err = t.exchange(deviceName, p, uploadRequest(p.index, p.sub), true)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("resource %s: node %d 0x%04X:%02X: %w", req.DeviceResourceName, p.node, p.index, p.sub, err)
 		}

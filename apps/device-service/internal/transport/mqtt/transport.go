@@ -55,6 +55,8 @@ type Transport struct {
 	cfg    serviceConfig
 	client paho.Client
 	http   *http.Client
+	// buses - the bus records (the broker's emulator - field.go); nil - none
+	buses transport.BusSource
 
 	mu       sync.RWMutex
 	latest   map[string]sample  // state topic -> latest payload

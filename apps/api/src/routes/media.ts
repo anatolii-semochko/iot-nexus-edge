@@ -18,6 +18,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { requireAuth } from "../auth.js";
 import { logCommand } from "../commandLog.js";
 import { config } from "../config.js";
+import { fieldWrite, FieldWriteError } from "../fieldWrite.js";
 import * as dualDevicesModel from "../dualDevicesModel.js";
 import { EdgeXError, writeValue } from "../edgex.js";
 import { FileStoreError } from "../fileStore.js";
@@ -62,9 +63,7 @@ export async function mediaRoutes(app: FastifyInstance): Promise<void> {
       if (!Buffer.isBuffer(request.body) || request.body.length === 0) {
         return reply.code(400).send({ error: "request body must be the raw media bytes" });
       }
-      // Same routing rule as pushed readings: only the Device whose active
-      // registration this is (a node switched to simulated mode doesn't get
-      // its physical twin's frames).
+      // the Device of this EdgeX registration
       const [device] = await findActiveDevicesByEdgexName(request.params.edgexDeviceName);
       if (!device) return reply.code(409).send({ error: "no active Device for this EdgeX device" });
       try {
@@ -166,6 +165,20 @@ export async function mediaRoutes(app: FastifyInstance): Promise<void> {
       if (!ext) return reply.code(400).send({ error: `unsupported media type "${file.mimetype}"` });
       const buffer = await file.toBuffer();
       if (file.file.truncated) return reply.code(413).send({ error: "file exceeds the maximum allowed size" });
+
+      // a physical media device on an emulated line (the device emulator - iot PLAN_SIMULATION.md): the frame
+      // goes to the emulated node, which publishes it as the real one would; the device-service stores it and
+      // publishes the reading - the real path, so nothing is stored here
+      if (device.backend === "physical" && device.resolvedEdgexName === device.edgex_device_name) {
+        try {
+          await fieldWrite(device.resolvedEdgexName, buffer.toString("base64"));
+        } catch (err) {
+          if (err instanceof FieldWriteError) return reply.code(err.status === 409 ? 409 : 502).send({ error: err.message });
+          throw err;
+        }
+        await logCommand({ deviceId: device.id, action: "simulate", value: `${buffer.length} bytes`, source: "api", actorUserId: request.user.sub });
+        return reply.code(202).send({ sent: true });
+      }
 
       let mediaId: string;
       try {

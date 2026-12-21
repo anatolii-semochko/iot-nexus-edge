@@ -624,7 +624,6 @@
   "Simulate": "Simulieren",
   "Simulate heartbeat failure": "Heartbeat-Ausfall simulieren",
   "Simulated": "Simuliert",
-  "Simulated twin": "Simulierter Zwilling",
   "Simulation": "Simulation",
   "Simulator": "Simulator",
   "Size": "Größe",
@@ -884,7 +883,6 @@
   "{{name}} - read": "{{name}} - Lesen",
   "{{name}} - report": "{{name}} - Bericht",
   "{{name}} - what shall we do?": "{{name}} - was tun wir?",
-  "{{name}} has no simulated twin provisioned": "{{name}} hat keinen simulierten Zwilling",
   "{{name}} is physical - switch to simulated": "{{name}} ist physisch - auf simuliert umschalten",
   "{{name}} is simulated - switch to physical": "{{name}} ist simuliert - auf physisch umschalten",
   "{{name}} shown": "{{name}} angezeigt",
@@ -1131,5 +1129,7 @@
   "Gone from the bus (no heartbeat, no answers)": "Vom Bus verschwunden (kein Heartbeat, keine Antworten)",
   "SDO abort 0x06060000 - hardware error": "SDO-Abbruch 0x06060000 - Hardwarefehler",
   "SDO abort 0x08000022 - not in the present state": "SDO-Abbruch 0x08000022 - im aktuellen Zustand nicht möglich",
-  "node {{n}}": "Knoten {{n}}"
+  "node {{n}}": "Knoten {{n}}",
+  "Off the network (status offline)": "Nicht im Netz (Status offline)",
+  "{{name}} has no device on an emulated line - the model can't reach it": "{{name}} hat kein Gerät an einer emulierten Linie - das Modell erreicht sie nicht"
 }

@@ -19,6 +19,11 @@ const FAULTS = {
     ['exception:6', () => tr('Exception 06 - device busy')],
     ['exception:11', () => tr('Exception 0B - gateway target failed to respond')],
   ],
+  // network nodes (an MQTT broker): the node leaves the network - its status offline, as its Last Will says
+  mqtt: [
+    ['none', () => tr('Answers')],
+    ['silent', () => tr('Off the network (status offline)')],
+  ],
   // CANopen nodes (a CAN bus): gone - no heartbeat, no SDO answers; an SDO abort (CiA 301 codes)
   can: [
     ['none', () => tr('Answers')],
