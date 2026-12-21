@@ -297,7 +297,7 @@ export async function createNode(input: NewNode, actorUserId: number, source: st
   return { nodeId, deviceIds };
 }
 
-/** Deletes a device: its row, its EdgeX registrations (and its simulated twin's). */
+/** Deletes a device: its row, its EdgeX registrations (a legacy simulated twin's too, if one was left). */
 export async function deleteDevice(id: number, actorUserId: number, source: string): Promise<void> {
   const d = (await pool.query<{ edgex_device_name: string | null; edgex_device_name_simulated: string | null }>("SELECT edgex_device_name, edgex_device_name_simulated FROM devices WHERE id = $1", [id])).rows[0];
   if (!d) throw new RegistryError("device not found", 404);

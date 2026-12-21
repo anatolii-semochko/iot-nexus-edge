@@ -108,7 +108,7 @@ func parseAnswer(data []byte, index uint16, sub uint8, upload bool) ([]byte, err
 		return nil, fmt.Errorf("unexpected SDO answer 0x%02X to a read", data[0])
 	}
 	if data[0]&0x02 == 0 {
-		return nil, fmt.Errorf("the object needs a segmented transfer (more than 4 bytes) - not supported")
+		return nil, fmt.Errorf("the object needs a segmented transfer (more than 4 bytes) - sdoRead")
 	}
 	size := 4
 	if data[0]&0x01 != 0 {
@@ -120,6 +120,8 @@ func parseAnswer(data []byte, index uint16, sub uint8, upload bool) ([]byte, err
 // dataTypes: name -> size in bytes (the CiA 301 basic types used for values).
 var dataTypes = map[string]int{
 	"bool": 1, "int8": 1, "uint8": 1, "int16": 2, "uint16": 2, "int32": 4, "uint32": 4, "real32": 4,
+	// VISIBLE_STRING - its own length (segmented SDO beyond 4 bytes - segmented.go); not in a PDO here
+	"string": 0,
 }
 
 // decodeValue is an object's bytes as a number (bool: 0 / 1).

@@ -63,23 +63,27 @@ A 120Ω termination resistor across CANH/CANL is only needed if this
 node sits at a physical end of the bus - match whatever the enclosure's
 existing CAN wiring already does.
 
-CAN bit rate and arbitration IDs: see `../firmware/src/config.h`'s own
-`CAN_BITRATE`/`CAN_ID_*` block - reproduced here for reference:
+CANopen (CiA 301) since firmware 2.0 (2026-12-21, iot PLAN_SIMULATION.md) -
+the node-ID `CANOPEN_NODE_ID` (`../firmware/src/config.h`, 1 by default; one
+per node on the bus); its object dictionary - `../node.yaml` `canopen` (the
+firmware's `src/od.cpp`, checked against it by `firmware/test/host/run.sh`):
 
-| CAN ID  | Direction            | Payload |
-|---------|----------------------|---------|
-| 0x300   | Raspberry -> node (RX) | Bool, 1 byte - "pulse", value irrelevant, only arrival matters |
-| 0x301   | node -> Raspberry (TX) | Uint32, 4 bytes - free-running heartbeat counter |
-| 0x302   | node -> Raspberry (TX) | Float32 @ offset 0 = temperature (C), Float32 @ offset 4 = humidity (%RH, zero-filled/ignored if this instance has no humidity sensor) |
-| 0x303   | node -> Raspberry (TX, mirror only) | Bool @0 = green, @1 = yellow, @2 = red |
-| 0x304   | node -> Raspberry (TX, mirror only) | Bool, 1 byte - buzzer currently sounding |
-| 0x305   | node -> Raspberry (TX, mirror only) | Bool, 1 byte - Mute Beeper currently held |
+| COB-ID | Direction | What |
+|---|---|---|
+| 0x000 | Raspberry -> node | NMT: start, stop, pre-operational, reset (the boot-up again) |
+| 0x700 + node-ID | node -> Raspberry | the boot-up at start, then the heartbeat (the NMT state) every 0x1017 ms (1000) - the node -> Nexus Edge liveness |
+| 0x600 / 0x580 + node-ID | Raspberry <-> node | SDO (expedited): **0x2010 - Nexus Edge's pulse** (each write one pulse, the value unused - the watchdog runs on them), 0x2011 - the fan command (0-100 %), every other object read |
+| 0x180 + node-ID | node -> Raspberry | TPDO1: the enclosure's temperature, humidity (REAL32; NaN - no humidity sensor), every 2 s |
+| 0x280 + node-ID | node -> Raspberry | TPDO2: the mirrors - LEDs green / yellow / red, buzzer, Mute Beeper, fan duty (UNSIGNED8 %), fan failsafe - every 1 s |
+| 0x380 + node-ID | node -> Raspberry | TPDO3: the Pi's 5 V rail - V, A (REAL32, INA226 #1), every 1 s |
+| 0x480 + node-ID | node -> Raspberry | TPDO4: the Pi's 5 V rail - W, every 1 s |
 
-These same IDs/offsets are what a future `physical`/`transport: can`
-EdgeX device profile (`canId`/`byteOffset` attributes) would use once
-this node moves off `backend: virtual` in
-`nexus-edge-aquarium/extra-res/devices/control-node-devices.yaml` - see
-that file's own header comment.
+The CAN bus 24 V (INA226 #2, if fitted) - objects 0x200C - 0x200E over SDO.
+PDOs flow in the Operational state only - Nexus Edge's device-service (the
+bus's NMT master) starts the node. The pulse stays the application's (the
+control-node process writes it every second through the API and the
+device-service - the whole chain alive, not only the service speaking
+CANopen). The 1.x frames (0x300 - 0x30B) are gone.
 
 ## Enclosure sensor (temperature/humidity)
 

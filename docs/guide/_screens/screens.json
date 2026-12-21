@@ -82,6 +82,17 @@
     "waitMs": 4000
   },
   {
+    "name": "communication-emulator",
+    "path": "/communication?tab=buses",
+    "waitMs": 4000,
+    "steps": [
+      { "js": "(() => { const row = [...document.querySelectorAll('tr')].find((r) => r.textContent.includes('Shop CAN bus')); row?.querySelector('button[aria-label=\"Expand\"]')?.click(); })()" },
+      { "wait": 2500 },
+      { "js": "[...document.querySelectorAll('tr')].find((r) => r.textContent.includes('Shop CAN bus'))?.scrollIntoView({ block: 'start' })" },
+      { "wait": 500 }
+    ]
+  },
+  {
     "name": "communication-frames",
     "path": "/communication?tab=frames",
     "waitMs": 5000

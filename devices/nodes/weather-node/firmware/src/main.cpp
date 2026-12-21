@@ -1,11 +1,10 @@
 // "weather-node" firmware entry point (Node Weather Control.txt,
 // AGENTS_TO_DO.md 2026-08-23).
 //
-// Pure sensor station - unlike control-node, there is no watchdog state
-// machine here: this loop just reads three sensors on their own
-// intervals and transmits readings + a heartbeat, once/sec. Liveness is
-// entirely Heartbeating Control's job on the platform side (watching
-// this node's `heartbeat` Device for staleness), not this firmware's.
+// Pure sensor station - a CANopen node since firmware 2.0 (CiA 301; iot
+// PLAN_SIMULATION.md): its heartbeat (0x700 + node-ID) is its liveness, its
+// readings go out in TPDO1 / TPDO2 (od.cpp - node.yaml `canopen`); Nexus Edge's
+// device-service is the bus's NMT master and starts it.
 //
 // UNTESTED against real hardware as of writing - see config.h's own
 // header note and ../README.md before flashing.
@@ -13,53 +12,43 @@
 #include <Arduino.h>
 
 #include "can_bus.h"
+#include "canopen.h"
 #include "config.h"
 #include "env_sensor.h"
 #include "light_sensor.h"
+#include "od.h"
 #include "pressure_sensor.h"
 
-static uint32_t heartbeatCounter = 0;
-static unsigned long lastHeartbeatSentAt = 0;
+static void onFrame(uint32_t id, const uint8_t *data, uint8_t len) { coReceive(id, data, len); }
 
 void setup() {
   envSensorInit();
   pressureSensorInit();
   lightSensorInit();
   canBusInit();
+  odInit(CANOPEN_NODE_ID);  // the boot-up message
 }
 
 void loop() {
   unsigned long now = millis();
+  canBusPoll(onFrame);
 
-  // 1. This node's own heartbeat, once/sec - same convention as
-  // control-node (sensor/heartbeat's own contract.schema.ts: only
-  // change-over-time matters to the reader, not the value itself).
-  if (now - lastHeartbeatSentAt >= HEARTBEAT_TX_INTERVAL_MS) {
-    lastHeartbeatSentAt = now;
-    heartbeatCounter++;
-    canSendUint32(CAN_ID_HEARTBEAT, heartbeatCounter);
-  }
-
-  // 2. AHT20 - temperature + humidity, one CAN frame (mirrors
-  // control-node's own CAN_ID_ENV layout).
+  // the AHT20 - temperature + humidity
   float temperatureC = 0.0f;
   float humidityPercent = 0.0f;
-  if (envSensorUpdate(now, &temperatureC, &humidityPercent)) {
-    canSendEnv(temperatureC, humidityPercent);
-  }
+  if (envSensorUpdate(now, &temperatureC, &humidityPercent)) odSetEnv(temperatureC, humidityPercent);
 
-  // 3. BMP280 - pressure only (its own temperature output is unused,
-  // see pressure_sensor.cpp's own header comment).
+  // the BMP280 - pressure only (its own temperature output is unused, see
+  // pressure_sensor.cpp's own header comment)
   float pressureHpa = 0.0f;
-  if (pressureSensorUpdate(now, &pressureHpa)) {
-    canSendPressure(pressureHpa);
-  }
+  if (pressureSensorUpdate(now, &pressureHpa)) odSetPressure(pressureHpa);
 
-  // 4. Photoresistor - raw light level. weather-control's own process
-  // derives the categorical light-level Device from this raw value
-  // platform-side, not here.
+  // the photoresistor - the raw light level; weather-control derives the
+  // categorical light-level Device from it platform-side
   uint16_t rawLight = 0;
-  if (lightSensorUpdate(now, &rawLight)) {
-    canSendLight(rawLight);
-  }
+  if (lightSensorUpdate(now, &rawLight)) odSetLight(rawLight);
+
+  // the uptime, then the heartbeat and the TPDOs due
+  odRefresh(now);
+  coProcess(now);
 }

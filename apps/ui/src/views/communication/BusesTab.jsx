@@ -17,6 +17,7 @@ import ExpandToggleButton from '../../components/table/ExpandToggleButton'
 import IconButton from '../../components/IconButton'
 import { useCan } from '../../access'
 import BusModal from './BusModal'
+import EmulatorUnits from './EmulatorUnits'
 import { formatSmartDateTime } from '../../utils/format'
 import { NARROW_ONLY, WIDE_ONLY } from '../../components/table/narrow'
 import { t as tr } from 'src/i18n'
@@ -45,6 +46,7 @@ const BusesTab = () => {
   const [error, setError] = useState(null)
   const can = useCan()
   const canManage = can('devices.manage')
+  const canSimulate = can('devices.simulate')
   // the bus being edited: a row of the table, null - a new bus; undefined - none
   const [editing, setEditing] = useState(undefined)
   const reloadRef = useRef(() => {})
@@ -167,6 +169,17 @@ const BusesTab = () => {
                     </CBadge>
                     <span className="font-monospace small">{l.link}</span>
                     {l.line && <span className="small text-body-secondary ms-2">{l.line}</span>}
+                    {l.bus?.emulator && (
+                      <CBadge
+                        color="info"
+                        className="ms-2"
+                        title={tr("This bus's devices are emulated by {{url}}", {
+                          url: l.bus.emulator,
+                        })}
+                      >
+                        {tr('Emulated')}
+                      </CBadge>
+                    )}
                     {l.conflicts?.length > 0 && (
                       <div className="small text-warning-emphasis">
                         {tr('Asks for another line')}:{' '}
@@ -232,16 +245,28 @@ const BusesTab = () => {
                     <CTableDataCell colSpan={8} className="bg-body-tertiary">
                       {/* width 0 / min-width 100%: the devices wrap within the row's width and take no part
                         in sizing the table's columns - opening a row doesn't move the columns above */}
-                      <div className="d-flex flex-wrap gap-2 py-1" style={EXPANDED_STYLE}>
-                        {l.devices.map((d) => (
-                          <span key={d.id} className="badge text-bg-light border fw-normal">
-                            {d.name}
-                            {d.nodeName && (
-                              <span className="text-body-secondary"> - {d.nodeName}</span>
-                            )}
-                          </span>
-                        ))}
-                      </div>
+                      {/* an emulated bus lists its devices by their addresses, with what each does */}
+                      {!l.bus?.emulator && (
+                        <div className="d-flex flex-wrap gap-2 py-1" style={EXPANDED_STYLE}>
+                          {l.devices.map((d) => (
+                            <span key={d.id} className="badge text-bg-light border fw-normal">
+                              {d.name}
+                              {d.nodeName && (
+                                <span className="text-body-secondary"> - {d.nodeName}</span>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {l.bus?.emulator && (
+                        <div className="py-2" style={EXPANDED_STYLE}>
+                          <EmulatorUnits
+                            busId={l.bus.id}
+                            transport={l.transport}
+                            canSimulate={canSimulate}
+                          />
+                        </div>
+                      )}
                     </CTableDataCell>
                   </CTableRow>
                 )}

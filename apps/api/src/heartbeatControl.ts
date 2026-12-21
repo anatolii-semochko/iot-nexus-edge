@@ -331,11 +331,10 @@ async function listEntities(type: EntityType): Promise<HeartbeatControlEntry[]> 
   // a node's state - from its physical devices' EdgeX OperatingStates (nodeHeartbeatStaleness)
   const nodeDevices = new Map<number, string[]>();
   if (type === "node") {
-    // the devices whose active registration is the physical one (routes/nodes.ts physicalDevicesOf)
+    // the nodes' physical devices (routes/nodes.ts physicalDevicesOf)
     const devices = await pool.query<{ node_id: number; edgex_device_name: string }>(
-      `SELECT d.node_id, d.edgex_device_name FROM devices d JOIN nodes n ON n.id = d.node_id
-       WHERE d.backend = 'physical' AND d.edgex_device_name IS NOT NULL
-         AND NOT (n.simulated AND d.edgex_device_name_simulated IS NOT NULL)`,
+      `SELECT d.node_id, d.edgex_device_name FROM devices d
+       WHERE d.node_id IS NOT NULL AND d.backend = 'physical' AND d.edgex_device_name IS NOT NULL`,
     );
     for (const d of devices.rows) nodeDevices.set(d.node_id, [...(nodeDevices.get(d.node_id) ?? []), d.edgex_device_name]);
   }

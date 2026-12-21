@@ -33,21 +33,23 @@
 // differently-rated segment.
 #define CAN_BITRATE 500000
 
-// 0x310-0x31F reserved for this node type (../../docs/wiring.md) -
-// deliberately leaves 0x306-0x30F free for control-node's own possible
-// future growth.
-#define CAN_ID_HEARTBEAT 0x310  // node -> Raspberry (TX). Uint32, 4 bytes, free-running counter.
-#define CAN_ID_ENV 0x311        // node -> Raspberry (TX). Temperature Float32 @ offset 0, Humidity Float32 @ offset 4.
-#define CAN_ID_PRESSURE 0x312   // node -> Raspberry (TX). Pressure Float32 @ offset 0.
-#define CAN_ID_LIGHT 0x313      // node -> Raspberry (TX). Raw light Uint16 @ offset 0.
+// CANopen (CiA 301; iot PLAN_SIMULATION.md stage 6) - the node's objects and
+// TPDOs: od.cpp, as node.yaml `canopen` names them. The node-ID (1..127) - one
+// per node on the bus, the installation's (-D CANOPEN_NODE_ID=.. per board).
+#ifndef CANOPEN_NODE_ID
+#define CANOPEN_NODE_ID 20
+#endif
+// The heartbeat producer time (0x1017), ms - Nexus Edge's consumer time is 3x it.
+#define CANOPEN_HEARTBEAT_MS 1000
+// The identity (0x1018): no CiA vendor-ID assigned; the product code - the node
+// type's ("WTN1"); the revision - the firmware's.
+#define CANOPEN_VENDOR_ID 0x00000000UL
+#define CANOPEN_PRODUCT_CODE 0x57544E31UL
+#define FIRMWARE_REVISION 0x00020000UL  // 2.0 - CANopen (1.x - the node's own frames 0x310 - 0x313)
 
 // ---------------------------------------------------------------------
 // Timing.
 // ---------------------------------------------------------------------
-
-// This node's own heartbeat - same 1Hz convention as control-node
-// (matches apps/orchestrator's TICK_INTERVAL_MS).
-#define HEARTBEAT_TX_INTERVAL_MS 1000
 
 // AHT20/BMP280 datasheets: neither needs polling faster than ~1x/sec for
 // a slow-changing ambient reading - same reasoning as control-node's own

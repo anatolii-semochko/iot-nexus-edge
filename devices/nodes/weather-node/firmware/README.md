@@ -19,14 +19,17 @@ that project's own README does.
 
 ## Layout
 
-- `src/config.h` - every tunable constant (pins, CAN IDs, all timing).
-  Change values here, not inline elsewhere.
+- `src/config.h` - every tunable constant (pins, the CANopen node-ID /
+  heartbeat / identity, all timing). Change values here, not inline elsewhere.
+- `src/od.{h,cpp}` - the CANopen object dictionary (node.yaml `canopen`);
+  the node itself - the core's firmware library `canopen-node`
+  (`../../../firmware-lib`, `lib_extra_dirs`).
+- `test/host/run.sh` - the host check: the dictionary against node.yaml.
 - `src/main.cpp` - `setup()`/`loop()`, wires every module together. No
   watchdog state machine here (unlike control-node) - this is a pure
-  sensor station, transmit-only.
-- `src/can_bus.{h,cpp}` - thin wrapper around the STM32_CAN library,
-  transmit-only (no `canBusReceive()` - nothing is ever sent to this
-  node).
+  sensor station.
+- `src/can_bus.{h,cpp}` - raw frames for the CANopen node (a thin wrapper
+  around the STM32_CAN library).
 - `src/env_sensor.{h,cpp}` - AHT20 (I2C), temperature + humidity. Same
   protocol/register layout as control-node's own AHT20 path.
 - `src/pressure_sensor.{h,cpp}` - BMP280 (I2C, shares the bus with

@@ -11,11 +11,10 @@ Firmware source: `../firmware/` (PlatformIO, STM32duino) - pin
 changes, update both.
 
 Unlike `control-node`, this board has no watchdog/LED/buzzer/reset
-function and never receives a CAN frame - it only reads its three
-sensors and transmits (readings + heartbeat). Liveness is monitored the
-same way as any other node: Heartbeating Control watching this node's
-`heartbeat` Device for staleness (AGENTS.md section on Heartbeating
-Control), nothing firmware-side.
+function - it reads its three sensors and is a CANopen node (firmware 2.0,
+CiA 301): its heartbeat (0x700 + node-ID) is its liveness - the
+device-service's heartbeat consumer marks its devices DOWN when it goes
+silent.
 
 ## Blue Pill pinout used
 
@@ -50,24 +49,21 @@ must match whichever bus it actually lands on either way. Defaulting to
 the same 500 kbps as `control-node` below; revisit if wired onto a
 different, differently-rated segment.
 
-CAN bit rate and arbitration IDs: see `../firmware/src/config.h`'s own
-`CAN_BITRATE`/`CAN_ID_*` block - reproduced here for reference. Uses the
-`0x310`-`0x31F` block, deliberately leaving `0x306`-`0x30F` free for
-`control-node`'s own possible future growth if these two ever do share
-one physical bus:
+CANopen (CiA 301) since firmware 2.0 (2026-12-21, iot PLAN_SIMULATION.md) -
+the node-ID `CANOPEN_NODE_ID` (`../firmware/src/config.h`, 20 by default; one
+per node on the bus); its object dictionary - `../node.yaml` `canopen` (the
+firmware's `src/od.cpp`, checked against it by `firmware/test/host/run.sh`):
 
-| CAN ID  | Direction            | Payload |
-|---------|----------------------|---------|
-| 0x310   | node -> Raspberry (TX) | Uint32, 4 bytes - free-running heartbeat counter, same convention as `control-node`'s `0x301` |
-| 0x311   | node -> Raspberry (TX) | Float32 @ offset 0 = temperature (C), Float32 @ offset 4 = humidity (%RH) - AHT20, same frame layout as `control-node`'s `0x302` |
-| 0x312   | node -> Raspberry (TX) | Float32 @ offset 0 = pressure (hPa) - BMP280 |
-| 0x313   | node -> Raspberry (TX) | Uint16 @ offset 0 = raw light level (uncalibrated ADC count) - photoresistor |
+| COB-ID | Direction | What |
+|---|---|---|
+| 0x000 | Raspberry -> node | NMT: start, stop, pre-operational, reset (the boot-up again) |
+| 0x700 + node-ID | node -> Raspberry | the boot-up at start, then the heartbeat (the NMT state) every 0x1017 ms (1000) |
+| 0x600 / 0x580 + node-ID | Raspberry <-> node | SDO (expedited): every object - 0x2000 the seconds since the start, 0x2001 - 0x2004 the readings |
+| 0x180 + node-ID | node -> Raspberry | TPDO1: temperature (REAL32 C), humidity (REAL32 %) - the AHT20, every 2 s |
+| 0x280 + node-ID | node -> Raspberry | TPDO2: pressure (REAL32 hPa) - the BMP280, the raw light (UNSIGNED16) - every 1 s |
 
-These same IDs/offsets are what a future `physical`/`transport: can`
-EdgeX device profile (`canId`/`byteOffset` attributes) would use once a
-real instance moves off `backend: virtual` - see `control-node`'s own
-wiring doc for that same pattern (`nexus-edge-aquarium/extra-res/devices/`
-convention).
+PDOs flow in the Operational state only - Nexus Edge's device-service (the
+bus's NMT master) starts the node. The 1.x frames (0x310 - 0x313) are gone.
 
 ## I2C sensors (AHT20 + BMP280, shared bus)
 

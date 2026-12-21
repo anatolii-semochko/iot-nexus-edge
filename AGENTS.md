@@ -10249,15 +10249,11 @@ client and server, the server side meant for the coming simulator and the northb
 - Tests: `codec_test.go` (word orders, ranges, the config and the mapping), `transport_test.go` (against the
   library's own TCP server: float / scaled / SunSpec reads, int32 little-endian and coil writes, an exception, an
   unreachable link).
-- **The simulator** (`apps/device-service/cmd/modbus-sim`, Dockerfile target `modbus-sim`): a Modbus TCP server
-  standing in for meters and inverters - a register memory per unit id, writes stored, input / discrete tables
-  mirroring holding / coils (a client can't write those, a simulation must), unknown addresses read 0, the
-  registers kept across restarts (`MODBUS_SIM_STATE_FILE`, `_SAVE_SECONDS`); `MODBUS_SIM_LISTEN`,
-  `_MAX_CLIENTS`, `_IDLE_SECONDS`. It knows no device.
+- **The simulator** - the device emulator (section "Device emulator", 2026-12-21; modbus-sim is gone).
 - **A simulation behind a real bus** (API `simulate-auto`, single and batch): a node whose world is simulated but
-  whose device is physical with no simulated twin - the value goes out over the bus every time (no
-  `simulatedEdgexSyncMs` throttle) and the reading published is what the bus read back answers. A twin would take
-  the values off the bus, so such a node has none. The demo's grid meter (nexus-edge-tech AGENTS.md) is the first.
+  whose device is physical with no simulated twin - the value reaches the device over the emulator's field side
+  (since 2026-12-21; a line without an emulator - an error, never a master's write) and the reading published is
+  what the bus answers. The demo's grid meter (nexus-edge-tech AGENTS.md) is the first.
 - energy-field writes the site's balance to the grid meter only while the meter's node is simulated.
 
 ### The Communication page and the frame monitor (2026-12-17 / 12-18, stage 1e)
@@ -10416,10 +10412,7 @@ the control loop.
     attributes, the device's properties win), expedited SDO upload / download (segmented - an error), aborts as
     `*AbortError` with CiA 301's texts; NMT "start" to a node on first contact (`CANOPEN_NMT_START`, default true);
     `CANOPEN_SDO_TIMEOUT_MS` (500). PDO values - the CAN transport by COB-ID / byteOffset.
-  - **`cmd/canopen-sim`** (target `canopen-sim`, `canopen.Server`): simulated nodes (`CANOPEN_SIM_NODES`) - mandatory
-    objects, any object written is created (the plant's simulation fills it over the bus), unknown reads aborted,
-    NMT, heartbeat, rejoin with the values kept; `CANOPEN_SIM_NMT_MASTER=true` - the bus's NMT master too ("start
-    all" on joining, "start" to every booting node).
+  - **The emulated nodes** - the device emulator's CANopen lines (section "Device emulator"; canopen-sim is gone).
   - **The `canopen-device` adapter** (interface-service `internal/canopen`, `internal/canbus`; kind
     `canopen-device` - devices/processes/canopen-device): Nexus Edge as a node - the tags as manufacturer objects
     (0x2000-0x5FFF; a record's sub 0 = its count), the mandatory objects (`CANOPEN_VENDOR_ID`, product code / serial
@@ -10477,3 +10470,99 @@ iot `PLAN_LIVENESS.md`.
   writes; `tagsDeviceDown`); OPC UA - Bad_CommunicationError (value, write, a subscription notified);
   Sparkplug B - the metric `is_null`, a Sparkplug device whose every metric is DOWN - DDEATH, then DBIRTH
   before any DDATA; CANopen node - SDO abort 0x06060000. `OPCUA_ADVERTISE_HOSTS` default localhost,127.0.0.1.
+
+## Device emulator - one simulation layer (2026-12-21, iot PLAN_SIMULATION.md)
+
+The principle: a model of the world (the simulation processes) gives its values to devices that stand in for the
+real ones on their real protocols, built from their descriptions; Nexus Edge only ever acts as the master, as in
+production. A simulated and a real installation differ by the line's address, not by a code path. (A virtual
+device - `backend: virtual`, the API's cache - stays for the demo's mass of devices and computed ones.)
+
+- **`cmd/device-emulator`** (Dockerfile target `device-emulator`, `internal/emulator`): lines from
+  `EMULATOR_CONFIG` (YAML - `lines: [{name, modbus | canopen}]`), the node types' descriptions from
+  `EMULATOR_LIBRARY` (directories of `<nodeType>/node.yaml`, ":"-separated; the image carries the core's
+  `devices/nodes` at `/library/nodes` - a project adds its own by a volume). The config file expands `${VAR}`
+  from the environment. Env `EMULATOR_HTTP_LISTEN` (the field
+  side), `EMULATOR_STATE_DIR` + `EMULATOR_SAVE_SECONDS` (the values kept, a file per line),
+  `EMULATOR_MODBUS_MAX_CLIENTS`, `EMULATOR_MODBUS_IDLE_SECONDS`, `EMULATOR_SILENT_HOLD_MS`.
+- **Modbus lines** (`internal/transport/modbus/emulated.go`, `rtuserver.go`): `listen` - `tcp://` (MBAP),
+  `rtuovertcp://` (RTU frames over TCP, as a serial device server passes them on) or `rtu://<serial port>` (with
+  `baud` / `parity` / `stopBits` - a bench's USB - RS-485 adapter). A unit (`unit` 1-247) is a `nodeType` (its
+  node.yaml `modbus.registers`) or its own `registers` (the same shape; `writable: true` - a setting a master may
+  write). Answers as the device: an address outside the map or a write to a measurement - exception 02, a unit
+  nobody emulates - 0B on TCP (a gateway), silence on RTU; on RTU a bad CRC and a broadcast (unit 0) get no
+  answer either.
+- **CANopen lines** (`internal/emulator/canopen.go`, `canopen.Server`): `bus` (a hub or an interface),
+  `heartbeatMs`, `vendorId`, `nmtMaster` (false where Nexus Edge is the bus's NMT master), `nodes` - a `nodeType`
+  (node.yaml `canopen.objects`: role -> `index`, `subindex`, `dataType`, `writable`, `behavior: uptime` - the
+  node counts it itself; `canopen.tpdo`: `number`, `eventMs`, `cobId` beyond TPDO 4, `map` - the roles in order)
+  or its own `objects` / `tpdo`. Each node on its own bus connection (rejoined, values kept): NMT, heartbeat,
+  expedited SDO - an object it doesn't have aborts 0x06020000 to a write too, a read-only one 0x06010002 - and
+  its TPDOs every event timer while Operational (0x1800 / 0x1A00 readable over SDO; `canopen/pdo.go`).
+- **MQTT lines** (`internal/emulator/mqtt.go`): `broker`, `root` (the transport's topic root), `nodes` - each
+  `node` with its `devices` (`name`, `retained` - a value's state; a media device's frames are not): its own
+  client with the Last Will "offline", "online" on connect, a field value published on the device's state topic,
+  a set echoed as its state; a silent node leaves the network (status offline) and comes back.
+- **The field side** (HTTP, inside the stack's network only): `GET /lines`, `GET /lines/{name}`,
+  `POST /lines/{name}/field` (Modbus `{unit, table, register, words | bits}`; CANopen `{node, index, sub, data}`;
+  MQTT `{node, device, payload}`), `POST /lines/{name}/fault` (Modbus `{unit, mode: none | silent | exception,
+  code}`; CANopen `{node, mode: none | silent | abort, code}` - silent: no heartbeat, no answers, back with its
+  boot-up; MQTT `{node, mode: none | silent}`), `GET /health`.
+- **The device-service**: a bus record's `emulator` (`transport.BusSettings.Emulator` - the line's URL) marks the
+  link emulated. Route `POST /api/v3/nexus/field {device, value}` (`driver/field.go`): the device's transport
+  (`transport.FieldWriter` - Modbus, CANopen, MQTT: the broker's record; a media device's value - its frame,
+  base64) encodes the value by the device's own mapping and posts it to the
+  line's emulator; 409 - the line is real (`ErrNotEmulated`), 503 - the bus records not read yet
+  (`ErrBusesPending`, the service just started). The Modbus transport reaches an RS-485 line behind a converter
+  as mode `rtuovertcp` (`host`, `port`).
+- **The API**: `simulateOverBus` (routes/devices.ts; `fieldWrite.ts`) - the field write, then the device read back
+  over the bus; a frame uploaded on a physical media device's page goes to its emulated node (202 - the
+  device-service stores it as a real frame).
+  Bus records take `emulator` on any transport (`busSettings.ts` `checkEmulator` - http(s), no credentials /
+  query); `GET /buses/:id/emulator` (the line's units with this bus's devices by their address - `busUnits.ts`
+  `unitOf` - a Modbus unit id, a CANopen node id, an MQTT node), `POST /buses/:id/emulator/fault`
+  (`devices.simulate`).
+- **No simulated twins** (since 2026-12-21, the plan's stage 5): a device has one EdgeX registration
+  (`resolveEdgexName` is its name; `edgex_device_name_simulated` stays in the table, unread - the projects'
+  early migrations still write it). A node may turn simulated when the model reaches it - one of its physical
+  devices on an emulated line (the rest may be real - hardware in the loop) or none physical
+  (`emulatedLines.ts` - the device-service's links and the bus records with an emulator, cached
+  `EMULATED_LINES_CACHE_MS`; `busUnits.ts` `reachedByModel`); a standalone physical device the same. The model
+  never writes a real line.
+- **CANopen PDOs** (`internal/transport/canopen`): a device with `pdo` (the TPDO number) and `pdoOffset` takes
+  its value from the node's last TPDO frame - nothing on the bus; COB-ID - TPDO 1 - 4's default or `pdoCobId`; a
+  frame older than `pdoMaxAgeMs` (env `CANOPEN_PDO_MAX_AGE_MS`, 3000) is no value; NMT "start" first. Writes
+  stay SDO.
+- **The UI**: Communication -> Buses - an "Emulated" mark, the bus form's Emulator field, an emulated bus's row
+  lists its addresses with what each does (answers / no answer / an exception or an SDO abort) -
+  `EmulatorUnits.jsx`.
+- **Descriptions**: grid-meter (Janitza UMG 604-PRO's 19000 block), power-meter (UMG 96-PA's, the official
+  address list - firmware 3.43, Dok. 2.061.028.3.a; bus type modbus-rtu), air-compressor (`canopen.objects`
+  0x2001 pressure, 0x2002 power, 0x2003 relay; bus type canopen); the aquarium project's light node
+  (aquarium-light-control - its 0x2000 - 0x210C objects, TPDO1 - 4; firmware 2.0 a CANopen node - the aquarium's
+  AGENTS.md). The drying-oven process gives the model's
+  temperature to the chamber's probe when it has one (`oven.devices.probe` - the PLC reads it).
+- Tests: `emulated_test.go` (the map, exceptions, faults, the field, the kept values), `rtuserver_test.go` (CRC
+  of the specification's example), `emulator_test.go` (a line from the Library answering the library's own TCP and
+  RTU-over-TCP clients, the config's checks, the compressor's objects, the light's description when the aquarium
+  checkout is beside), `canopen_test.go` (a value from a TPDO, the mapping over SDO, a silent node's TPDO grows
+  old), `mqtt/field_test.go`, `busSettings.test.ts`, `busUnits.test.ts`.
+
+### The platform's own nodes on CANopen (2026-12-21, the plan's stage 6)
+
+- **`devices/firmware-lib/canopen-node`** - the compact CANopen node for the boards (PlatformIO library,
+  `lib_extra_dirs`): NMT with the boot-up, the heartbeat producer (0x1017), an SDO server - expedited and
+  segmented (an object longer than 4 bytes - a VISIBLE_STRING, up to 64 bytes) with CiA 301's aborts, TPDOs on
+  their event timers in Operational. The C port of the emulator's Go node; CANopenNode doesn't fit an F103's 64 KB
+  beside a firmware. `test/run.sh` (the host test), `test/od_check.py` (a firmware's dictionary against its
+  node.yaml `canopen`).
+- **Firmware 2.0** of every own node - a dictionary in node.yaml `canopen`, `src/od.cpp` binding the board to it,
+  `test/host/run.sh`: control-node (node-ID 1 - the mirrors, the air, the Pi's rail in TPDO1 - 4; Nexus Edge's
+  pulse an SDO write of 0x2010, the watchdog unchanged; the fan 0x2011), weather-node (20 - the AHT20 pair, the
+  pressure and the light in TPDO1 / 2), the aquarium's light (10) and light panel (11 - its display's text the
+  VISIBLE_STRING 0x2011). Not flashed yet; the Pi's devices move with the aquarium's migrations 051 / 052.
+- **Segmented SDO in the transport** - `dataType: string` (`segmented.go`): read and written as text, the
+  server's object padded with zeros; never in a PDO. The emulator takes `dataType: string, size: N`.
+- node.yaml's `bus` of these node types - `canopen` with the heartbeat's `timeoutMs` (CiA 301's 0x700 + node-ID,
+  no `canId`).
+

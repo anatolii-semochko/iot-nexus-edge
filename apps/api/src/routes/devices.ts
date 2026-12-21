@@ -10,6 +10,8 @@ import * as dataLoggerControl from "../dataLoggerControl.js";
 import { EdgeXError, listEdgeXDevices, readValue, writeValue, type EdgeXDeviceStatus } from "../edgex.js";
 import { entityChanges, type EntityChange } from "../entityChanges.js";
 import { config } from "../config.js";
+import { fieldWrite } from "../fieldWrite.js";
+import { emulatedDeviceNames, reachedByModel } from "../emulatedLines.js";
 import { publishDeviceEvent } from "../messaging.js";
 import { noteRead, readErrorOf } from "../deviceReadErrors.js";
 import { operatingStateOf, setOperatingState } from "../deviceOperatingStates.js";
@@ -77,28 +79,12 @@ interface DeviceRow {
 }
 
 /**
- * Which of a device's two possible EdgeX registrations is currently active -
- * the redirect this entire simulated-mode feature is about. A node-attached
- * device ignores its own `simulated` column entirely and defers to its
- * node's (the node is the switching granularity there, confirmed with the
- * user - a device doesn't drift out of sync with its own physical
- * neighbors); a standalone device (`node_id` null) uses its own. Falls back
- * to the physical name whenever no simulated twin is actually provisioned
- * (`edgex_device_name_simulated` null) - "opt-in" needs no separate flag,
- * simulated mode simply has nothing to redirect to for a device that was
- * never given a twin, same as if it were never toggled at all.
+ * The device's EdgeX registration. Since 2026-12-21 (iot PLAN_SIMULATION.md stage 5) a device has one: the
+ * simulated twins - a second, virtual registration a simulated node's devices were redirected to - are gone; a
+ * simulated node's physical devices sit on emulated lines (the device emulator) and are talked to as real ones.
+ * `edgex_device_name_simulated` stays in the table, unread - the projects' early migrations still write it.
  */
-export function resolveEdgexName(row: {
-  node_id: number | null;
-  simulated: boolean;
-  node_simulated?: boolean | null;
-  edgex_device_name: string | null;
-  edgex_device_name_simulated: string | null;
-}): string | null {
-  const effectiveSimulated = row.node_id !== null ? (row.node_simulated ?? false) : row.simulated;
-  if (effectiveSimulated && row.edgex_device_name_simulated) {
-    return row.edgex_device_name_simulated;
-  }
+export function resolveEdgexName(row: { edgex_device_name: string | null }): string | null {
   return row.edgex_device_name;
 }
 
@@ -217,10 +203,10 @@ async function noteReadOutcome(deviceId: number, err: unknown | null, source: st
  */
 export async function findActiveDevicesByEdgexName(edgexDeviceName: string): Promise<DeviceRowWithNode[]> {
   const result = await pool.query<DeviceRowWithNode>(
-    `${SELECT_DEVICE_WITH_NODE} WHERE d.edgex_device_name = $1 OR d.edgex_device_name_simulated = $1`,
+    `${SELECT_DEVICE_WITH_NODE} WHERE d.edgex_device_name = $1`,
     [edgexDeviceName],
   );
-  return result.rows.filter((row) => resolveEdgexName(row) === edgexDeviceName);
+  return result.rows;
 }
 
 /**
@@ -230,10 +216,7 @@ export async function findActiveDevicesByEdgexName(edgexDeviceName: string): Pro
  * nexus.events + overdue snapshot), so the UI and every orchestrator
  * process see a pushed value the same way they see a polled one.
  *
- * Only delivered to a Device whose CURRENTLY active EdgeX registration is
- * the one that pushed (resolveEdgexName) - a node switched to simulated
- * mode must not have its UI/processes fed by the physical twin it was
- * redirected away from, and vice versa.
+ * Delivered to the Device of that EdgeX registration.
  */
 export async function publishPushedReading(edgexDeviceName: string, readingOriginMs: number, value: unknown): Promise<number> {
   const targets = await findActiveDevicesByEdgexName(edgexDeviceName);
@@ -331,8 +314,8 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
   // each). Served from the cache wherever the cache IS the source:
   // - an actuator (not readOnly): its Dual Devices Model active value -
   //   what was commanded (AUTO or a manual override);
-  // - a sensor on a virtual EdgeX device (a virtual backend or a node's
-  //   simulated twin) or with no EdgeX backend: the cached reading - every
+  // - a sensor on a virtual EdgeX device (a virtual backend) or with no
+  //   EdgeX backend: the cached reading - every
   //   write to it goes through publishReading();
   // - a PHYSICAL sensor: the cached reading while younger than `maxAgeMs`
   //   (config deviceValuesMaxAgeMs), else a live EdgeX read, which is then
@@ -457,8 +440,8 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
         readFailed = true;
         noteRead(device.id, err);
       }
-      // a virtual / simulated device: EdgeX gives the type and the units, the value is the cache's (its
-      // EdgeX twin is synced only every SIMULATED_EDGEX_SYNC_MS - simulate-auto)
+      // a virtual device: EdgeX gives the type and the units, the value is the cache's (its EdgeX
+      // registration is synced only every SIMULATED_EDGEX_SYNC_MS - simulate-auto)
       if (cacheIsSourceFor(device, resolvedEdgexName)) {
         const cached = await dualDevicesModel.getReading(device.id);
         if (cached) {
@@ -910,8 +893,11 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
           .code(409)
           .send({ error: "device belongs to a node - toggle the node's own simulated mode instead" });
       }
-      if (request.body.simulated && !device.edgex_device_name_simulated) {
-        return reply.code(409).send({ error: "device has no simulated twin provisioned" });
+      // a physical device is simulated on an emulated line only (its world the model's, the bus still real)
+      if (request.body.simulated && device.backend === "physical" && device.edgex_device_name) {
+        if (!reachedByModel([device.edgex_device_name], await emulatedDeviceNames())) {
+          return reply.code(409).send({ error: "the device's line is real - put it on an emulated line first" });
+        }
       }
 
       await logCommand({
@@ -1044,21 +1030,24 @@ function auditable(policy: string, previous: unknown, value: unknown): boolean {
 }
 
 // A simulation behind a real bus (2026-12-17, the Modbus plan's simulator): a node
-// whose world is simulated but whose devices are physical, with no simulated twin -
-// the demo's grid meter on the Modbus simulator. The simulation's value goes out
-// over the bus every time (no EdgeX sync throttle - the bus is the point), and
-// the reading published is what the bus answers, not what was sent: the value
-// takes the real path, device-service -> the bus -> the simulator and back.
+// whose world is simulated but whose devices are physical -
+// the demo's grid meter. The reading published is what the bus answers, not what
+// was sent: the value takes the real path and back. Since 2026-12-21 (iot
+// PLAN_SIMULATION.md) the value reaches the device as a real one's would - over
+// the device emulator's own channel (the device-service encodes it for the line's
+// emulator, the bus record's), not as a master's write: a real meter takes none to
+// its measurements. A line without an emulator is real - the simulation can't set
+// what a real device measures (the device-service's 409 is the error).
 async function simulateOverBus(edgexName: string, resource: string, value: unknown): Promise<unknown> {
-  await writeValue(edgexName, resource, value);
+  await fieldWrite(edgexName, value);
   return (await readValue(edgexName, resource)).value;
 }
 
 // The device's value lives in this API's cache, not behind EdgeX: a virtual
-// device or a node's simulated twin - every write to it goes through this
+// device (the demo's mass, a computed one) - every write to it goes through this
 // API (the batch read's rule above, the detail view, the Data Logger).
-function cacheIsSourceFor(row: { backend?: string | null; edgex_device_name_simulated: string | null }, resolved: string | null): boolean {
-  return !resolved || resolved === row.edgex_device_name_simulated || row.backend === "virtual";
+function cacheIsSourceFor(row: { backend?: string | null }, resolved: string | null): boolean {
+  return !resolved || row.backend === "virtual";
 }
 
 // A simulated reading's EdgeX write is due (config.simulatedEdgexSyncMs) -

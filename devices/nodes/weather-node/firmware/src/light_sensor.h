@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdint.h>
+
 void lightSensorInit();
 
 // Returns true (and fills the output) only on the cycle a fresh reading

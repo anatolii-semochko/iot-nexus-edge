@@ -49,6 +49,9 @@ type BusSettings struct {
 	Baud     int    `json:"baud,omitempty"`
 	Parity   string `json:"parity,omitempty"`
 	StopBits int    `json:"stopBits,omitempty"`
+	// Emulator - the URL of the emulator standing in for the line's devices
+	// (field.go); empty - the line is real
+	Emulator string `json:"emulator,omitempty"`
 }
 
 // BusSource gives a link's settings, if it has a record.
@@ -66,6 +69,19 @@ type BusRegistry struct {
 	mu      sync.RWMutex
 	buses   map[string]BusSettings // transport + " " + link
 	lastErr string
+	// loaded - the records were read at least once
+	loaded bool
+}
+
+// Loaded reports whether the records were read at least once - before that a
+// link's lack of a record says nothing. True on a nil registry (no records ever).
+func (r *BusRegistry) Loaded() bool {
+	if r == nil {
+		return true
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.loaded
 }
 
 // NewBusRegistryFromEnv is the registry of BUS_SETTINGS_URL, or nil when unset.
@@ -109,6 +125,7 @@ func (r *BusRegistry) Set(buses []BusSettings) {
 	}
 	r.mu.Lock()
 	r.buses = m
+	r.loaded = true
 	r.mu.Unlock()
 }
 

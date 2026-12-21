@@ -18,7 +18,8 @@ Three physical sensors, five Devices on a real instance:
 | Resistive rain plate (ADC) | surface wetness | `rain` (0-100 %) - added 2026-10-19, firmware not yet |
 | - | *(computed, no sensor of its own)* | `light-level` - a 6-step category derived from `light` by the `weather-control` process, see below |
 
-Plus `heartbeat`, posted once per second - 8 Devices total on a real
+Plus `heartbeat` - the node's seconds since its start (object 0x2000; the
+node's liveness itself is CiA 301's heartbeat) - 8 Devices total on a real
 instance (6 before the wind and rain sensors).
 
 A simulated node (Nodes -> Simulated) is driven by the `weather-control`
@@ -82,6 +83,6 @@ above) lives in the Settings popup, not this panel.
 - The raw `light` reading is uncalibrated; the shipped default zone
   boundaries are a placeholder even split, not tuned against a real
   photoresistor.
-- This node type has no watchdog/LED/buzzer/reset function - liveness
-  is monitored the same way as any other node, via Heartbeating
-  Control watching `heartbeat` for staleness, nothing firmware-side.
+- This node type has no watchdog/LED/buzzer/reset function - its
+  liveness is CiA 301's heartbeat (firmware 2.0, a CANopen node - see
+  `wiring.md`).

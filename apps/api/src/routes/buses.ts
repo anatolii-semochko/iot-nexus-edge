@@ -92,32 +92,23 @@ interface Frame {
 // The most records one read of the frame monitor returns.
 const FRAMES_MAX = 500;
 
-// The devices behind the device-service's EdgeX names (a physical device, or
-// its simulated twin), by name.
+// The devices behind the device-service's EdgeX names, by name.
 async function devicesByEdgexName(
   names: string[],
 ): Promise<Map<string, DeviceRow>> {
   if (!names.length) return new Map();
   const rows = (
-    await pool.query<
-      DeviceRow & { edgex_device_name_simulated: string | null }
-    >(
-      `SELECT d.id, d.name, d.type, d.edgex_device_name, d.edgex_device_name_simulated, d.node_id, n.name AS node_name
+    await pool.query<DeviceRow>(
+      `SELECT d.id, d.name, d.type, d.edgex_device_name, d.node_id, n.name AS node_name
        FROM devices d LEFT JOIN nodes n ON n.id = d.node_id
-       WHERE d.edgex_device_name = ANY($1::text[]) OR d.edgex_device_name_simulated = ANY($1::text[])`,
+       WHERE d.edgex_device_name = ANY($1::text[])`,
       [names],
     )
   ).rows;
-  const out = new Map<string, DeviceRow>();
-  for (const r of rows) {
-    out.set(r.edgex_device_name, r);
-    if (r.edgex_device_name_simulated)
-      out.set(r.edgex_device_name_simulated, r);
-  }
-  return out;
+  return new Map(rows.map((r) => [r.edgex_device_name, r]));
 }
 
-async function fromDeviceService<T>(path: string): Promise<T> {
+export async function fromDeviceService<T>(path: string): Promise<T> {
   const res = await fetch(`${config.edgex.deviceServiceUrl}${path}`, {
     signal: AbortSignal.timeout(config.edgex.deviceServiceTimeoutMs),
   });
@@ -311,20 +302,14 @@ export async function busRoutes(app: FastifyInstance): Promise<void> {
       query.set("transport", request.query.transport);
     if (request.query.link) query.set("link", request.query.link);
     if (request.query.deviceId) {
-      // the device's EdgeX registrations - its own and its simulated twin's
+      // the device's EdgeX registration
       const row = (
-        await pool.query<{
-          edgex_device_name: string | null;
-          edgex_device_name_simulated: string | null;
-        }>(
-          "SELECT edgex_device_name, edgex_device_name_simulated FROM devices WHERE id = $1",
+        await pool.query<{ edgex_device_name: string | null }>(
+          "SELECT edgex_device_name FROM devices WHERE id = $1",
           [Number(request.query.deviceId) || 0],
         )
       ).rows[0];
-      const names = [
-        row?.edgex_device_name,
-        row?.edgex_device_name_simulated,
-      ].filter((n): n is string => !!n);
+      const names = [row?.edgex_device_name].filter((n): n is string => !!n);
       if (names.length === 0)
         return { available: true, frames: [], last: 0, capacity: 0 };
       query.set("devices", names.join(","));

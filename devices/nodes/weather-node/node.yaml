@@ -12,18 +12,38 @@ description: >
   (categorical light level) is derived from the raw
   light value by the `weather-control` process, not by this node's own
   firmware - see `devices/standalone/sensor/light-level/`'s own docs.
-  Posts a heartbeat once/sec, same convention as `control-node`. Unlike
-  `control-node`, this node type has no watchdog/LED/buzzer/reset
-  function - it is a pure sensor station, transmit-only (no CAN frame
-  it needs to receive).
+  A CANopen node (firmware 2.0): its heartbeat (CiA 301), its readings in
+  TPDOs. Unlike `control-node`, this node type has no watchdog/LED/buzzer/
+  reset function - it is a pure sensor station.
 bus:
-  type: can
-  # its heartbeat frame (firmware CAN_ID_HEARTBEAT, every 1 s) - as CiA 301's
-  # heartbeat consumer sees it: silent longer than timeoutMs - the node's
-  # devices DOWN in EdgeX (PLAN_LIVENESS.md); 3 periods, the usual margin
+  type: canopen
+  # CiA 301's heartbeat (0x700 + node-ID, every 0x1017 ms - 1 s) as the
+  # device-service's heartbeat consumer sees it: silent longer than timeoutMs -
+  # the node's devices DOWN in EdgeX (iot PLAN_LIVENESS.md); 3 periods
   heartbeat:
-    canId: "0x310"
     timeoutMs: 3000
+# The node's CANopen object dictionary (iot PLAN_SIMULATION.md stage 6,
+# 2026-12-21 - the platform's own nodes on CANopen, CiA 301; firmware 2.0): the
+# communication objects CiA 301's, the readings in the manufacturer-specific
+# area (0x2000 - 0x5FFF):
+#   0x2000 seconds since the start  UNSIGNED32 ro (a restart shows as a drop)
+#   0x2001 temperature, C           REAL32     ro \ TPDO1, 2 s (the AHT20)
+#   0x2002 humidity, %              REAL32     ro /
+#   0x2003 pressure, hPa            REAL32     ro \ TPDO2, 1 s (the BMP280, the photoresistor)
+#   0x2004 light, raw ADC 0-4095    UNSIGNED16 ro /
+#   (0x2005 wind speed, 0x2006 rain - kept for the anemometer and the rain
+#   plate, not in the firmware yet)
+# The node-ID - the firmware's CANOPEN_NODE_ID (20 by default).
+canopen:
+  objects:
+    heartbeat:   { index: 0x2000, dataType: uint32, behavior: uptime }
+    temperature: { index: 0x2001, dataType: real32 }
+    humidity:    { index: 0x2002, dataType: real32 }
+    pressure:    { index: 0x2003, dataType: real32 }
+    light:       { index: 0x2004, dataType: uint16 }
+  tpdo:
+    - { number: 1, eventMs: 2000, map: [temperature, humidity] }
+    - { number: 2, eventMs: 1000, map: [pressure, light] }
 supports:
   - temperature
   - humidity

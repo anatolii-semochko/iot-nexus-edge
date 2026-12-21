@@ -419,9 +419,10 @@ const NodesList = () => {
                                           ? t('{{name}} is physical - switch to simulated', {
                                               name: node.name,
                                             })
-                                          : t('{{name}} has no simulated twin provisioned', {
-                                              name: node.name,
-                                            })
+                                          : t(
+                                              "{{name}} has no device on an emulated line - the model can't reach it",
+                                              { name: node.name },
+                                            )
                                     }
                                   />
                                 )}

@@ -16,11 +16,12 @@ import { t as tr } from 'src/i18n'
  */
 
 // [key, label, kind ('text' | options[]), placeholder, shown(transport) - absent: always]
-const tcp = (x) => (x.mode ?? 'tcp') === 'tcp'
+// tcp and rtuovertcp (an RS-485 line behind an Ethernet converter) reach a host
+const tcp = (x) => (x.mode ?? 'tcp') === 'tcp' || x.mode === 'rtuovertcp'
 const rtu = (x) => x.mode === 'rtu'
 const FIELDS = {
   modbus: [
-    ['mode', 'Mode', ['tcp', 'rtu']],
+    ['mode', 'Mode', ['tcp', 'rtu', 'rtuovertcp']],
     ['host', 'Host', 'text', '192.168.1.20', tcp],
     ['port', 'Port', 'text', '502', tcp],
     ['serial', 'Serial port', 'text', '/dev/ttyUSB0', rtu],

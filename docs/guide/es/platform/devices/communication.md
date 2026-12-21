@@ -11,8 +11,9 @@ página con cuatro pestañas.
 ![La página Comunicación: la pestaña Buses - cada enlace con su estado, su tráfico, sus errores y sus dispositivos](screen:communication-buses)
 
 **Buses** - cada enlace que ha usado el servicio de dispositivos: una interfaz
-CAN, un host Modbus TCP, una línea serie (RS-485), el broker de los nodos de
-red (MQTT).
+CAN, un host Modbus TCP, una línea serie (RS-485) - en el puerto propio del
+dispositivo o tras un convertidor Ethernet (`rtuovertcp://host:port`: las
+tramas RTU viajan por TCP) -, el broker de los nodos de red (MQTT).
 
 - **Estado** - activo (el enlace está abierto ahora) o caído.
 - **Recibidos / Enviados** - tramas CAN; respuestas y peticiones Modbus;
@@ -44,6 +45,27 @@ fijar la línea una vez en el bus para que todos sus dispositivos la sigan. Un
 bus que aún no usa ningún dispositivo aparece como "aún sin dispositivos". La
 velocidad de CAN la fija el sistema operativo y el broker MQTT el servicio,
 por eso sus buses solo tienen nombre y descripción.
+
+![Un bus emulado desplegado: cada dirección del emulador de dispositivos con sus dispositivos y lo que hace](screen:communication-emulator)
+
+**Un bus emulado** - un bus en cuyos ajustes figura un **Emulador** (la
+dirección de una línea del emulador de dispositivos) lleva la marca
+**Emulado**: sus dispositivos no son hardware, sino el emulador, que los
+reproduce con el mismo protocolo a partir de sus descripciones en la
+Biblioteca - el mapa de registros de un contador, los objetos de un nodo
+CANopen, los topics de un nodo de red - y responde como ellos: rechaza una
+dirección fuera del mapa y no deja escribir una medida. Nexus Edge habla con él
+igual que con la línea real; solo los valores de la simulación siguen otro
+camino - el canal propio del emulador, no el bus, igual que un contador real
+mide la tensión en sus bornes y no la recibe del maestro. Despliegue la fila:
+cada dirección (una unidad Modbus, un nodo CANopen, un nodo MQTT) con sus
+dispositivos y lo que hace - **Responde**, **No responde** (el maestro agota el
+tiempo; un nodo CANopen desaparece del bus, un nodo de red queda offline) o
+una excepción (Modbus 04, 06, 0B; un aborto SDO de CANopen). Nexus Edge ve
+entonces cómo es un fallo real - los dispositivos DOWN, el estado del nodo, los
+tiempos agotados en el monitor de tramas - y se recupera del mismo modo.
+Cambiarlo requiere el permiso de simular. Un bus sin emulador es real: ninguna
+simulación escribe en él.
 
 ![La pestaña Tramas: el monitor de tramas en vivo - cada intercambio con su dirección, sus datos, sus dispositivos y su tiempo de respuesta](screen:communication-frames)
 
@@ -156,10 +178,14 @@ de hardware).
 
 **CANopen** - en los dos sentidos. Hacia dentro, un dispositivo puede ser un
 objeto del diccionario de un nodo CANopen (el transporte `canopen`): Nexus
-Edge lo lee y lo escribe por SDO en el mismo bus CAN que sus propios nodos y
+Edge lo lee y lo escribe por SDO - un texto de más de 4 bytes (las líneas de
+una pantalla) por segmentos - en el mismo bus CAN que sus propios nodos,
 arranca el nodo (NMT) - y de nuevo cuando se reinicia - y vigila su latido
-(700h + Node-ID); los valores que un nodo envía en sus PDO los lee el
-transporte CAN por su COB-ID. Hacia fuera, cada proceso **CANopen Device**
+(700h + Node-ID); un valor que el nodo envía por sí mismo en un TPDO lo toma
+de su última trama (`pdo` y `pdoOffset` del dispositivo), sin preguntar nada
+en el bus; una trama demasiado antigua no da valor. Los nodos propios de la
+plataforma (el nodo de control, la estación meteorológica, la luz del acuario
+y su panel) son nodos CANopen desde su firmware 2.0. Hacia fuera, cada proceso **CANopen Device**
 convierte al propio Nexus Edge en un nodo CANopen: sus tags como objetos del
 área del fabricante (0x2000-0x5FFF), un TPDO con los valores elegidos en
 estado operativo, su heartbeat - para un PLC o el maestro CANopen de una

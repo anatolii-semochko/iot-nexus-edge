@@ -13,8 +13,13 @@ und Gruppen grenzen die Liste ein.
 - **Status** - kommt von seinen Geräten: Alle antworten - OK, einige nicht -
   Warnung, keines - Fehler; das Abzeichen nennt die Zahl (Geräte, „Antwortet
   ein Gerät?“). Ein simulierter Knoten ist gekennzeichnet.
-- **Physisch / simuliert** - einen Knoten live zwischen echter Hardware und
-  simuliertem Zwilling umschalten (wenn der Zwilling bereitsteht).
+- **Physisch / simuliert** - die Welt eines simulierten Knotens ist die des
+  Modells: Die Simulationsprozesse geben ihm seine Werte. Einschalten lässt es
+  sich, wenn das Modell den Knoten erreicht - eines seiner Geräte an einem
+  emulierten Bus (der Geräte-Emulator - Kommunikation, Busse) oder gar keine
+  Hardware-Geräte; der Rest darf echt sein (eine echte Steuerung mit
+  emulierter Anlage - Hardware in the Loop). In eine echte Linie schreibt das
+  Modell nie.
 - **Die Zeile** - aufklappen für die Geräte des Knotens; die Einstellungen
   (Name, Gruppe, übergeordneter Knoten, Herstellermodell, Foto, Ort auf der
   Karte); der Bibliothekslink seines Typs.

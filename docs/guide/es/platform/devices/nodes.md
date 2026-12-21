@@ -13,8 +13,12 @@ aviso, simulación) y los grupos acotan la lista.
 - **Estado** - sale de sus dispositivos: responden todos - OK, algunos no -
   aviso, ninguno - error; la insignia dice cuántos (Dispositivos, «¿Responde
   un dispositivo?»). Un nodo simulado se marca como tal.
-- **Físico / simulado** - cambiar un nodo entre su hardware real y su gemelo
-  simulado, en vivo (cuando el gemelo existe).
+- **Físico / simulado** - el mundo de un nodo simulado es el del modelo: los
+  procesos de simulación le dan sus valores. Se puede activar cuando el modelo
+  alcanza el nodo - uno de sus dispositivos en un bus emulado (el emulador de
+  dispositivos - Comunicación, Buses) o ningún dispositivo de hardware; el
+  resto puede ser real (un controlador real con una planta emulada - hardware
+  in the loop). El modelo nunca escribe en una línea real.
 - **La fila** - despliéguela para ver los dispositivos del nodo; los ajustes
   (nombre, grupo, nodo padre, el modelo del fabricante, su foto, el lugar en
   el mapa); el enlace de su tipo en la biblioteca.

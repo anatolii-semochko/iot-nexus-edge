@@ -11,8 +11,10 @@ vier Reitern.
 ![Die Seite Kommunikation: der Reiter Busse - jede Verbindung mit Zustand, Verkehr, Fehlern und Geräten](screen:communication-buses)
 
 **Busse** - jede Verbindung, die der Gerätedienst benutzt hat: eine
-CAN-Schnittstelle, ein Modbus-TCP-Host, eine serielle Leitung (RS-485), der
-Broker der Netzwerkknoten (MQTT).
+CAN-Schnittstelle, ein Modbus-TCP-Host, eine serielle Leitung (RS-485) - am
+eigenen Port des Geräts oder hinter einem Ethernet-Umsetzer
+(`rtuovertcp://host:port`: die RTU-Telegramme laufen über TCP) -, der Broker
+der Netzwerkknoten (MQTT).
 
 - **Zustand** - aktiv (die Verbindung steht gerade) oder getrennt.
 - **Empfangen / Gesendet** - CAN-Frames; Modbus-Antworten und -Anfragen;
@@ -45,6 +47,28 @@ Bus fest, dann folgen ihr alle Geräte daran. Ein Bus, den noch kein Gerät
 nutzt, steht mit "noch keine Geräte" in der Tabelle. Die Bitrate von CAN legt
 das Betriebssystem fest, den MQTT-Broker der Dienst - ihre Busse haben nur
 einen Namen und eine Beschreibung.
+
+![Ein emulierter Bus aufgeklappt: jede Adresse des Geräte-Emulators mit ihren Geräten und ihrem Verhalten](screen:communication-emulator)
+
+**Ein emulierter Bus** - ein Bus, in dessen Einstellungen ein **Emulator**
+steht (die Adresse einer Linie des Geräte-Emulators), trägt die Marke
+**Emuliert**. Seine Geräte sind keine Hardware, sondern der Emulator: Er
+spielt sie über dasselbe Protokoll nach ihren Beschreibungen aus der
+Bibliothek - die Registerkarte eines Zählers, die Objekte eines
+CANopen-Knotens, die Topics eines Netzwerkknotens - und antwortet wie sie:
+Eine Adresse außerhalb der Karte lehnt er ab, einen Messwert lässt er nicht
+schreiben. Nexus Edge spricht mit ihm genauso wie mit der echten Linie; nur die
+Werte der Simulation nehmen einen anderen Weg - den eigenen Kanal des
+Emulators, nicht den Bus, so wie ein echter Zähler seine Spannung an den
+Klemmen misst und nicht vom Master bekommt. Die Zeile aufklappen: jede Adresse
+(eine Modbus-Unit, ein CANopen-Knoten, ein MQTT-Knoten) mit ihren Geräten und
+ihrem Verhalten - **Antwortet**, **Keine Antwort** (der Master läuft in den
+Timeout; ein CANopen-Knoten verschwindet vom Bus, ein Netzwerkknoten geht
+offline) oder eine Ausnahme (Modbus 04, 06, 0B; ein CANopen-SDO-Abbruch). Nexus
+Edge sieht dann, wie ein echter Ausfall aussieht - die Geräte DOWN, den
+Zustand des Knotens, die Timeouts im Telegramm-Monitor - und erholt sich auf
+dieselbe Weise. Ändern darf es, wer simulieren darf. Ein Bus ohne Emulator ist
+echt: In ihn schreibt keine Simulation.
 
 ![Der Reiter Frames: der Live-Frame-Monitor - jeder Austausch mit Adresse, Daten, Geräten und Antwortzeit](screen:communication-frames)
 
@@ -157,10 +181,15 @@ den SDO mit **0606 0000h** ab (Zugriff wegen Hardwarefehler fehlgeschlagen).
 
 **CANopen** - in beide Richtungen. Nach innen kann ein Gerät ein Objekt im
 Verzeichnis eines CANopen-Knotens sein (der Transport `canopen`): Nexus Edge
-liest und schreibt es per SDO auf demselben CAN-Bus wie seine eigenen Knoten
-und startet den Knoten (NMT) - auch erneut nach einem Neustart - und überwacht
-seinen Heartbeat (700h + Node-ID); Werte, die ein Knoten in seinen PDOs
-sendet, liest der CAN-Transport über ihre COB-ID. Nach außen macht jeder
+liest und schreibt es per SDO - einen Text über 4 Byte (die Zeilen eines
+Displays) segmentiert - auf demselben CAN-Bus wie seine eigenen Knoten,
+startet den Knoten (NMT) - auch erneut nach einem Neustart - und überwacht
+seinen Heartbeat (700h + Node-ID); einen Wert, den der Knoten von sich aus in
+einem TPDO sendet, nimmt es aus dessen letztem Telegramm (`pdo` und
+`pdoOffset` des Geräts), ohne eine Anfrage auf dem Bus - ein zu altes
+Telegramm ergibt keinen Wert. Die eigenen Knoten der Plattform (der
+Kontrollknoten, die Wetterstation, das Aquarienlicht und sein Panel) sind seit
+ihrer Firmware 2.0 CANopen-Knoten. Nach außen macht jeder
 Prozess **CANopen Device** Nexus Edge selbst zu einem CANopen-Knoten: seine
 Tags als Objekte des Herstellerbereichs (0x2000-0x5FFF), im Betriebszustand
 ein TPDO mit ausgewählten Werten, sein Heartbeat - für eine SPS oder den

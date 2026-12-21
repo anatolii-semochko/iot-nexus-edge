@@ -13,8 +13,12 @@ and groups narrow the list.
 - **Status** - drawn from its devices: every one answers - OK, some do not - a
   warning, none does - an error; the badge says how many (Devices, "Does a
   device answer?"). A simulated node is marked so.
-- **Physical / simulated** - switch a node between its real hardware and its
-  simulated twin, live (when the twin is provisioned).
+- **Physical / simulated** - a simulated node's world is the model's: the
+  simulation processes give it its values. It may be switched on when the
+  model reaches the node - one of its devices on an emulated bus (the device
+  emulator - Communication, Buses), or no hardware devices at all; the rest
+  may be real (a real controller with an emulated plant - hardware in the
+  loop). The model never writes a real line.
 - **The row** - expand it for the node's devices; the settings (name, group,
   parent node, the maker's model, its photo, the place on the map); the Library
   link of its type.

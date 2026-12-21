@@ -15,6 +15,9 @@ describe("bus records", () => {
     expect(normalizeLink("can", " tcp://can-hub:7000 ")).toBe(
       "tcp://can-hub:7000",
     );
+    expect(normalizeLink("modbus", "rtuovertcp://device-emulator:5021")).toBe(
+      "rtuovertcp://device-emulator:5021",
+    );
     expect(() => normalizeLink("modbus", "tcp://x:70000")).toThrow(BusError);
   });
 
@@ -80,5 +83,37 @@ describe("bus records", () => {
     expect(() =>
       checkBus({ name: "", transport: "modbus", link: "10.0.0.5" }),
     ).toThrow(/name/);
+  });
+  it("takes an emulator's URL on any bus", () => {
+    expect(
+      checkBus({
+        name: "Grid line",
+        transport: "modbus",
+        link: "tcp://device-emulator:502",
+        settings: { emulator: " http://device-emulator:8090/lines/grid/ " },
+      }).settings,
+    ).toEqual({ emulator: "http://device-emulator:8090/lines/grid" });
+    expect(
+      checkBus({
+        name: "Shop CAN",
+        transport: "can",
+        link: "tcp://can-hub:7000",
+        settings: { emulator: "http://device-emulator:8090/lines/shop-can" },
+      }).settings.emulator,
+    ).toBe("http://device-emulator:8090/lines/shop-can");
+    for (const emulator of [
+      "device-emulator:8090",
+      "ftp://x/lines/a",
+      "http://u:p@x/lines/a",
+      "http://x/lines/a?b=1",
+    ])
+      expect(() =>
+        checkBus({
+          name: "a",
+          transport: "modbus",
+          link: "10.0.0.5",
+          settings: { emulator },
+        }),
+      ).toThrow(BusError);
   });
 });
