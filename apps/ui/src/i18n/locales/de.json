@@ -1110,7 +1110,6 @@
   "Some devices down": "Einige Geräte nicht erreichbar",
   "All devices down": "Alle Geräte nicht erreichbar",
   "A node's state comes from its devices: they answer, their heartbeat comes, their node's Last Will says online (EdgeX: UP / DOWN). Warning - some of its devices do not answer, Error - none does.": "Der Zustand eines Knotens kommt von seinen Geräten: Sie antworten, ihr Heartbeat kommt, der Last Will des Knotens meldet online (EdgeX: UP / DOWN). Warnung - einige Geräte antworten nicht, Fehler - keines antwortet.",
-  "This process kind has no panel of its own: its settings are behind the gear, its description in the Library (its type's link), its values on its dashboard.": "Diese Prozessart hat kein eigenes Panel: Ihre Einstellungen liegen hinter dem Zahnrad, ihre Beschreibung in der Bibliothek (der Link zum Typ), ihre Werte auf ihrem Dashboard.",
   "yes": "ja",
   "no": "nein",
   "Emulator": "Emulator",
