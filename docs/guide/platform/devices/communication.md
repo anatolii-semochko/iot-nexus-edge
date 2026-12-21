@@ -11,7 +11,9 @@ tabs.
 ![The Communication page: the Buses tab - each link with its state, its traffic, its errors and its devices](screen:communication-buses)
 
 **Buses** - every link the device service has used: a CAN interface, a Modbus
-TCP host, a serial line (RS-485), the broker of the network nodes (MQTT).
+TCP host, a serial line (RS-485) - on the device's own port or behind an
+Ethernet converter (`rtuovertcp://host:port`, the RTU frames passed over TCP) -,
+the broker of the network nodes (MQTT).
 
 - **State** - open (the link is up now) or down.
 - **Received / Sent** - CAN frames; Modbus answers and requests; MQTT messages. The time of
@@ -39,6 +41,25 @@ line**) - set the line once in the bus, and every device on it follows. A bus
 no device uses yet is listed as "no devices yet". CAN's bit rate is set by the
 operating system and the MQTT broker by the service, so their buses carry a
 name and a description only.
+
+![An emulated bus opened: each address of the device emulator with its devices and what it does](screen:communication-emulator)
+
+**An emulated bus** - a bus whose settings name an **Emulator** (the URL of a
+device emulator's line) is marked **Emulated**: its devices are not hardware
+but the device emulator, which plays them on the same protocol from their
+descriptions in the Library - a meter's register map, a CANopen node's
+objects, a network node's topics - and answers as they would (an address
+outside the map is refused, a measurement can't be written). Nexus Edge talks
+to it exactly as to the real line; only the simulation's values take another
+way - the emulator's own channel, not the bus, as a real meter gets its
+voltage from its terminals, not from the master. Open the row: each address
+(a Modbus unit, a CANopen node, an MQTT node) with its devices and what it
+does - **Answers**, **No answer** (the master times out; a CANopen node is gone
+from the bus, a network node goes offline) or an exception (Modbus 04, 06,
+0B; a CANopen SDO abort). Nexus Edge then sees what a real failure looks like:
+the devices DOWN, the node's status, the timeouts in the frame monitor - and
+it recovers the same way. Changing it needs the right to simulate. A bus
+without an emulator is real: no simulation writes to it.
 
 ![The Frames tab: the live frame monitor - each exchange with its address, data, devices and answer time](screen:communication-frames)
 
@@ -141,9 +162,13 @@ whose every metric does not answer dies (**DDEATH**) and is born again
 
 **CANopen** - two ways. Inward, a device can be an object of a CANopen node's
 dictionary (the `canopen` transport): Nexus Edge reads and writes it with SDO
-on the same CAN bus as its own nodes and starts the node (NMT), and again
-after it reboots, and watches its heartbeat (700h + node-ID); values a node
-sends in its PDOs are read with the CAN transport by their COB-ID. Outward,
+- a text longer than 4 bytes (a display's lines) segmented - on the same CAN
+bus as its own nodes, starts the node (NMT), and again after it reboots, and
+watches its heartbeat (700h + node-ID); a value the node sends in a TPDO is
+taken from its last frame (the device's `pdo` and `pdoOffset`), with nothing
+asked on the bus - too old a frame is no value. The platform's own nodes (the
+control node, the weather station, the aquarium's light and its panel) are
+CANopen nodes since their firmware 2.0. Outward,
 each **CANopen Device** process makes Nexus Edge a CANopen node itself: its
 tags as objects of the manufacturer area (0x2000-0x5FFF), a TPDO with chosen
 values while operational, its heartbeat - for a PLC or a machine's CANopen
