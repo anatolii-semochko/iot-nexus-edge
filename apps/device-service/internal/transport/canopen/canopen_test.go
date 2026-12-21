@@ -54,6 +54,7 @@ func TestTransportAgainstNode(t *testing.T) {
 	defer link.Close()
 	node := NewServer(link, 5, 0, 0x4E45, 1)
 	node.Set(0x2002, 0, []byte{0x2C, 0x01}, true) // a read-only INTEGER16: 300
+	node.Set(0x2001, 0, []byte{0, 0}, false)      // a writable INTEGER16
 	go node.Run()
 	time.Sleep(50 * time.Millisecond)
 

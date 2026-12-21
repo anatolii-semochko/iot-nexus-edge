@@ -99,6 +99,8 @@ func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 	if err != nil {
 		return err
 	}
+	// an emulated CAN bus's records name its emulator (the simulation's values)
+	canopenTransport.SetBusSource(busSource)
 	d.transports = map[string]transport.PhysicalTransport{
 		canTransport.Name():     canTransport,
 		modbusTransport.Name():  modbusTransport,
@@ -137,6 +139,10 @@ func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 	}
 	if err := sdk.AddCustomRoute(FramesRoute, interfaces.Unauthenticated, d.framesHandler, http.MethodGet); err != nil {
 		return fmt.Errorf("adding %s: %w", FramesRoute, err)
+	}
+	// An emulated device's field (the simulation's values - field.go), from the API inside the network
+	if err := sdk.AddCustomRoute(FieldRoute, interfaces.Unauthenticated, d.fieldHandler, http.MethodPost); err != nil {
+		return fmt.Errorf("adding %s: %w", FieldRoute, err)
 	}
 
 	// Pushed values become EdgeX async readings (AGENTS.md section 80).

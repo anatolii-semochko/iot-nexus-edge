@@ -1045,12 +1045,24 @@ function auditable(policy: string, previous: unknown, value: unknown): boolean {
 
 // A simulation behind a real bus (2026-12-17, the Modbus plan's simulator): a node
 // whose world is simulated but whose devices are physical, with no simulated twin -
-// the demo's grid meter on the Modbus simulator. The simulation's value goes out
-// over the bus every time (no EdgeX sync throttle - the bus is the point), and
-// the reading published is what the bus answers, not what was sent: the value
-// takes the real path, device-service -> the bus -> the simulator and back.
+// the demo's grid meter. The reading published is what the bus answers, not what
+// was sent: the value takes the real path and back. Since 2026-12-21 (iot
+// PLAN_SIMULATION.md) the value reaches the device as a real one's would - over
+// the device emulator's own channel (the device-service encodes it for the line's
+// emulator, the bus record's), not as a master's write: a real meter takes none to
+// its measurements. A line without an emulator is real - the simulation can't set
+// what a real device measures (the device-service's 409 is the error).
 async function simulateOverBus(edgexName: string, resource: string, value: unknown): Promise<unknown> {
-  await writeValue(edgexName, resource, value);
+  const res = await fetch(`${config.edgex.deviceServiceUrl}/api/v3/nexus/field`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ device: edgexName, value }),
+    signal: AbortSignal.timeout(config.edgex.deviceServiceTimeoutMs),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(`field write to ${edgexName}: ${body.error ?? `device-service answered ${res.status}`}`);
+  }
   return (await readValue(edgexName, resource)).value;
 }
 

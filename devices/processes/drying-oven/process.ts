@@ -8,7 +8,8 @@
  *     queue at the oven by their own numbers;
  *  2. the oven (model.ts ovenTick): the queue loaded while there is room, the heaters by the set point's
  *     band, the drying counted while the chamber is hot, the dried batches out (to QC - counted);
- *  3. a simulated oven gets its readings from the model (the temperature, the heaters' power); a physical
+ *  3. a simulated oven gets its readings from the model (the temperature - to its probe when it has one, the
+ *     heaters' power); a physical
  *     one is read and only its heaters are written (AUTO);
  *     `oven.control: "plc"` (2026-12-18, the Modbus plan's stage 4) - the oven has its own controller: the
  *     process writes only the set point (`devices.setpoint`, AUTO) and takes the heater's state from it
@@ -74,7 +75,10 @@ interface OvenConfig {
     nodeId?: number;
     // "process" (default) - the band here, the heater written; "plc" - the oven's own controller does it
     control?: "process" | "plc";
-    devices?: { temperature?: number; heater?: number; power?: number; setpoint?: number; trip?: number };
+    // `probe` - the chamber's probe on its own I/O (2026-12-21, iot PLAN_SIMULATION.md stage 4): the model gives
+    // the probe its temperature and the oven's PLC reads it, as on a real oven; `temperature` - what Nexus Edge
+    // reads (the PLC's). Without a probe the model's temperature goes to `temperature` itself.
+    devices?: { temperature?: number; probe?: number; heater?: number; power?: number; setpoint?: number; trip?: number };
   };
   simulation?: { intervalSeconds?: number };
 }
@@ -217,7 +221,8 @@ export default function registerDryingOven(register: any, { apiClient, logger, s
     // 3. readings and the heaters
     const writes: { id: number; value: unknown }[] = [];
     if (simulated) {
-      if (typeof devices.temperature === "number") writes.push({ id: devices.temperature, value: r(st.oven.tempC, 1) });
+      const sensed = typeof devices.probe === "number" ? devices.probe : devices.temperature;
+      if (typeof sensed === "number") writes.push({ id: sensed, value: r(st.oven.tempC, 1) });
       if (typeof devices.power === "number") writes.push({ id: devices.power, value: r(powerKw, 2) });
     }
     await Promise.allSettled([

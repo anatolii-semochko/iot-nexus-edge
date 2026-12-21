@@ -35,6 +35,7 @@ import { logRoutes } from "./routes/logs.js";
 import { visitRoutes } from "./routes/visits.js";
 import { clientErrorRoutes } from "./routes/clientErrors.js";
 import { busRoutes } from "./routes/buses.js";
+import { busEmulatorRoutes } from "./routes/busEmulator.js";
 import { interfaceRoutes } from "./routes/interfaces.js";
 import { mapRoutes } from "./routes/map.js";
 import { mediaRoutes } from "./routes/media.js";
@@ -143,6 +144,7 @@ export async function startApiServer(): Promise<FastifyInstance> {
   await app.register(visitRoutes);
   await app.register(clientErrorRoutes);
   await app.register(busRoutes);
+  await app.register(busEmulatorRoutes);
   await app.register(interfaceRoutes);
   await app.register(systemTickRoutes);
   await app.register(serviceRoutes);

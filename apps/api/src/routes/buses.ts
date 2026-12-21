@@ -117,7 +117,7 @@ async function devicesByEdgexName(
   return out;
 }
 
-async function fromDeviceService<T>(path: string): Promise<T> {
+export async function fromDeviceService<T>(path: string): Promise<T> {
   const res = await fetch(`${config.edgex.deviceServiceUrl}${path}`, {
     signal: AbortSignal.timeout(config.edgex.deviceServiceTimeoutMs),
   });

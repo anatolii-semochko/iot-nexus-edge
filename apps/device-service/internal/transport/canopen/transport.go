@@ -14,6 +14,7 @@ import (
 
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
 
+	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
 	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
 )
 
@@ -37,6 +38,9 @@ type Transport struct {
 	bus      Bus
 	timeout  time.Duration
 	nmtStart bool
+
+	// buses - the bus records (an emulated bus's field side); nil - none
+	buses transport.BusSource
 
 	mu      sync.Mutex
 	started map[string]bool      // bus/node -> the NMT start sent

@@ -34,7 +34,10 @@ const TRANSPORTS = [
 const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200]
 
 const LINK_HINT = {
-  modbus: () => tr('tcp://10.0.0.5:502 or rtu:///dev/ttyUSB0 - as the devices name it'),
+  modbus: () =>
+    tr(
+      'tcp://10.0.0.5:502, rtuovertcp://10.0.0.6:4001 (RS-485 behind a converter) or rtu:///dev/ttyUSB0 - as the devices name it',
+    ),
   can: () => tr('can0 or tcp://can-hub:7000 - as the devices name it'),
   mqtt: () => tr("The broker's URL - as the Buses table shows it"),
 }
@@ -60,6 +63,7 @@ const fromLink = (link) => {
       baud: str(b.baud),
       parity: str(b.parity),
       stopBits: str(b.stopBits),
+      emulator: b.emulator ?? '',
     }
   }
   return {
@@ -73,6 +77,7 @@ const fromLink = (link) => {
     baud: '',
     parity: '',
     stopBits: '',
+    emulator: '',
     ...parseLine(link?.line),
   }
 }
@@ -98,6 +103,7 @@ const BusModal = ({ visible, link, onClose, onSaved }) => {
     setBusy(true)
     setError(null)
     const settings = {}
+    if (form.emulator.trim()) settings.emulator = form.emulator.trim()
     if (modbus) {
       for (const k of ['timeoutMs', 'retries', 'gapMs']) if (form[k] !== '') settings[k] = form[k]
       if (rtu)
@@ -180,6 +186,21 @@ const BusModal = ({ visible, link, onClose, onSaved }) => {
               onChange={set('description')}
               disabled={busy}
             />
+          </CCol>
+          <CCol xs={12}>
+            <CFormLabel>{tr('Emulator')}</CFormLabel>
+            <CFormInput
+              className="font-monospace"
+              value={form.emulator}
+              onChange={set('emulator')}
+              placeholder="http://device-emulator:8090/lines/grid"
+              disabled={busy}
+            />
+            <div className="small text-body-secondary mt-1">
+              {tr(
+                "The device emulator's line that stands in for this bus's devices: a simulation gives them what they measure over the emulator's own channel, not over the bus. Empty - a real line.",
+              )}
+            </div>
           </CCol>
 
           {rtu && (

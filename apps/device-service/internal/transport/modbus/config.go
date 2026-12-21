@@ -56,6 +56,10 @@ func serviceConfigFromEnv() (serviceConfig, error) {
 const (
 	modeTCP = "tcp"
 	modeRTU = "rtu"
+	// modeRTUOverTCP - an RS-485 line behind a serial device server (an
+	// Ethernet - RS-485 converter in its transparent mode): the RTU frames, CRC
+	// and all, over a TCP connection - the line's speed is the converter's
+	modeRTUOverTCP = "rtuovertcp"
 )
 
 // deviceConfig is one device's Modbus transport properties -
@@ -63,8 +67,8 @@ const (
 //
 //	transport:
 //	  type: modbus
-//	  mode: tcp            # or rtu
-//	  host: 192.168.1.50   # tcp
+//	  mode: tcp            # or rtu, or rtuovertcp (an RS-485 line behind a converter)
+//	  host: 192.168.1.50   # tcp, rtuovertcp
 //	  port: "502"          # tcp, optional - 502
 //	  serial: /dev/ttyUSB0 # rtu
 //	  baud: "9600"         # rtu, optional - 9600
@@ -115,10 +119,10 @@ func configFrom(props models.ProtocolProperties) (deviceConfig, error) {
 
 	var err error
 	switch cfg.Mode {
-	case modeTCP:
+	case modeTCP, modeRTUOverTCP:
 		cfg.Host = str(props, "host")
 		if cfg.Host == "" {
-			return deviceConfig{}, fmt.Errorf("Modbus TCP transport is missing required %q property", "host")
+			return deviceConfig{}, fmt.Errorf("Modbus %s transport is missing required %q property", cfg.Mode, "host")
 		}
 		if cfg.Port, err = intProp(props, "port", cfg.Port, 1, 65535); err != nil {
 			return deviceConfig{}, err
@@ -141,7 +145,7 @@ func configFrom(props models.ProtocolProperties) (deviceConfig, error) {
 			return deviceConfig{}, err
 		}
 	default:
-		return deviceConfig{}, fmt.Errorf("invalid Modbus %q property %q: tcp or rtu", "mode", cfg.Mode)
+		return deviceConfig{}, fmt.Errorf("invalid Modbus %q property %q: tcp, rtu or rtuovertcp", "mode", cfg.Mode)
 	}
 
 	// 0 is the TCP "this device" id, 248-255 are reserved
@@ -181,8 +185,8 @@ func (c deviceConfig) line() lineConf {
 // key is the link's name: a TCP host:port, or a serial port - one port is one
 // line, whatever speed its devices ask for (the bus record's name for it too).
 func (l lineConf) key() string {
-	if l.Mode == modeTCP {
-		return "tcp://" + net.JoinHostPort(l.Host, strconv.Itoa(l.Port))
+	if l.Mode == modeTCP || l.Mode == modeRTUOverTCP {
+		return l.Mode + "://" + net.JoinHostPort(l.Host, strconv.Itoa(l.Port))
 	}
 	return "rtu://" + l.Serial
 }
@@ -197,8 +201,8 @@ func (l lineConf) text() string {
 
 // clientConfig is the library's connection configuration for this link.
 func (l lineConf) clientConfig(timeout time.Duration) *mb.ClientConfiguration {
-	if l.Mode == modeTCP {
-		return &mb.ClientConfiguration{URL: "tcp://" + net.JoinHostPort(l.Host, strconv.Itoa(l.Port)), Timeout: timeout}
+	if l.Mode == modeTCP || l.Mode == modeRTUOverTCP {
+		return &mb.ClientConfiguration{URL: l.Mode + "://" + net.JoinHostPort(l.Host, strconv.Itoa(l.Port)), Timeout: timeout}
 	}
 	parity := mb.PARITY_NONE
 	switch l.Parity {

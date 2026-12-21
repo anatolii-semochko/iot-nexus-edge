@@ -2,6 +2,7 @@ package canopen
 
 import (
 	"encoding/binary"
+	"fmt"
 	"sync"
 	"time"
 
@@ -23,11 +24,12 @@ type Object struct {
 	ReadOnly bool
 }
 
-// Server is a simulated CANopen node (cmd/canopen-sim, the tests): an object
-// dictionary answering expedited SDO, the NMT state machine, its heartbeat. An
-// object a client writes that doesn't exist yet is created (the plant's
-// simulation fills the node's values over the bus); reading an unknown one is
-// refused, as a real node does.
+// Server is an emulated CANopen node (the device emulator, the tests): an
+// object dictionary answering expedited SDO, the NMT state machine, its
+// heartbeat. Its objects are declared (Set - from the node type's description);
+// an object it doesn't have answers abort 0x06020000 to a read and a write
+// alike, a read-only one 0x06010002 to a write - as a real node. What the node
+// measures comes from its field side (Field), not over the bus.
 type Server struct {
 	link      can.Link
 	node      uint8
@@ -36,6 +38,20 @@ type Server struct {
 	mu      sync.Mutex
 	objects map[uint32]*Object
 	state   byte
+	fault   Fault
+}
+
+// Fault modes of an emulated node.
+const (
+	FaultNone   = "none"
+	FaultSilent = "silent" // the node is gone: no heartbeat, no answers (power lost, a cut cable)
+	FaultAbort  = "abort"  // every SDO answered with the abort code (e.g. 0x06060000 - hardware)
+)
+
+// Fault is what an emulated node does instead of answering.
+type Fault struct {
+	Mode string `json:"mode"`
+	Code uint32 `json:"code,omitempty"`
 }
 
 func key(index uint16, sub uint8) uint32 { return uint32(index)<<8 | uint32(sub) }
@@ -74,6 +90,65 @@ func (s *Server) Get(index uint16, sub uint8) ([]byte, bool) {
 	return append([]byte(nil), o.Data...), true
 }
 
+// Field puts what the node measures into an object it has - read-only ones
+// too (the field is the node's own side); its size must match.
+func (s *Server) Field(index uint16, sub uint8, data []byte) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	o, ok := s.objects[key(index, sub)]
+	if !ok {
+		return fmt.Errorf("node %d has no object 0x%04X:%02X", s.node, index, sub)
+	}
+	if len(o.Data) != len(data) {
+		return fmt.Errorf("node %d object 0x%04X:%02X holds %d bytes, got %d", s.node, index, sub, len(o.Data), len(data))
+	}
+	o.Data = append([]byte(nil), data...)
+	return nil
+}
+
+// SetFault sets (or clears - mode none) the node's fault.
+func (s *Server) SetFault(f Fault) error {
+	switch f.Mode {
+	case FaultNone, FaultSilent:
+	case FaultAbort:
+		if f.Code == 0 {
+			return fmt.Errorf("an abort needs its code")
+		}
+	default:
+		return fmt.Errorf("fault mode %q: none, silent or abort", f.Mode)
+	}
+	s.mu.Lock()
+	wasGone := s.fault.Mode == FaultSilent
+	s.fault = f
+	back := wasGone && f.Mode != FaultSilent
+	if back {
+		// a node coming back powers up: pre-operational, its boot-up message - the NMT master starts it
+		s.state = StatePreOperational
+	}
+	s.mu.Unlock()
+	if back {
+		return s.link.Send(can.Frame{ID: cobHeartbeat + uint32(s.node), Data: []byte{StateBootup}})
+	}
+	return nil
+}
+
+// CurrentFault is the node's fault (mode none - answers).
+func (s *Server) CurrentFault() Fault {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.fault.Mode == "" {
+		return Fault{Mode: FaultNone}
+	}
+	return s.fault
+}
+
+// Objects is how many objects the node has.
+func (s *Server) Objects() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.objects)
+}
+
 // State is the node's NMT state.
 func (s *Server) State() byte {
 	s.mu.Lock()
@@ -98,7 +173,9 @@ func (s *Server) Run() error {
 				case <-stop:
 					return
 				case <-t.C:
-					_ = s.link.Send(can.Frame{ID: cobHeartbeat + uint32(s.node), Data: []byte{s.State()}})
+					if s.CurrentFault().Mode != FaultSilent {
+						_ = s.link.Send(can.Frame{ID: cobHeartbeat + uint32(s.node), Data: []byte{s.State()}})
+					}
 				}
 			}
 		}()
@@ -110,7 +187,9 @@ func (s *Server) Run() error {
 		}
 		switch {
 		case f.ID == cobNMT && len(f.Data) >= 2 && (f.Data[1] == s.node || f.Data[1] == 0):
-			s.nmt(f.Data[0])
+			if s.CurrentFault().Mode != FaultSilent {
+				s.nmt(f.Data[0])
+			}
 		case f.ID == cobSDORx+uint32(s.node) && len(f.Data) == 8:
 			if ans := s.sdo(f.Data); ans != nil {
 				if err := s.link.Send(can.Frame{ID: cobSDOTx + uint32(s.node), Data: ans}); err != nil {
@@ -145,8 +224,11 @@ func (s *Server) sdo(req []byte) []byte {
 	index, sub := binary.LittleEndian.Uint16(req[1:3]), req[3]
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.state == StateStopped {
+	if s.state == StateStopped || s.fault.Mode == FaultSilent {
 		return nil
+	}
+	if s.fault.Mode == FaultAbort {
+		return abort(index, sub, s.fault.Code)
 	}
 	o, exists := s.objects[key(index, sub)]
 	switch req[0] >> 5 {
@@ -168,13 +250,16 @@ func (s *Server) sdo(req []byte) []byte {
 		if req[0]&0x01 != 0 {
 			size = 4 - int((req[0]>>2)&0x03)
 		}
-		if exists && o.ReadOnly {
+		if !exists {
+			return abort(index, sub, 0x06020000)
+		}
+		if o.ReadOnly {
 			return abort(index, sub, 0x06010002)
 		}
-		if exists && len(o.Data) != size {
+		if len(o.Data) != size {
 			return abort(index, sub, 0x06070010)
 		}
-		s.objects[key(index, sub)] = &Object{Data: append([]byte(nil), req[4:4+size]...)}
+		o.Data = append([]byte(nil), req[4:4+size]...)
 		return []byte{scsDownloadInit << 5, byte(index), byte(index >> 8), sub, 0, 0, 0, 0}
 	}
 	return abort(index, sub, 0x05040001)

@@ -6,7 +6,18 @@ description: >
   the `shop-utilities` process (simulated - the receiver filled by the
   compressor, emptied by the shop).
 bus:
-  type: modbus-tcp
+  type: canopen
+# Its controller's object dictionary (iot PLAN_SIMULATION.md stage 4,
+# 2026-12-21 - the demo's compressor on CANopen, node 5): the values in the
+# manufacturer-specific area (0x2000 - 0x5FFF, CiA 301), read over expedited
+# SDO; the controller's own map - no device profile covers a compressor. The
+# relay is the one object a master writes. The device emulator builds the node
+# from these; a real controller's EDS names its own.
+canopen:
+  objects:
+    pressure: { index: 0x2001, dataType: int16, scale: 0.01 }   # bar
+    power:    { index: 0x2002, dataType: int16, scale: 0.01 }   # kW
+    relay:    { index: 0x2003, dataType: bool, writable: true }
 supports:
   - pressure
   - power
