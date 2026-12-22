@@ -26,6 +26,37 @@ const guidePartDir = process.env.UI_GUIDE_PART_DIR
   ? fs.realpathSync(path.resolve(process.env.UI_GUIDE_PART_DIR))
   : path.resolve(__dirname, 'src/views/docs/guide-part-none')
 
+// The page's link preview (2026-12-22): Open Graph / Twitter tags in index.html when the stack names them
+// (VITE_LINK_PREVIEW_TITLE / _DESCRIPTION / _URL / _IMAGE - build args; the image an absolute URL). A
+// messenger or LinkedIn reads only the static HTML, never the running app, so they go in at build time.
+// None set - no tags (an installation's own UI stays as it was).
+const linkPreview = () => ({
+  name: 'link-preview-meta',
+  transformIndexHtml() {
+    const env = process.env
+    const title = env.VITE_LINK_PREVIEW_TITLE
+    const description = env.VITE_LINK_PREVIEW_DESCRIPTION
+    const url = env.VITE_LINK_PREVIEW_URL
+    const image = env.VITE_LINK_PREVIEW_IMAGE
+    if (!title && !description && !image) return []
+    const tags = []
+    const meta = (attr, key, content) => {
+      if (content) tags.push({ tag: 'meta', attrs: { [attr]: key, content }, injectTo: 'head' })
+    }
+    meta('property', 'og:type', 'website')
+    meta('property', 'og:site_name', env.VITE_PROJECT_NAME)
+    meta('property', 'og:title', title)
+    meta('property', 'og:description', description)
+    meta('property', 'og:url', url)
+    meta('property', 'og:image', image)
+    meta('name', 'twitter:card', image ? 'summary_large_image' : 'summary')
+    meta('name', 'twitter:title', title)
+    meta('name', 'twitter:description', description)
+    meta('name', 'twitter:image', image)
+    return tags
+  },
+})
+
 export default defineConfig(() => {
   return {
     base: './',
@@ -39,7 +70,7 @@ export default defineConfig(() => {
         ],
       },
     },
-    plugins: [react()],
+    plugins: [react(), linkPreview()],
     resolve: {
       alias: [
         {
