@@ -6174,6 +6174,13 @@ the site's host (the way back on a phone, where the sidebar is hidden);
 unset - the brand goes to the app's start, as before. The demo sets them
 to nexus-edge.tech (`uk,de,es`).
 
+**The link preview (2026-12-22)** - optional `VITE_LINK_PREVIEW_TITLE` /
+`_DESCRIPTION` / `_URL` / `_IMAGE` build args (`apps/ui/Dockerfile`; the
+image an absolute URL): `vite.config.mjs`'s `linkPreview` plugin writes
+`og:*` and `twitter:*` meta tags into `index.html` at build time - a
+messenger or LinkedIn reads only the static HTML, never the running app.
+None set - no tags. The demo sets them (its picture served by the site).
+
 **Nodes/Devices status filter** - a new leftmost filter dropdown (OK/
 Error/Simulation), filtering by the exact same `rowColor` value each
 table already computes for its own row - factored into a shared
