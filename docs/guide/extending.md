@@ -1,7 +1,7 @@
 ---
 title: "Extending"
 description: "Your own devices, nodes and processes - a target project on the Nexus Edge core."
-order: 7
+order: 8
 ---
 
 The core stays as it is; a **target project** builds on it - its own
@@ -26,7 +26,7 @@ make up-all
 
 ## What a project adds
 
-- **Device and node types** - a package with its contract, the EdgeX device
+- **Device and node types** ([Adding a device](../adding-devices/)) - a package with its contract, the EdgeX device
   profile, safety rules, and its controls and simulator in the UI.
 - **Process kinds** - `make add-process-kind KIND=<a template kind>
   TARGET=<project> [NEW_KIND=<name>]` copies a process template into the
