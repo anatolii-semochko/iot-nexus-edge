@@ -310,7 +310,7 @@ const AiMcpAccess = () => {
             <div>
               <div className="small text-body-secondary mb-1">{tr('Claude Code')}</div>
               <CopyField
-                value={`claude mcp add --transport http nexus-edge ${endpoint()} --header "Authorization: Bearer ${created.token}"`}
+                value={`claude mcp add --transport http rasbora ${endpoint()} --header "Authorization: Bearer ${created.token}"`}
                 label={tr('Claude Code command')}
               />
             </div>

@@ -12,7 +12,8 @@ Rasbora is the open core of a platform for automation on site: one gateway
 for every device and bus, a model of the whole installation, processes that
 control it, a simulator that can stand in for any part of it, a web interface
 for people and an AI assistant - all on the same data, on a Raspberry Pi class
-computer, with no cloud needed.
+computer, with no cloud needed. Formerly Nexus Edge: the internal names (folders,
+packages, `NEXUS_EDGE_*`) keep the earlier name.
 
 - **Live demo** - [demo.rasbora.org](https://demo.rasbora.org): energy,
   heating and aquariums on simulated equipment, open in every role.

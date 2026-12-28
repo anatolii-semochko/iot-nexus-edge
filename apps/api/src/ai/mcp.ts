@@ -199,7 +199,7 @@ const NOT_FOR_MCP = new Set(["access.propose"]);
 
 function serverFor({ instance, tokenId, principal }: McpAccess): Server {
   const server = new Server(
-    { name: "nexus-edge", version: "1.0.0" },
+    { name: "rasbora", version: "1.0.0" },
     {
       capabilities: { tools: {} },
       instructions:
