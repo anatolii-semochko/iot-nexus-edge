@@ -27,7 +27,10 @@ Cada área de cada instancia tiene un nivel:
 
 - **Off** - el asistente no la toca;
 - **Confirm** - propone; una persona con derecho acepta o rechaza cada cambio
-  (la tarjeta de la propuesta muestra qué y por qué);
+  (la tarjeta de la propuesta muestra qué y por qué). Una propuesta espera un
+  tiempo limitado: una orden, 15 minutos; un ajuste, un día. Si las lecturas en
+  que se apoya han cambiado entretanto, la tarjeta muestra cuáles, y usted la
+  aplica de todos modos o la rechaza;
 - **Auto** - aplica el cambio él mismo, como la cuenta `ai-agent`; cada
   cambio queda registrado con su autor.
 

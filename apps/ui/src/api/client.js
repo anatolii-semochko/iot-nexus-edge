@@ -30,6 +30,7 @@ export async function request(path, options = {}) {
   })
   if (!res.ok) {
     const text = await res.text()
+    let body = null
     let message = t('API {{v0}} {{path}} failed: {{status}} {{text}}', {
       v0: options.method ?? 'GET',
       path,
@@ -37,7 +38,7 @@ export async function request(path, options = {}) {
       text,
     })
     try {
-      const body = JSON.parse(text)
+      body = JSON.parse(text)
       message = body.reason ?? body.error ?? message
       // access control (api access/guard.ts): a refusal said in plain words
       if (res.status === 403 && body.guest) message = t('Sign in to change this.')
@@ -49,7 +50,7 @@ export async function request(path, options = {}) {
       // response wasn't JSON - keep the raw-text message above
     }
     // the HTTP status with it - a caller tells e.g. a conflict (409) apart
-    throw Object.assign(new Error(message), { status: res.status })
+    throw Object.assign(new Error(message), { status: res.status, body })
   }
   if (res.status === 204) {
     return null
@@ -280,8 +281,12 @@ export const api = {
     request(`/ai/schedules/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteAiSchedule: (id) => request(`/ai/schedules/${id}`, { method: 'DELETE' }),
   runAiSchedule: (id) => request(`/ai/schedules/${id}/run`, { method: 'POST' }),
-  decideAiProposal: (id, decision) =>
-    request(`/ai/proposals/${id}/${decision}`, { method: 'POST' }),
+  // `regardless` - accepted although its readings have changed (the 409's `body.changes`)
+  decideAiProposal: (id, decision, regardless = false) =>
+    request(`/ai/proposals/${id}/${decision}`, {
+      method: 'POST',
+      ...(regardless ? { body: JSON.stringify({ regardless }) } : {}),
+    }),
   // MCP access tokens (api ai/mcp.ts) - a new token comes back once, on create
   listMcpTokens: () => request('/ai/mcp-tokens'),
   // every MCP tool call (Logs -> MCP calls)

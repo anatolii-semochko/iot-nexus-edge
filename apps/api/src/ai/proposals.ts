@@ -1,3 +1,4 @@
+import { config } from "../config.js";
 import { pool } from "../db.js";
 import { aiAgentUserId } from "./agentAccess.js";
 import { logger } from "../logger.js";
@@ -7,7 +8,10 @@ import { can, type Principal, setUserRoles } from "../access/principal.js";
 import { instanceUnits } from "../dnpInstances.js";
 import { rolesProblem } from "../routes/access.js";
 import { writeDayNote } from "../dayNotes.js";
+import * as processRegistry from "../processRegistry.js";
+import { readDeviceValues } from "../routes/devices.js";
 import type { Instance, Level } from "./instances.js";
+import { type BasisChange, type BasisInput, changesSince, defaultTolerance, type ProposalBasis } from "./proposalBasis.js";
 import { dnpActionOf } from "./dnpActions.js";
 
 // The AI Assistant's proposals (Rasbora AI Assistant, stage 6 - nexus-
@@ -25,10 +29,14 @@ import { dnpActionOf } from "./dnpActions.js";
 // (schema, stamps, command log, author), source "ai". A config proposal
 // keeps the stamps its agent saw: a section someone changed since is
 // refused on Accept (failed), never overwritten unseen.
+// A pending proposal doesn't wait for ever and isn't applied blindly (2026-12-28, migration 116): after
+// `expires_at` (a command - minutes, the rest - a day; config.ai) it is `expired`; on Accept the system reads
+// again what it stood on (proposalBasis.ts) - something changed: the person sees what, and accepts it
+// regardless or rejects it.
 
 export type ProposalAccess = "config" | "control" | "install";
 export type Operation = "config" | "command" | "switch" | "create-process" | "create-node" | "create-device" | "roles" | "day-note" | "dnp";
-export type ProposalStatus = "pending" | "applied" | "rejected" | "failed";
+export type ProposalStatus = "pending" | "applied" | "rejected" | "failed" | "expired";
 
 /** What applies, per operation (`payload`). */
 export type Payload =
@@ -51,6 +59,8 @@ export interface ProposalInput {
   payload: Payload;
   // what it replaces (the diff's left side); a config's - also `stamps` seen
   before: Record<string, unknown> | null;
+  // the readings it stands on, as the agent named them
+  basis?: BasisInput[];
 }
 
 /** Where a proposal comes from - the built-in assistant's conversation or an MCP client's token. */
@@ -102,7 +112,10 @@ export interface Proposal {
   status: ProposalStatus;
   result: unknown;
   error: string | null;
+  basis: ProposalBasis | null;
+  acceptedOver: BasisChange[] | null;
   createdAt: string;
+  expiresAt: string | null;
   decidedBy: { id: number; name: string } | null;
   decidedAt: string | null;
 }
@@ -129,7 +142,10 @@ interface ProposalRow {
   status: ProposalStatus;
   result: unknown;
   error: string | null;
+  basis: ProposalBasis | null;
+  accepted_over: BasisChange[] | null;
   created_at: Date;
+  expires_at: Date | null;
   decided_by: number | null;
   decided_by_name: string | null;
   decided_at: Date | null;
@@ -151,7 +167,10 @@ const toProposal = (r: ProposalRow): Proposal => ({
   status: r.status,
   result: r.result,
   error: r.error,
+  basis: r.basis,
+  acceptedOver: r.accepted_over,
   createdAt: r.created_at.toISOString(),
+  expiresAt: r.expires_at?.toISOString() ?? null,
   decidedBy: r.decided_by === null ? null : { id: r.decided_by, name: r.decided_by_name ?? "?" },
   decidedAt: r.decided_at?.toISOString() ?? null,
 });
@@ -203,6 +222,58 @@ export async function proposalOwner(id: number): Promise<number | null> {
   );
 }
 
+/** What the named readings and the process are now. A reading keeps its tolerance and name from `named`. */
+async function readBasis(processId: number | null, named: { deviceId: number | null; metric: string | null; name: string; tolerance: number | null }[]): Promise<ProposalBasis> {
+  const deviceIds = [...new Set(named.map((n) => n.deviceId).filter((id): id is number => id !== null))];
+  const [state, values] = await Promise.all([
+    processId === null ? null : processRegistry.getPublicState(processId),
+    deviceIds.length ? readDeviceValues(deviceIds, config.deviceValuesMaxAgeMs, logger) : {},
+  ]);
+  const metrics = (state?.metrics ?? {}) as Record<string, unknown>;
+  return {
+    process: state && {
+      status: state.status,
+      alarms: state.messages.filter((m) => m.type !== "message").map((m) => ({ key: `${m.type}:${m.code}:${m.subject ?? ""}`, text: m.text })),
+    },
+    readings: named.map((n) => {
+      // a device that is DOWN has no reading - a command's last value says nothing about it
+      const read = n.deviceId !== null ? (values as Awaited<ReturnType<typeof readDeviceValues>>)[n.deviceId] : undefined;
+      return { ...n, value: n.deviceId !== null ? (read && !read.down ? read.value : null) : (metrics[n.metric ?? ""] ?? null) };
+    }),
+  };
+}
+
+/** The basis of a new proposal: the agent's named readings, read by the system now. */
+async function basisOf(processId: number | null, named: BasisInput[]): Promise<ProposalBasis> {
+  const ids = named.map((n) => n.deviceId).filter((id): id is number => id !== undefined);
+  const names = new Map(
+    ids.length ? (await pool.query<{ id: number; name: string }>("SELECT id, name FROM devices WHERE id = ANY($1::int[])", [ids])).rows.map((r) => [r.id, r.name]) : [],
+  );
+  const basis = await readBasis(
+    processId,
+    named.map((n) => {
+      if ((n.deviceId === undefined) === (n.metric === undefined)) throw new ProcessWriteError("basis: each reading needs deviceId or metric", 400);
+      const name = n.deviceId !== undefined ? names.get(n.deviceId) : n.metric;
+      if (!name) throw new ProcessWriteError(`basis: no device ${n.deviceId}`, 400);
+      return { deviceId: n.deviceId ?? null, metric: n.metric ?? null, name, tolerance: n.tolerance ?? null };
+    }),
+  );
+  for (const r of basis.readings) {
+    if (r.value === null) throw new ProcessWriteError(`basis: "${r.name}" has no reading now`, 409);
+    if (r.value !== null && typeof r.value === "object") throw new ProcessWriteError(`basis: "${r.name}" is not a single value`, 400);
+    r.tolerance ??= defaultTolerance(r.value, config.ai.basisTolerancePercent);
+  }
+  return basis;
+}
+
+const COMMANDS: Operation[] = ["command", "switch"];
+const expiresInMin = (operation: Operation) => (COMMANDS.includes(operation) ? config.ai.proposalCommandTtlMin : config.ai.proposalTtlMin);
+
+/** The pending proposals past their time - expired (maintenance.ts, every minute; a decision checks its own). */
+export async function expireProposals(): Promise<number> {
+  return (await pool.query("UPDATE ai_proposals SET status = 'expired' WHERE status = 'pending' AND decided_at IS NULL AND expires_at <= now()")).rowCount ?? 0;
+}
+
 /**
  * An agent's proposal: stored; on Auto - applied at once as `ai-agent`. The
  * caller (the proposing tool) has checked it can apply now.
@@ -213,10 +284,11 @@ export async function propose(input: ProposalInput, origin: ProposalOrigin): Pro
   // (a people's roles change - never applied by an agent: a person with users.manage decides it)
   if (origin.principal && input.operation !== "roles" && !(await principalAllows(origin.principal, input.operation, input.processId)))
     throw new ProcessWriteError(`${origin.instance.name}: its roles don't allow ${input.operation}${input.processId !== null ? ` on process ${input.processId}` : ""}`, 403);
+  const basis = await basisOf(input.processId, input.basis ?? []);
   const id = (
     await pool.query<{ id: number }>(
-      `INSERT INTO ai_proposals (via, conversation_id, mcp_token_id, instance_key, access, operation, process_id, summary, reason, payload, before)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+      `INSERT INTO ai_proposals (via, conversation_id, mcp_token_id, instance_key, access, operation, process_id, summary, reason, payload, before, basis, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now() + make_interval(mins => $13)) RETURNING id`,
       [
         origin.mcpTokenId ? "mcp" : "assistant",
         origin.conversationId ?? null,
@@ -229,10 +301,12 @@ export async function propose(input: ProposalInput, origin: ProposalOrigin): Pro
         input.reason,
         JSON.stringify(input.payload),
         input.before === null ? null : JSON.stringify(input.before),
+        JSON.stringify(basis),
+        expiresInMin(input.operation),
       ],
     )
   ).rows[0].id;
-  if (level === "auto" && input.operation !== "roles") return decide(id, origin.actorUserId ?? (await aiAgentUserId()), "accept");
+  if (level === "auto" && input.operation !== "roles") return decide(id, origin.actorUserId ?? (await aiAgentUserId()), "accept", { fresh: true });
   return (await getProposal(id))!;
 }
 
@@ -300,11 +374,36 @@ async function apply(p: ProposalRow, userId: number): Promise<unknown> {
   }
 }
 
+async function expireOne(id: number): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    "UPDATE ai_proposals SET status = 'expired' WHERE id = $1 AND status = 'pending' AND decided_at IS NULL AND expires_at <= now()",
+    [id],
+  );
+  return Boolean(rowCount);
+}
+
 /**
  * A person's (or, on Auto, ai-agent's) decision on a pending proposal - the
- * proposal after it. Taken once: a proposal already decided - 409.
+ * proposal after it. Taken once: a proposal already decided or expired - 409.
+ * An Accept of one whose readings have changed - 409 with `changes`, still
+ * pending; `regardless` - the person saw them and accepts it anyway (kept with
+ * the proposal). `fresh` - applied the moment it is made: nothing to compare.
  */
-export async function decide(id: number, userId: number, decision: "accept" | "reject"): Promise<Proposal> {
+export async function decide(
+  id: number,
+  userId: number,
+  decision: "accept" | "reject",
+  { regardless = false, fresh = false }: { regardless?: boolean; fresh?: boolean } = {},
+): Promise<Proposal> {
+  if (await expireOne(id)) throw new ProcessWriteError("the proposal has expired - ask for a new one", 409, { expired: true });
+  if (decision === "accept" && !fresh) {
+    const p = await getProposal(id);
+    if (p?.status === "pending" && p.basis) {
+      const changes = changesSince(p.basis, await readBasis(p.processId, p.basis.readings));
+      if (changes.length && !regardless) throw new ProcessWriteError("the readings have changed since the proposal", 409, { changes });
+      if (changes.length) await pool.query("UPDATE ai_proposals SET accepted_over = $2 WHERE id = $1 AND status = 'pending' AND decided_at IS NULL", [id, JSON.stringify(changes)]);
+    }
+  }
   // claimed atomically - two people pressing Accept at once apply it once
   const claimed = (
     await pool.query<ProposalRow>(

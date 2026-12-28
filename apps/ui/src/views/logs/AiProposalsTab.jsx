@@ -16,7 +16,7 @@ import { t } from 'src/i18n'
  */
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100]
-const STATUSES = ['pending', 'applied', 'rejected', 'failed']
+const STATUSES = ['pending', 'applied', 'rejected', 'failed', 'expired']
 
 const AiProposalsTab = () => {
   const [status, setStatus] = useState('')

@@ -27,7 +27,10 @@ Jeder Bereich jeder Instanz hat eine Stufe:
 
 - **Off** - der Assistent berührt ihn nicht;
 - **Confirm** - er schlägt vor; eine berechtigte Person nimmt jede Änderung an
-  oder lehnt sie ab (die Vorschlagskarte zeigt was und warum);
+  oder lehnt sie ab (die Vorschlagskarte zeigt was und warum). Ein Vorschlag
+  gilt nur begrenzte Zeit: ein Befehl 15 Minuten, eine Einstellung einen Tag.
+  Haben sich die Messwerte, auf denen er beruht, inzwischen geändert, zeigt die
+  Karte, was - Sie wenden ihn trotzdem an oder lehnen ihn ab;
 - **Auto** - er wendet die Änderung selbst an, als Konto `ai-agent`; jede
   Änderung wird mit Urheber protokolliert.
 

@@ -24,7 +24,10 @@ Each area of each instance has a level:
 
 - **Off** - the assistant does not touch it;
 - **Confirm** - it proposes; a person with the right accepts or rejects each
-  change (the proposal card shows what and why);
+  change (the proposal card shows what and why). A proposal waits for a limited
+  time - a command 15 minutes, a setting a day; when the readings it stood on
+  have changed by then, the card shows what, and you apply it anyway or reject
+  it;
 - **Auto** - it applies the change itself, as the `ai-agent` account; every
   change is logged with its author.
 

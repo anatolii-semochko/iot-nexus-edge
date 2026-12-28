@@ -226,6 +226,12 @@ export const config = {
       .map((pair) => pair.split("="))
       .filter(([label, dir]) => label && dir)
       .map(([label, dir]) => ({ label: label.trim(), dir: dir.trim() })),
+    // how long a pending proposal may be accepted, minutes (ai/proposals.ts): a command / a switch - it answers the
+    // present; a setting, an installation, a note
+    proposalCommandTtlMin: Number(process.env.AI_PROPOSAL_COMMAND_TTL_MIN ?? 15),
+    proposalTtlMin: Number(process.env.AI_PROPOSAL_TTL_MIN ?? 1440),
+    // a reading a proposal stands on may move this much, % of its value, when the agent names no tolerance
+    basisTolerancePercent: Number(process.env.AI_BASIS_TOLERANCE_PERCENT ?? 5),
     // a tool answer's size limit, characters (the gateway cuts longer ones)
     toolMaxChars: Number(process.env.AI_TOOL_MAX_CHARS ?? 12000),
     // the agent (ai/agent.ts): model calls in one answer (each may call tools);

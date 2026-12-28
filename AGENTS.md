@@ -8481,7 +8481,14 @@ governing it), `operation` (config / command / switch / create-process /
 create-node / create-device), `payload` (applied as it is), `before` (the
 diff's left side; a config's - also the stamps the agent saw), `via`
 (assistant - `conversation_id`; mcp - `mcp_token_id`), status pending /
-applied / rejected / failed, `result` / `error`, who decided and when.
+applied / rejected / failed / expired, `result` / `error`, who decided and when.
+- **Its time and its readings** (2026-12-28, migration 116; `ai/proposalBasis.ts`): `expires_at` - a command / switch
+  `AI_PROPOSAL_COMMAND_TTL_MIN` (15), the rest `AI_PROPOSAL_TTL_MIN` (1440); past it - `expired` (maintenance.ts every
+  minute, and at a decision - 409 `expired`). `basis` - the process's state and alarms (always) and the readings the
+  agent names (`basis: [{deviceId | metric, tolerance?}]` of `config.propose` / `control.propose`; default tolerance
+  `AI_BASIS_TOLERANCE_PERCENT`), read by the system itself (`readDeviceValues`) as it is made and again at Accept.
+  Changed - 409 with `changes`, still pending; `{regardless: true}` applies it, the changes kept in `accepted_over`.
+  A reading gone (the device DOWN) counts as changed. Auto - applied as it is made, nothing to compare.
 - Auto - applied at once as `ai-agent`; Confirm - pending until a person
   accepts (applied as that person, source "ai" in the command log) or
   rejects; Off - not offered. A decision is claimed atomically (two

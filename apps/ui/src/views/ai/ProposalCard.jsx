@@ -11,7 +11,9 @@ import { t } from 'src/i18n'
  * config's changed fields (before -> after), a command with its params, a
  * switch, a new DNP instance. Pending - Accept (applied as you) / Reject;
  * decided - who and when, or why it failed. The messenger shows it in its
- * turn; Logs -> AI Proposals lists them all.
+ * turn; Logs -> AI Proposals lists them all. It waits until `expiresAt`; when
+ * what it stood on has changed by the Accept, the card says what - then the
+ * person applies it anyway or rejects it (api ai/proposalBasis.ts).
  */
 
 const STATUS_COLOR = {
@@ -19,6 +21,7 @@ const STATUS_COLOR = {
   applied: 'success',
   rejected: 'secondary',
   failed: 'danger',
+  expired: 'secondary',
 }
 const ACCESS_LABEL = { config: t('Config'), control: t('Control'), install: t('Install') }
 
@@ -120,37 +123,87 @@ const Change = ({ proposal: p }) => {
   )
 }
 
+const shown = (v) =>
+  v === null || v === undefined
+    ? t('no reading')
+    : typeof v === 'number'
+      ? String(Number(v.toFixed(3)))
+      : String(v)
+
+// what changed since the proposal: a reading, the process's state, an alarm that came or went
+const Changes = ({ changes }) => (
+  <ul className="small mb-0 ps-3">
+    {changes.map((c) => (
+      <li key={`${c.what}:${c.name}:${c.now}`}>
+        {c.what === 'alarm' ? (
+          <>
+            {c.now ? t('New alarm') : t('Alarm gone')}: {c.name}
+          </>
+        ) : (
+          <>
+            {c.what === 'status' ? t('Process state') : c.name}:{' '}
+            <span className="font-monospace">{shown(c.before)}</span> -&gt;{' '}
+            <span className="font-monospace fw-semibold">{shown(c.now)}</span>
+          </>
+        )}
+      </li>
+    ))}
+  </ul>
+)
+
 /** `onDecided(proposal)` - the proposal after a decision. */
 const ProposalCard = ({ proposal: p, onDecided }) => {
   const canDecide = useCan()('ai.decide')
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
-  const decide = (decision) => {
+  const [changes, setChanges] = useState(null)
+  const [expired, setExpired] = useState(false)
+  const status = expired ? 'expired' : p.status
+  const decide = (decision, regardless = false) => {
     setBusy(decision)
     setError(null)
     api
-      .decideAiProposal(p.id, decision)
+      .decideAiProposal(p.id, decision, regardless)
       .then((updated) => onDecided?.(updated))
-      .catch((err) => setError(err.message))
+      .catch((err) => {
+        if (err.body?.changes) setChanges(err.body.changes)
+        else if (err.body?.expired) setExpired(true)
+        else setError(err.message)
+      })
       .finally(() => setBusy(null))
   }
   return (
     <div
       className="border rounded p-2 mb-2 bg-body"
-      style={{ borderLeftWidth: '3px', borderLeftColor: `var(--cui-${STATUS_COLOR[p.status]})` }}
+      style={{ borderLeftWidth: '3px', borderLeftColor: `var(--cui-${STATUS_COLOR[status]})` }}
     >
       <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
         <CBadge color="light" textColor="dark" className="border">
           {ACCESS_LABEL[p.access]}
         </CBadge>
         <span className="fw-semibold small">{p.summary}</span>
-        <CBadge color={STATUS_COLOR[p.status]} className="ms-auto">
-          {p.status}
+        <CBadge color={STATUS_COLOR[status]} className="ms-auto">
+          {status}
         </CBadge>
       </div>
       {p.reason && <div className="small text-body-secondary mb-1">{p.reason}</div>}
       <Change proposal={p} />
-      {p.status === 'pending' && !canDecide ? (
+      {status === 'pending' && p.expiresAt && (
+        <div className="small text-body-secondary mt-1">
+          {t('Valid until {{at}}', { at: formatSmartDateTime(p.expiresAt) })}
+        </div>
+      )}
+      {status === 'pending' && changes && (
+        <div className="border border-warning rounded p-2 mt-2">
+          <div className="small fw-semibold">{t('Changed since the proposal:')}</div>
+          <Changes changes={changes} />
+        </div>
+      )}
+      {status === 'expired' ? (
+        <div className="small text-body-secondary mt-1">
+          {t('Expired - nothing was applied. Ask the assistant again.')}
+        </div>
+      ) : p.status === 'pending' && !canDecide ? (
         <div className="small text-body-secondary mt-1">
           {t('Waiting for a person with the right to decide.')}
         </div>
@@ -158,12 +211,12 @@ const ProposalCard = ({ proposal: p, onDecided }) => {
         <div className="d-flex gap-2 mt-2 align-items-center">
           <CButton
             size="sm"
-            color="success"
+            color={changes ? 'warning' : 'success'}
             disabled={Boolean(busy)}
-            onClick={() => decide('accept')}
+            onClick={() => decide('accept', Boolean(changes))}
           >
             {busy === 'accept' && <CSpinner size="sm" className="me-1" />}
-            {t('Accept')}
+            {changes ? t('Apply anyway') : t('Accept')}
           </CButton>
           <CButton
             size="sm"
@@ -187,6 +240,12 @@ const ProposalCard = ({ proposal: p, onDecided }) => {
           {p.decidedBy && t(' by {{name}}', { name: p.decidedBy.name })}
           {p.decidedAt && `, ${formatSmartDateTime(p.decidedAt)}`}
           {p.error && <span className="text-danger"> - {p.error}</span>}
+          {p.acceptedOver?.length > 0 && (
+            <div>
+              {t('Accepted although this had changed:')}
+              <Changes changes={p.acceptedOver} />
+            </div>
+          )}
         </div>
       )}
     </div>

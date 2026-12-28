@@ -1129,5 +1129,14 @@
   "SDO abort 0x08000022 - not in the present state": "Aborto SDO 0x08000022 - no posible en el estado actual",
   "node {{n}}": "nodo {{n}}",
   "Off the network (status offline)": "Fuera de la red (estado offline)",
-  "{{name}} has no device on an emulated line - the model can't reach it": "{{name}} no tiene ningún dispositivo en una línea emulada: el modelo no la alcanza"
+  "{{name}} has no device on an emulated line - the model can't reach it": "{{name}} no tiene ningún dispositivo en una línea emulada: el modelo no la alcanza",
+  "Accepted although this had changed:": "Aceptada aunque había cambiado:",
+  "Alarm gone": "Alarma desaparecida",
+  "Apply anyway": "Aplicar de todos modos",
+  "Changed since the proposal:": "Ha cambiado desde la propuesta:",
+  "Expired - nothing was applied. Ask the assistant again.": "Caducada: no se aplicó nada. Pregunte de nuevo al asistente.",
+  "New alarm": "Alarma nueva",
+  "no reading": "sin lectura",
+  "Process state": "Estado del proceso",
+  "Valid until {{at}}": "Válida hasta {{at}}"
 }

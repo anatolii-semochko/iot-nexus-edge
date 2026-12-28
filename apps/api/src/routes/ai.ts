@@ -435,7 +435,7 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
       const pageSize = Math.min(100, Math.max(5, Number(request.query.pageSize) || 25));
       const page = Math.max(1, Number(request.query.page) || 1);
       const status = request.query.status as ProposalStatus | undefined;
-      if (status && !["pending", "applied", "rejected", "failed"].includes(status)) return reply.code(400).send({ error: "status must be pending, applied, rejected or failed" });
+      if (status && !["pending", "applied", "rejected", "failed", "expired"].includes(status)) return reply.code(400).send({ error: "status must be pending, applied, rejected, failed or expired" });
       const conversationId = request.query.conversationId ? Number(request.query.conversationId) : undefined;
       if (conversationId !== undefined && !(await ownConversation(request, conversationId))) return reply.code(404).send({ error: "no such conversation" });
       return listProposals({
@@ -449,7 +449,8 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
     },
   );
 
-  app.post<{ Params: { id: string; decision: string } }>("/ai/proposals/:id/:decision", { preHandler: requireAuth }, async (request, reply) => {
+  // body {regardless: true} - accepted although its readings have changed (the 409's `changes`)
+  app.post<{ Params: { id: string; decision: string }; Body: { regardless?: boolean } | undefined }>("/ai/proposals/:id/:decision", { preHandler: requireAuth }, async (request, reply) => {
     const { decision } = request.params;
     if (decision !== "accept" && decision !== "reject") return reply.code(404).send({ error: "accept or reject" });
     const id = Number(request.params.id);
@@ -459,9 +460,9 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
     if (target?.operation === "roles" && !(request.principal && can(request.principal, "users.manage")))
       return reply.code(403).send({ error: "only a person who manages users decides an access change" });
     try {
-      return await decide(id, user(request).sub, decision);
+      return await decide(id, user(request).sub, decision, { regardless: request.body?.regardless === true });
     } catch (err) {
-      if (err instanceof ProcessWriteError) return reply.code(err.statusCode).send({ error: err.message });
+      if (err instanceof ProcessWriteError) return reply.code(err.statusCode).send({ ...err.extra, error: err.message });
       throw err;
     }
   });

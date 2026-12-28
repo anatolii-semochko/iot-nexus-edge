@@ -1129,5 +1129,14 @@
   "SDO abort 0x08000022 - not in the present state": "SDO abort 0x08000022 - не в поточному стані",
   "node {{n}}": "вузол {{n}}",
   "Off the network (status offline)": "Поза мережею (статус offline)",
-  "{{name}} has no device on an emulated line - the model can't reach it": "{{name}} не має пристрою на емульованій лінії - модель до неї не дістається"
+  "{{name}} has no device on an emulated line - the model can't reach it": "{{name}} не має пристрою на емульованій лінії - модель до неї не дістається",
+  "Accepted although this had changed:": "Прийнято, хоча змінилося:",
+  "Alarm gone": "Тривога зникла",
+  "Apply anyway": "Усе одно застосувати",
+  "Changed since the proposal:": "Змінилося після пропозиції:",
+  "Expired - nothing was applied. Ask the assistant again.": "Строк дії минув, нічого не застосовано. Запитайте асистента ще раз.",
+  "New alarm": "Нова тривога",
+  "no reading": "немає показу",
+  "Process state": "Стан процесу",
+  "Valid until {{at}}": "Діє до {{at}}"
 }

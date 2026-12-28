@@ -14,6 +14,9 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 - **A release to AUTO no longer repeats a dose** - a timed output (a dosing pump, a valve) got its last automatic
   window again; now it is switched off and waits for its process. Types and devices whose write is an action:
   `writeIsAction` / `releaseValue` in `library.json`.
+- **An AI proposal expires, and is checked again before it is applied** (2026-12-28) - a command waits 15 minutes, a
+  setting a day. On Accept the system reads again the readings the proposal stood on, the process's state and its
+  alarms: something changed - the card shows what, and the person applies it anyway or rejects it.
 
 ## 1.1.0 - the metal shop, the Control Node, the light on CAN, public readiness (2026-12-13)
 

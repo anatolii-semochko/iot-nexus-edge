@@ -1,6 +1,7 @@
 import { dueOccurrence } from "./ai/calendarTime.js";
 import { removeOldGuestConversations } from "./access/guestSettings.js";
 import { removeEndedSessions } from "./access/session.js";
+import { expireProposals } from "./ai/proposals.js";
 import { config } from "./config.js";
 import { pool } from "./db.js";
 import { clearLogsOlderThan } from "./logCleanup.js";
@@ -44,6 +45,7 @@ const JOBS: Job[] = [
 const HHMM = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
 
 async function tick(): Promise<void> {
+  await expireProposals();
   for (const job of JOBS) {
     const at = job.at();
     if (!at) continue;
