@@ -301,13 +301,17 @@ for demo convenience) were actually three separate physical devices that
 had been incorrectly modeled as one. Redis keys: `dvm:{deviceId}:{mode,
 valueAuto,valueManual}`.
 
-**A MANUAL value is held on the device too** (2026-12-28, `apps/api/src/manualReassert.ts`): written again as the
-device comes back (its EdgeX OperatingState UP - `edgexPushBridge.ts`) and every `MANUAL_REASSERT_MS` (60 s; 0 - off),
-as a process's AUTO value is (`ORCHESTRATOR_AUTO_REASSERT_MS`) - a node restarted faster than its heartbeat's timeout
-never shows as DOWN. Each time through the Model State Validator; a device that is DOWN is skipped; released or changed
-meanwhile - the current value is written last. **Never a type whose write is an action in itself**: `library.json`
-`writeIsAction` (`library_items.write_is_action`, migration 115) - `timed-output` (an on-window: it would dose again),
-`pulse`, `result-receiver`; a project's own such type must set it. Not in `log_command` - nobody's new command.
+**The value shown is held on the device** (2026-12-28, `apps/api/src/valueReassert.ts`): as a device comes back (its
+EdgeX OperatingState UP - `edgexPushBridge.ts`) its current value is written at once, in both modes - released to AUTO
+while it was away, it gets the AUTO value first, never the old override. An AUTO value only if its process wrote it
+within `AUTO_VALUE_FRESH_MS` (150 s; longer than `ORCHESTRATOR_AUTO_REASSERT_MS`) - a stopped process's output isn't
+switched on again. A MANUAL value is also written every `MANUAL_REASSERT_MS` (60 s) - a node restarted faster than its
+heartbeat's timeout never shows as DOWN; an AUTO one the orchestrator repeats. Each time through the Model State
+Validator, the state read before and after the write; not in `log_command` - nobody's new command.
+**A write that is an action in itself** (`library.json` `writeIsAction`, `library_items.write_is_action`, migration 115:
+`timed-output`, `pulse`, `result-receiver`; one device of an ordinary type - its capabilities' `writeIsAction`) is never
+repeated so, and a release to AUTO doesn't give the last AUTO command again (it was a second dose): it writes the type's
+`releaseValue` (`timed-output`: 0 - off now), or nothing. A project's own such type or device must say it.
 
 - `PUT /devices/:id` (the UI write path) is `setManualActive`: any direct
   UI write both sets `valueManual` and switches the device to `MANUAL` — a

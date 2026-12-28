@@ -53,6 +53,8 @@ interface DeviceCapabilities {
   // UI shows a preview and, when simulated, a file upload instead of a
   // value input.
   media?: boolean;
+  // a write is an action, not a state to hold (a node's "clear faults") - as a type's library.json `writeIsAction`
+  writeIsAction?: boolean;
 }
 
 interface DeviceRow {
@@ -748,6 +750,19 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
 
       await logCommand({ deviceId: device.id, action: "release", source: "api", actorUserId: request.user.sub });
 
+      const action = await writeActionOf(device);
+      if (action) {
+        // the last AUTO value was a command already carried out (a dose) - not given again; what the person
+        // started is ended, before the mode changes: the process's next command isn't cut short
+        const { mode } = await dualDevicesModel.getState(device.id);
+        const ended =
+          mode !== "MANUAL" ||
+          action.releaseValue === null ||
+          (await writeOrReject(reply, device.resolvedEdgexName, device.capabilities.edgexResource, action.releaseValue));
+        const state = await dualDevicesModel.release(device.id);
+        return ended ? { status: "ok", state } : undefined;
+      }
+
       const state = await dualDevicesModel.release(device.id);
       if (state.valueAuto !== undefined) {
         const forbidden = await checkForbidden(device, state.valueAuto, app.log);
@@ -1017,6 +1032,16 @@ async function auditPolicyOf(type: string): Promise<string> {
     auditPolicies = { byType: new Map(rows.map((r) => [r.type_name, r.audit_auto])) };
   }
   return auditPolicies.byType.get(type) ?? "change";
+}
+
+/** A device whose write is an action in itself (library.json `writeIsAction`, or its own capabilities) - null: a state to hold. */
+async function writeActionOf(device: DeviceRow): Promise<{ releaseValue: unknown } | null> {
+  const { rows } = await pool.query<{ write_is_action: boolean | null; release_value: unknown }>(
+    "SELECT write_is_action, release_value FROM library_items WHERE kind = 'device' AND type_name = $1",
+    [device.type],
+  );
+  if (!rows[0]?.write_is_action && !device.capabilities.writeIsAction) return null;
+  return { releaseValue: rows[0]?.release_value ?? null };
 }
 
 // on / non-zero vs off / zero / empty

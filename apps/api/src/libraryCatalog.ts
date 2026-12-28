@@ -56,8 +56,10 @@ interface LibraryDescriptor {
   // (migrations/1690000000059; default "change")
   auditAuto?: "change" | "transition" | "never";
   // a device type whose write is an action, not a state to hold - never written again on its own
-  // (migrations/1690000000115, manualReassert.ts; default false)
+  // (migrations/1690000000115, valueReassert.ts; default false)
   writeIsAction?: boolean;
+  // ... and what a release to AUTO writes to such a device, to end what the person started (unset - nothing)
+  releaseValue?: unknown;
   // the DNP's version (migrations/1690000000065; optional - "0" when unset):
   // shown by GET /dnp; compared once DNPs get updates
   version?: string;
@@ -149,11 +151,11 @@ async function upsertItem(
   await pool.query(
     `INSERT INTO library_items
        (id, folder_path, kind, category_id, name, description, icon_path, type_name, supports, parent_types,
-        audit_auto, version, write_is_action, last_synced_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, now(), now())
+        audit_auto, version, write_is_action, release_value, last_synced_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, now(), now())
      ON CONFLICT (id) DO UPDATE
        SET folder_path = $2, kind = $3, category_id = $4, name = $5, description = $6,
-           icon_path = $7, type_name = $8, supports = $9, parent_types = $10, audit_auto = $11, version = $12, write_is_action = $13,
+           icon_path = $7, type_name = $8, supports = $9, parent_types = $10, audit_auto = $11, version = $12, write_is_action = $13, release_value = $14::jsonb,
            last_synced_at = now(), updated_at = now()`,
     [
       descriptor.id,
@@ -169,6 +171,7 @@ async function upsertItem(
       ["change", "transition", "never"].includes(descriptor.auditAuto ?? "") ? descriptor.auditAuto : null,
       typeof descriptor.version === "string" ? descriptor.version : null,
       descriptor.writeIsAction === true,
+      descriptor.releaseValue === undefined ? null : JSON.stringify(descriptor.releaseValue),
     ],
   );
 }

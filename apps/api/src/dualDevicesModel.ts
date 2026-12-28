@@ -177,6 +177,16 @@ function stateOf(mode: string | null, rawAuto: string | null, rawManual: string 
   };
 }
 
+// When a process last wrote each device's AUTO value - in memory: after this API's
+// start nothing counts as fresh until its process writes (valueReassert.ts).
+const autoSetAt = new Map<number, number>();
+
+/** How long ago a process wrote the device's AUTO value; Infinity - not since this API started. */
+export function autoAgeMs(deviceId: number): number {
+  const at = autoSetAt.get(deviceId);
+  return at === undefined ? Infinity : Date.now() - at;
+}
+
 /** Orchestrator-driven. Always records valueAuto, but only becomes the
  * device's active value while it is currently in AUTO mode - a manual
  * override keeps controlling the device even while the orchestrator keeps
@@ -189,6 +199,7 @@ export async function setActive(deviceId: number, value: unknown): Promise<Devic
   for (const [err] of results) if (err) throw err;
   const [mode, rawAuto, rawManual] = (results[1]?.[1] as (string | null)[] | undefined) ?? [null, null, null];
   const state = stateOf(mode, rawAuto, rawManual);
+  autoSetAt.set(deviceId, Date.now());
   await publishState(deviceId, state, "api");
   return state;
 }

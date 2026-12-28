@@ -53,8 +53,12 @@ export const config = {
   // only a background sync, spread over the period. 0 - every time.
   simulatedEdgexSyncMs: Number(process.env.SIMULATED_EDGEX_SYNC_MS ?? 300000),
   // A person's MANUAL value is written to its device again this often, and as the device comes back
-  // (manualReassert.ts). 0 - written once, as the person sets it.
+  // (valueReassert.ts). 0 - only as the person sets it and as the device comes back.
   manualReassertMs: Number(process.env.MANUAL_REASSERT_MS ?? 60000),
+  // A device is back: its AUTO value is written at once if its process wrote it at most this long ago - longer than the
+  // orchestrator's re-assert period (ORCHESTRATOR_AUTO_REASSERT_MS), or a running process's value counts as old. 0 - not
+  // written, the device waits for the process.
+  autoValueFreshMs: Number(process.env.AUTO_VALUE_FRESH_MS ?? 150000),
   postgres: {
     host: required("POSTGRES_HOST"),
     port: Number(process.env.POSTGRES_PORT ?? 5432),
