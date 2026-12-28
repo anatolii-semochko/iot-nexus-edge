@@ -17,6 +17,8 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 - **An AI proposal expires, and is checked again before it is applied** (2026-12-28) - a command waits 15 minutes, a
   setting a day. On Accept the system reads again the readings the proposal stood on, the process's state and its
   alarms: something changed - the card shows what, and the person applies it anyway or rejects it.
+- **The assistant doesn't stop at a wrong name** - the tools `process.metrics` and `config.get` say what to ask next,
+  and give the defaults of a config section nobody has changed yet.
 
 ## 1.1.0 - the metal shop, the Control Node, the light on CAN, public readiness (2026-12-13)
 

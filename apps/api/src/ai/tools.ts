@@ -265,7 +265,7 @@ registerTool({
     const values = Object.fromEntries(keys.map((k) => [k, metrics[k] ?? null]));
     // a key the instance has no metric for - the model guessed it: the keys there are, so it asks again
     const unknown = keys.filter((k) => !(k in metrics));
-    return unknown.length ? { ...values, unknownKeys: unknown, availableKeys: Object.keys(metrics) } : values;
+    return unknown.length ? { ...values, unknownKeys: unknown, availableKeys: Object.keys(metrics), next: "Pick the keys you need from availableKeys and call again." } : values;
   },
 });
 
@@ -420,6 +420,14 @@ registerTool({
   },
 });
 
+interface SchemaNode {
+  default?: unknown;
+  properties?: Record<string, SchemaNode>;
+}
+/** A schema's default value - its own, or its fields' together. */
+const defaultsOf = (node: SchemaNode): unknown =>
+  node.default !== undefined || !node.properties ? node.default : Object.fromEntries(Object.entries(node.properties).map(([k, x]) => [k, defaultsOf(x)]));
+
 registerTool({
   name: "config.get",
   description: "An instance's config (optionally some sections only) and when / by whom each section was last changed.",
@@ -437,11 +445,16 @@ registerTool({
     const want = input.sections as string[] | undefined;
     const pick = (o: Record<string, unknown>) => (want ? Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => want.includes(k))) : o);
     // a section asked for that the config hasn't - said, with the ones it has (its fields - config.schema)
-    const missing = (want ?? []).filter((k) => !(k in (p.config ?? {})));
+    const unset = (want ?? []).filter((k) => !(k in (p.config ?? {})));
+    // never changed here - it runs on the package's defaults: said as such, "missing" made the model stop
+    const fields = ((configSchemaOf(p.kind) as SchemaNode | null)?.properties ?? {}) as Record<string, SchemaNode>;
+    const defaults = Object.fromEntries(unset.filter((k) => fields[k]).map((k) => [k, defaultsOf(fields[k])]));
+    const missing = unset.filter((k) => !fields[k]);
     return {
       process: { id: p.id, name: p.name, kind: p.kind },
       config: pick(p.config),
       stamps: pick(p.config_stamps),
+      ...(Object.keys(defaults).length ? { defaults, note: "defaults - sections nobody has changed yet: these values are in use" } : {}),
       ...(missing.length ? { missing, sections: Object.keys(p.config ?? {}) } : {}),
     };
   },
