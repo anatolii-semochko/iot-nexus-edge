@@ -14,6 +14,7 @@ import { reconcileEdgeXAdminStates } from "./edgexAdminReconcile.js";
 import { registerAccessGuard } from "./access/guard.js";
 import { logStreams } from "./logger.js";
 import { startMaintenance } from "./maintenance.js";
+import { startManualReassert } from "./manualReassert.js";
 import { recoverInterruptedRuns } from "./ai/calendar.js";
 import { importEnvConnection } from "./ai/connections.js";
 import { startEntityChangeListener } from "./entityChanges.js";
@@ -164,6 +165,7 @@ export async function startApiServer(): Promise<FastifyInstance> {
   startProcessStateBroadcastLoop();
   // Device pushes (AGENTS.md section 80) - EdgeX bus -> normal reading path.
   startEdgexPushBridge();
+  startManualReassert();
   // Change notifications (entityChanges.ts) - Postgres -> nexus.events.
   startEntityChangeListener();
 

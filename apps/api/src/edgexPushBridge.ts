@@ -24,6 +24,7 @@ import { config } from "./config.js";
 import { setOperatingState } from "./deviceOperatingStates.js";
 import { listEdgeXDevices, normalizeReading, type EdgeXReading } from "./edgex.js";
 import { logger } from "./logger.js";
+import { reassertAfterReturn } from "./manualReassert.js";
 import { publishOperatingState, publishPushedReading } from "./routes/devices.js";
 
 // Must match device-service's transport.PushTag.
@@ -102,5 +103,7 @@ async function handleSystemEvent(payload: Buffer): Promise<void> {
   if (event?.type !== "device" || event.action === "delete") return;
   const { name, operatingState } = event.details ?? {};
   if (!name || !operatingState) return;
-  await publishOperatingState(name, operatingState);
+  const targets = await publishOperatingState(name, operatingState);
+  // back after a restart or a lost connection - what a person set by hand is written to it again
+  if (targets > 0 && operatingState === "UP") await reassertAfterReturn(name);
 }

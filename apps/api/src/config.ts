@@ -52,6 +52,9 @@ export const config = {
   // Logger, the forbidden-state check) reads its cache - the EdgeX registration is
   // only a background sync, spread over the period. 0 - every time.
   simulatedEdgexSyncMs: Number(process.env.SIMULATED_EDGEX_SYNC_MS ?? 300000),
+  // A person's MANUAL value is written to its device again this often, and as the device comes back
+  // (manualReassert.ts). 0 - written once, as the person sets it.
+  manualReassertMs: Number(process.env.MANUAL_REASSERT_MS ?? 60000),
   postgres: {
     host: required("POSTGRES_HOST"),
     port: Number(process.env.POSTGRES_PORT ?? 5432),

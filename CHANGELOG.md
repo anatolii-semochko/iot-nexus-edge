@@ -8,6 +8,9 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 - **A new name: Rasbora** (2026-12-28), formerly Nexus Edge. What people read changed - the interface, the
   documentation, the assistant, the names in the protocols (the OPC UA namespace `urn:rasbora`: set `OPCUA_NAMESPACE_URI` to keep the earlier one for existing clients). The internal names stay: the `nexus-edge` folders and
   containers, the `NEXUS_EDGE_*` variables, the `@nexus-edge/*` packages, the EdgeX profiles.
+- **A value set by hand survives a node's restart** (2026-12-28) - written to the device again as it comes back and
+  every `MANUAL_REASSERT_MS` (60 s; 0 - off), as a process's value already was. Not for outputs whose write is an
+  action (a timed output's on-window): `writeIsAction` in the type's `library.json`.
 
 ## 1.1.0 - the metal shop, the Control Node, the light on CAN, public readiness (2026-12-13)
 

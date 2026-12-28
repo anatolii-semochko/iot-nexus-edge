@@ -1169,10 +1169,10 @@ export async function requireEdgeXDevice(
  * device with no node has nothing to check against (a forbidden rule only
  * ever makes sense between devices sharing a physical assembly).
  */
-async function checkForbidden(
+export async function checkForbidden(
   device: DeviceRow,
   value: unknown,
-  log: FastifyBaseLogger,
+  log: Pick<FastifyBaseLogger, "warn">,
 ): Promise<{ ok: true } | { ok: false; reason?: string }> {
   if (device.node_id === null) {
     return { ok: true };

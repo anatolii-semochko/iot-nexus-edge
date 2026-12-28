@@ -301,6 +301,14 @@ for demo convenience) were actually three separate physical devices that
 had been incorrectly modeled as one. Redis keys: `dvm:{deviceId}:{mode,
 valueAuto,valueManual}`.
 
+**A MANUAL value is held on the device too** (2026-12-28, `apps/api/src/manualReassert.ts`): written again as the
+device comes back (its EdgeX OperatingState UP - `edgexPushBridge.ts`) and every `MANUAL_REASSERT_MS` (60 s; 0 - off),
+as a process's AUTO value is (`ORCHESTRATOR_AUTO_REASSERT_MS`) - a node restarted faster than its heartbeat's timeout
+never shows as DOWN. Each time through the Model State Validator; a device that is DOWN is skipped; released or changed
+meanwhile - the current value is written last. **Never a type whose write is an action in itself**: `library.json`
+`writeIsAction` (`library_items.write_is_action`, migration 115) - `timed-output` (an on-window: it would dose again),
+`pulse`, `result-receiver`; a project's own such type must set it. Not in `log_command` - nobody's new command.
+
 - `PUT /devices/:id` (the UI write path) is `setManualActive`: any direct
   UI write both sets `valueManual` and switches the device to `MANUAL` — a
   UI write *is* what "MANUAL" means.
