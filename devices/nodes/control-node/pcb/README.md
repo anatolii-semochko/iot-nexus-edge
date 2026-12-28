@@ -32,5 +32,5 @@ the modules from the [node's documentation](../docs/README.md).
 
 ## License
 
-Apache License 2.0, like the rest of the Nexus Edge Library (the repository's `LICENSE`). The design is provided
+Apache License 2.0, like the rest of the Rasbora Library (the repository's `LICENSE`). The design is provided
 as is, without warranty: check it against your own parts before ordering.

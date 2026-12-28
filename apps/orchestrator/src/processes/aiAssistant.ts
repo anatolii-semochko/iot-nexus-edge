@@ -1,4 +1,4 @@
-// "ai-assistant" process kind (Nexus Edge AI Assistant, stage 7 - the
+// "ai-assistant" process kind (Rasbora AI Assistant, stage 7 - the
 // calendar; apps/api ai/calendar.ts, migration 072). The orchestrator is
 // the system's clock: this process's tick asks the API to start the
 // scheduled AI runs that are due (POST /ai/calendar/tick) - the API runs

@@ -85,7 +85,7 @@ are separate repositories/projects built on top of this platform.
   device-service from sections 5-6: hosts the bus transports (CAN, Modbus,
   MQTT) and the Virtual Node Runtime side by side, switching per device. Go,
   with its own `go.mod`.
-- `apps/interface-service` — Go, its own `go.mod` (2026-12-18). Nexus Edge
+- `apps/interface-service` — Go, its own `go.mod` (2026-12-18). Rasbora
   seen from outside: the Modbus TCP server of the modbus-server processes'
   export maps, the Sparkplug B edge nodes of the sparkplug-b processes and
   the OPC UA server of the opcua-server processes (see "The
@@ -4733,11 +4733,11 @@ the full requirement derivation, this section is the distilled result).
 An STM32F103C8T6 ("Blue Pill") + WCMCU-230 (VP230 chip, a pin-compatible
 SN65HVD230 clone, 3.3V-native - corrected 2026-08-11 from an earlier
 MCP2551 speculation once real hardware was in hand) board, mounted in
-the same enclosure as the Raspberry Pi running NexusEdge, on the
+the same enclosure as the Raspberry Pi running Rasbora, on the
 enclosure's own CAN bus. Two entirely independent heartbeat directions,
 both real for the first time in this platform:
 
-- **Node -> NexusEdge** (does the board's firmware/link work?): a new
+- **Node -> Rasbora** (does the board's firmware/link work?): a new
   `sensor/heartbeat` device type (a free-running `Uint32` counter,
   incremented once/sec by firmware) is the first real producer
   Heartbeating Control (section 28) has ever had for a *node* - that
@@ -4760,12 +4760,12 @@ both real for the first time in this platform:
   `NodesList.jsx` but never written by anything - a real pre-existing
   gap, not introduced here) is now populated by the same
   `touchNodeHeartbeats` call.
-- **NexusEdge -> node** (does the control system have a pulse?): a new
+- **Rasbora -> node** (does the control system have a pulse?): a new
   `actuator/pulse` device (`Bool`, written `true` every orchestrator
   tick) - the node's firmware watches for this arriving over CAN and
   drives its own 100% autonomous LED/buzzer/reset-attempt escalation
-  entirely independent of NexusEdge, since the whole point is it must
-  keep signaling even after NexusEdge itself has crashed. None of that
+  entirely independent of Rasbora, since the whole point is it must
+  keep signaling even after Rasbora itself has crashed. None of that
   escalation logic exists anywhere in this repo - it's firmware-only, see
   `devices/nodes/control-node/firmware/`.
 
@@ -4857,7 +4857,7 @@ state machine (`launched` flag latches true forever on first pulse, one
 shared "time since last pulse" clock drives the `>2s` LED-alarm
 threshold, the 1/2/3-minute buzzer escalation, and the 5/15/30-minute
 forced-reset schedule - all as literal constants traceable to the
-user's own spec in AGENTS_TO_DO.md); zero dependency on CAN/NexusEdge
+user's own spec in AGENTS_TO_DO.md); zero dependency on CAN/Rasbora
 being reachable, by design. **Written but not yet build/flash-tested
 against real hardware** (Blue Pills hadn't arrived when this was
 written) - see the firmware's own README.md for what to verify once they
@@ -5226,7 +5226,7 @@ afterward, every time - not just once at initial attach.
 **End-to-end live verification, 2026-08-13**: with `control-node-pulse`/
 `control-node-heartbeat` on `physical`/CAN and `can0` correctly attached
 to the container's namespace, `candump` inside the container showed
-NexusEdge's own `CAN_ID_PULSE` (0x300) writes reaching the bus
+Rasbora's own `CAN_ID_PULSE` (0x300) writes reaching the bus
 continuously and the board's `CAN_ID_LEDS` mirror (0x303) settling into
 `00 00 00` (green blinking/off between blinks) rather than cycling back
 to `Booting`/`PulseLost` - the full physical loop closed with no manual
@@ -5895,8 +5895,8 @@ stably OK for 10+ seconds after the threshold fix, actively-incrementing
 value visible the whole time.
 
 `control-node-pulse` remains open, separately - it is fundamentally
-write-only (NexusEdge writes it to the node every tick, "proves
-NexusEdge is alive," not the reverse) and is never actually receivable
+write-only (Rasbora writes it to the node every tick, "proves
+Rasbora is alive," not the reverse) and is never actually receivable
 back off the bus (no `CAN_RAW_RECV_OWN_MSGS` on our own socket, and the
 node's firmware doesn't echo it) - `bus.Latest()` for its arbitration
 ID (`0x300`) is permanently empty, confirmed via continuous
@@ -5904,7 +5904,7 @@ ID (`0x300`) is permanently empty, confirmed via continuous
 connection state. Its "OK"/checkmark in the UI reflects the Dual
 Devices Model's own live-published *auto value* (`dualDevicesModel.ts`'s
 `publishState`, whose own doc comment already says "not a
-heartbeat/liveness signal") - i.e. what NexusEdge is commanding, not a
+heartbeat/liveness signal") - i.e. what Rasbora is commanding, not a
 confirmed physical read - refreshed every tick unconditionally,
 regardless of bus state, so it can never structurally show stale. Not
 a bug in today's fixes; a pre-existing, one-directional design
@@ -6154,13 +6154,13 @@ wins; `?theme=` wins over both. `index.html` applies it before the first
 paint (no flash of the other theme).
 
 **The footer (2026-10-31)** - on the left the installation's name
-(`VITE_PROJECT_NAME` from `PROJECT_NAME`, e.g. "Nexus Edge Demo" or a
+(`VITE_PROJECT_NAME` from `PROJECT_NAME`, e.g. "Rasbora Demo" or a
 client's site) with the current year; on the right always "Powered by
-Nexus Edge" - the product, the same in every installation (the old
+Rasbora" - the product, the same in every installation (the old
 "EdgeCore Runtime" name is gone).
 
 **The brand and the project's website (2026-11-01)** - the logo is the
-Nexus Edge mark ("Nexus node", the same as nexus-edge.tech), rendered in
+Rasbora mark ("Nexus node", the same as rasbora.org), rendered in
 3D: `components/BrandMark.jsx` - one image (`assets/brand/mark-3d.png`, since
 2026-11-12: the yellow hub, three blue nodes, white connectors - reads on a
 light and a dark ground alike; rendered by iot `images/dashboard/v2/
@@ -6172,7 +6172,7 @@ in the interface's language (`<url><lang>/` when the language is in
 HOME_LANGS, else the root), same tab, and the user menu gets a link with
 the site's host (the way back on a phone, where the sidebar is hidden);
 unset - the brand goes to the app's start, as before. The demo sets them
-to nexus-edge.tech (`uk,de,es`).
+to rasbora.org (`uk,de,es`).
 
 **The link preview (2026-12-22)** - optional `VITE_LINK_PREVIEW_TITLE` /
 `_DESCRIPTION` / `_URL` / `_IMAGE` build args (`apps/ui/Dockerfile`; the
@@ -7413,7 +7413,7 @@ paho client (already an indirect EdgeX SDK dependency, now direct),
 live-verified: a broker restart and a device-service restart both
 recover on their own.
 
-Topics (every NexusEdge device is atomic - one resource - so topics are
+Topics (every Rasbora device is atomic - one resource - so topics are
 per device, not per resource):
 
 ```
@@ -7754,13 +7754,13 @@ run**, the hardware is still being assembled. See its `README.md`.
   81 - the gateway uploads it to the Media Store). Results arrive on
   `nexus/<node>/result-receiver/set`; retained `online` / Last Will
   `offline` on `nexus/<node>/status` (the reserved status topic,
-  section 79 - not consumed by NexusEdge yet).
+  section 79 - not consumed by Rasbora yet).
 - Captive portal (WiFiManager) + NVS for WiFi / broker host+port / node
   id; mDNS discovery deferred to the authorization task (user decision).
 - State machine = the behaviour table in `devices/nodes/ai-camera/docs/
   README.md`. **Result correlation refined:** the plan said the camera
   accepts only the result whose `imageId` matches its frame, but the id
-  is assigned by NexusEdge after the frame arrives - the camera can't know
+  is assigned by Rasbora after the frame arrives - the camera can't know
   it. Instead the camera accepts a result only while Processing, and the
   timeouts are ordered so the answer always comes first (NE AI request
   <= 25 s, camera 30 s); anything arriving outside Processing is ignored.
@@ -7840,7 +7840,7 @@ specific gauges are expected to join this library later.
 
 ## 87. Node -> parent Node (modules of a fleet), and the "no name-based coupling" rule
 
-2026-10-09 (AGENTS_TO_DO.md, aquarium planning). Nexus Edge is built
+2026-10-09 (AGENTS_TO_DO.md, aquarium planning). Rasbora is built
 for a fleet: one orchestrator (Pi) serves several independent groups of
 equipment on one (later: segmented) bus - e.g. a building with access
 control, HVAC and three aquariums of different configurations. A group
@@ -8151,7 +8151,7 @@ device-service `internal/transport/can`: a USB CAN adapter re-plugged (or
 `can0` moved into the container's namespace again) comes back under the
 same name with a NEW kernel index - the open socket stayed bound to the
 gone one and every write failed "no such device or address" until the
-service was restarted (the control node then lost NexusEdge's pulse - its
+service was restarted (the control node then lost Rasbora's pulse - its
 yellow LED). Now `ensureBus` reuses a connection only while it still
 reaches the interface (`busConn.stale`: the reader died, or
 `net.InterfaceByName(name).Index` differs from the socket's `Ifindex`) and
@@ -8255,7 +8255,7 @@ Migration 064 (nexus-edge-aquarium AGENTS_TO_DO.md tech debt 6):
 
 ## AI Assistant (2026-10-17)
 
-The Nexus Edge AI Assistant: a person picks an entity (the whole system or
+The Rasbora AI Assistant: a person picks an entity (the whole system or
 a DNP instance) and a work type and talks to an agent that reads the
 system through tools, proposes changes within its access levels, runs on a
 calendar and reports to the developers. The same tools are served over MCP
@@ -8481,7 +8481,7 @@ applied / rejected / failed, `result` / `error`, who decided and when.
   process lists it, else a one-shot command); `install.process.propose
   {kind, name, groupId, nodeId?, type?, config?}`; `install.node.propose`
   / `install.device.propose` (the Device Registry's checks - below).
-  Install - Nexus Edge only; a DNP instance changes only its own group.
+  Install - Rasbora only; a DNP instance changes only its own group.
 - Applying is the same code a person's edit runs: `processWrites.ts`
   (`writeProcessConfig` - stamps seen, min / max, the kind's schema, the
   command log, `nexus.actor`; `checkProcessConfig`; `giveProcessCommand`;
@@ -10033,7 +10033,7 @@ the same on a Raspberry Pi. Rules since then:
   the API's time (p90 4.6 s).
 - **EdgeX core-data does not store events** (`WRITABLE_PERSISTDATA=false`;
   on a running stack the keeper key `edgex/v4/core-data/Writable/PersistData`)
-  - Nexus Edge never reads them; storing cost ~40 % of a core.
+  - Rasbora never reads them; storing cost ~40 % of a core.
 - The aquarium's light control keeps its templates and the day's plan
   (DMCTW) until they change (nexus-edge-aquarium, `ctx.cachedRead`).
 - **The lists the tick reads are built in a fixed number of round trips,
@@ -10238,7 +10238,7 @@ client and server, the server side meant for the coming simulator and the northb
   (int16 ... float64), `wordOrder` (big - the high word first / little), `scale`, `offset` (value = raw * scale +
   offset), `scaleFactorRegister` (SunSpec: an int16 power of ten the device reports beside the value; read-only).
   They come from the profile's attributes, and the device's own transport properties override them - every
-  NexusEdge device is atomic on a shared profile (NexusEdge-Power ...), so the place on a particular meter is the
+  Rasbora device is atomic on a shared profile (NexusEdge-Power ...), so the place on a particular meter is the
   device's, as CAN's device-level `canId`.
 - **A node type's register map** - node.yaml `modbus.registers`, by device role (grid-meter: Janitza's 19000 float
   block, sources in the file). The place keys a physical device of that role takes.
@@ -10290,7 +10290,7 @@ client and server, the server side meant for the coming simulator and the northb
 
 ### Bus records (2026-12-18)
 
-A bus as an entity (the user, 2026-12-18: the buses configured in Nexus Edge, not repeated per device).
+A bus as an entity (the user, 2026-12-18: the buses configured in Rasbora, not repeated per device).
 - **The record** - table `buses` (migration 114): name (unique), transport (`modbus` / `can` / `mqtt`), link,
   description, settings (jsonb); unique (transport, link). A record is named by the link exactly as the
   device-service names it (`tcp://host:502`, `rtu:///dev/ttyUSB0`, `tcp://can-hub:7000`, the broker's URL) - no
@@ -10326,7 +10326,7 @@ A bus as an entity (the user, 2026-12-18: the buses configured in Nexus Edge, no
 
 ## The interface-service and the Modbus TCP server (2026-12-18, the Modbus plan's stage 2)
 
-Nexus Edge seen from outside (iot AGENTS_TO_DO "А3": one service for the outside integrations, a tag map and an
+Rasbora seen from outside (iot AGENTS_TO_DO "А3": one service for the outside integrations, a tag map and an
 adapter per protocol). `apps/interface-service` - a Go service of its own (its own go.mod; CI job, image in
 build-push), separate from the device-service on purpose: a failing or overloaded outside interface must not touch
 the control loop.
@@ -10376,14 +10376,14 @@ the control loop.
   both), the same `adapter.Ring` of writes. Tests: `sparkplug_test.go` (the codec round trip; a node on a fake
   session: the Will, births, data by exception, commands by alias, read-only, refused, rebirth, a new session's
   bdSeq, NDEATH on close, no reconnect after close).
-  Checked live on the demo (nexus-edge-tech migration 088, `spBv1.0/NexusEdgeDemo/*/MetalShop` on the demo's device
+  Checked live on the demo (nexus-edge-tech migration 088, `spBv1.0/RasboraDemo/*/MetalShop` on the demo's device
   broker): a test host saw NBIRTH / 3 DBIRTH / DDATA by alias with growing seq after its rebirth request; a DCMD
   with commands off - refused; with them on - the relay switched, the command log "Service technician, via Unified
   Namespace (Sparkplug B)", the DDATA of the new value at once.
 - **OPC UA** (the third adapter, `internal/opcua`; kind `opcua-server` - `devices/processes/opcua-server`,
   docs/README.md): gopcua's server (v0.9.5, `github.com/gopcua/opcua/server` - security None, anonymous; its
   `NodeNameSpace` can't drop nodes, so the namespace is our own `server.NameSpace` over a snapshot tree swapped on
-  a map change): one namespace `OPCUA_NAMESPACE_URI` (urn:nexus-edge); a process = a folder Objects / NexusEdge /
+  a map change): one namespace `OPCUA_NAMESPACE_URI` (urn:rasbora); a process = a folder Objects / Rasbora /
   <folder>, its tags variables in subfolders ("/" in a name); string node ids `p<pid>/<path>` (stable). Attributes:
   Double / Boolean / String by the value, AccessLevel read (+ write for a writable tag), the unit in the
   description, no value - BadWaitingForInitialData, MinimumSamplingInterval = the values' refresh. Subscriptions:
@@ -10396,7 +10396,7 @@ the control loop.
   commands / an interlock, the status). Checked live on the demo (nexus-edge-tech migration 089): the whole tree
   browsed and read from the host, units in the descriptions, a subscription got the changes, a write (writes on)
   -> "Service technician, via SCADA (OPC UA)" in the command log.
-- **Stage 4 - a PLC under Nexus Edge** (2026-12-18): the `drying-oven` process's `oven.control: "plc"` - the oven's
+- **Stage 4 - a PLC under Rasbora** (2026-12-18): the `drying-oven` process's `oven.control: "plc"` - the oven's
   own controller switches the heater (the band) and trips it (over-temperature), the process writes the set point
   and reads the heater and the trip (`model.ts ovenTick(..., heating)` - an outside controller's heater instead of
   the band); new Library device type `setpoint` (devices/standalone/actuator/setpoint, profile NexusEdge-Setpoint -
@@ -10421,7 +10421,7 @@ the control loop.
     `CANOPEN_SDO_TIMEOUT_MS` (500). PDO values - the CAN transport by COB-ID / byteOffset.
   - **The emulated nodes** - the device emulator's CANopen lines (section "Device emulator"; canopen-sim is gone).
   - **The `canopen-device` adapter** (interface-service `internal/canopen`, `internal/canbus`; kind
-    `canopen-device` - devices/processes/canopen-device): Nexus Edge as a node - the tags as manufacturer objects
+    `canopen-device` - devices/processes/canopen-device): Rasbora as a node - the tags as manufacturer objects
     (0x2000-0x5FFF; a record's sub 0 = its count), the mandatory objects (`CANOPEN_VENDOR_ID`, product code / serial
     = the process id), 0x1800 / 0x1A00 for TPDO1 (0x180 + id, the chosen tags, `periodMs`, operational only),
     boot-up, NMT states, heartbeat; an SDO download -> the acting person's command (writes off - 0x06010002; rights
@@ -10432,7 +10432,7 @@ the control loop.
     interface-service `canopen_test.go` (boot-up, reads incl. a record and the identity, aborts, writes off / on /
     an interlock, NMT start -> TPDO and the operational heartbeat, the EDS).
   - Checked live on the demo (nexus-edge-tech migration 091): the compressor read and written over SDO at node 5 on
-    the hub, Nexus Edge node 32 started by the simulated master, its TPDO (the grid power, the oven's temperature),
+    the hub, Rasbora node 32 started by the simulated master, its TPDO (the grid power, the oven's temperature),
     an outside master's SDO reads of node 32, its write refused (writes off), the EDS downloaded.
 - Not done: OPC UA security (Basic256Sha256 with a certificate) and user tokens - the library's server has the
   first, not the second; the clients of Sparkplug / OPC UA (the broker, the sessions) are not listed.
@@ -10441,7 +10441,7 @@ the control loop.
 
 Whether a device answers is one signal - EdgeX's own `OperatingState` (UP / DOWN in core-metadata) - set by
 the device-service with each bus's own mechanism; a node's state is drawn from its devices'; every interface
-says it outward in its own standard. Nothing of NexusEdge's own (no counters, no ticks). Plan and journal:
+says it outward in its own standard. Nothing of Rasbora's own (no counters, no ticks). Plan and journal:
 iot `PLAN_LIVENESS.md`.
 
 - **Polled devices** (Modbus, CANopen SDO): the Device SDK's `AllowedFails` / `DeviceDownTimeout`
@@ -10452,7 +10452,7 @@ iot `PLAN_LIVENESS.md`.
   `heartbeatTimeoutMs` (object 0x1016's consumer time); a node's own CAN heartbeat frame -
   `heartbeatCanId` + `heartbeatTimeoutMs`. Silent longer - `UpdateDeviceOperatingState(DOWN)`, back - UP; a
   node gets one timeout to be heard after a start. CANopen: a boot-up / pre-operational heartbeat - NMT start
-  again (Nexus Edge is the bus's one NMT master; the demo's canopen-sim no longer is).
+  again (Rasbora is the bus's one NMT master; the demo's canopen-sim no longer is).
 - **MQTT nodes** (`transport.PresenceSource`): `<root>/<node>/status` - retained `online`, Last Will
   `offline` (the AI camera's firmware publishes both); a node that never announced is not watched this way.
 - **Where a node's heartbeat comes from**: node.yaml `bus.heartbeat` {canId, timeoutMs} (control-node 0x301,
@@ -10481,7 +10481,7 @@ iot `PLAN_LIVENESS.md`.
 ## Device emulator - one simulation layer (2026-12-21, iot PLAN_SIMULATION.md)
 
 The principle: a model of the world (the simulation processes) gives its values to devices that stand in for the
-real ones on their real protocols, built from their descriptions; Nexus Edge only ever acts as the master, as in
+real ones on their real protocols, built from their descriptions; Rasbora only ever acts as the master, as in
 production. A simulated and a real installation differ by the line's address, not by a code path. (A virtual
 device - `backend: virtual`, the API's cache - stays for the demo's mass of devices and computed ones.)
 
@@ -10500,7 +10500,7 @@ device - `backend: virtual`, the API's cache - stays for the demo's mass of devi
   nobody emulates - 0B on TCP (a gateway), silence on RTU; on RTU a bad CRC and a broadcast (unit 0) get no
   answer either.
 - **CANopen lines** (`internal/emulator/canopen.go`, `canopen.Server`): `bus` (a hub or an interface),
-  `heartbeatMs`, `vendorId`, `nmtMaster` (false where Nexus Edge is the bus's NMT master), `nodes` - a `nodeType`
+  `heartbeatMs`, `vendorId`, `nmtMaster` (false where Rasbora is the bus's NMT master), `nodes` - a `nodeType`
   (node.yaml `canopen.objects`: role -> `index`, `subindex`, `dataType`, `writable`, `behavior: uptime` - the
   node counts it itself; `canopen.tpdo`: `number`, `eventMs`, `cobId` beyond TPDO 4, `map` - the roles in order)
   or its own `objects` / `tpdo`. Each node on its own bus connection (rejoined, values kept): NMT, heartbeat,
@@ -10564,7 +10564,7 @@ device - `backend: virtual`, the API's cache - stays for the demo's mass of devi
   beside a firmware. `test/run.sh` (the host test), `test/od_check.py` (a firmware's dictionary against its
   node.yaml `canopen`).
 - **Firmware 2.0** of every own node - a dictionary in node.yaml `canopen`, `src/od.cpp` binding the board to it,
-  `test/host/run.sh`: control-node (node-ID 1 - the mirrors, the air, the Pi's rail in TPDO1 - 4; Nexus Edge's
+  `test/host/run.sh`: control-node (node-ID 1 - the mirrors, the air, the Pi's rail in TPDO1 - 4; Rasbora's
   pulse an SDO write of 0x2010, the watchdog unchanged; the fan 0x2011), weather-node (20 - the AHT20 pair, the
   pressure and the light in TPDO1 / 2), the aquarium's light (10) and light panel (11 - its display's text the
   VISIBLE_STRING 0x2011). Not flashed yet; the Pi's devices move with the aquarium's migrations 051 / 052.

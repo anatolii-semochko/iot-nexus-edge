@@ -16,7 +16,7 @@ import (
 // Kind is the process kind whose config is a CANopen node.
 const Kind = "canopen-device"
 
-// API is what the adapter needs of the Nexus Edge API.
+// API is what the adapter needs of the Rasbora API.
 type API interface {
 	Processes(ctx context.Context, kind string) ([]api.Process, error)
 	Commander

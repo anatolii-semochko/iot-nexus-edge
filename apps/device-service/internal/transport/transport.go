@@ -51,7 +51,7 @@ const PushTag = "nexusPush"
 // (AGENTS.md section 80).
 type Pusher interface {
 	// Bind (re)associates an EdgeX device with its transport properties and
-	// the one resource its pushes map to (every NexusEdge device is atomic),
+	// the one resource its pushes map to (every Rasbora device is atomic),
 	// including that resource's profile attributes (transport-specific
 	// options, e.g. MQTT's `mqttPayload: media`).
 	Bind(deviceName string, props models.ProtocolProperties, resourceName, valueType string, attributes map[string]any) error

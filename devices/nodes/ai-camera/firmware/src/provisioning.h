@@ -1,4 +1,4 @@
-// WiFi + NexusEdge settings: captive portal (WiFiManager) on first boot,
+// WiFi + Rasbora settings: captive portal (WiFiManager) on first boot,
 // when the saved network can't be reached, or when the shutter is held at
 // power-up. Broker host/port and node id are stored in NVS.
 #pragma once

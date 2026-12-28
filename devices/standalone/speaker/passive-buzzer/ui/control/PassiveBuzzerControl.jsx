@@ -4,7 +4,7 @@ import React from 'react'
  * Production, read-only view of a Passive Buzzer's currently mirrored/
  * commanded state - visually identical to `../active-buzzer`'s own
  * ActiveBuzzerControl.jsx (same black/red body + light-gray "grille"
- * dot), since NexusEdge only ever sees the same boolean state either
+ * dot), since Rasbora only ever sees the same boolean state either
  * way - see this type's own contract.schema.ts for what actually
  * differs (firmware/hardware, not this component).
  */

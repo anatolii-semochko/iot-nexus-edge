@@ -162,7 +162,7 @@ services:
     networks:
       - __SLUG__-network
 
-  # The interface-service (apps/interface-service): Nexus Edge as a device for
+  # The interface-service (apps/interface-service): Rasbora as a device for
   # someone else's SCADA / PLC - the modbus-server processes' export maps over
   # Modbus TCP. Published on MODBUS_SERVER_BIND (127.0.0.1 - this machine only;
   # the LAN's address for a SCADA on the network) : MODBUS_SERVER_HOST_PORT.
@@ -195,7 +195,7 @@ services:
       # names it tells clients to use (the published host's), the namespace
       OPCUA_LISTEN_PORT: 4840
       OPCUA_ADVERTISE_HOSTS: ${OPCUA_ADVERTISE_HOSTS:-localhost,127.0.0.1}
-      OPCUA_NAMESPACE_URI: ${OPCUA_NAMESPACE_URI:-urn:nexus-edge}
+      OPCUA_NAMESPACE_URI: ${OPCUA_NAMESPACE_URI:-urn:rasbora}
       # the CANopen nodes (canopen-device processes): the identity's vendor id (hex; empty - 0, none assigned)
       CANOPEN_VENDOR_ID: ${CANOPEN_VENDOR_ID:-}
     depends_on:

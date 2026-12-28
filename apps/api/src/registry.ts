@@ -12,7 +12,7 @@ import { forgetDevice } from "./deviceReadErrors.js";
 import { logger } from "./logger.js";
 import { withNodeHeartbeat } from "./nodeHeartbeat.js";
 
-// The Device Registry's writes through the API (Nexus Edge AI Assistant,
+// The Device Registry's writes through the API (Rasbora AI Assistant,
 // stage 8 - nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-17): until now a
 // node and its devices only came from a project's seed migration plus its
 // EdgeX device list (extra-res/devices/*.yaml). Here - the same rows and

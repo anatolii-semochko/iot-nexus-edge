@@ -1,6 +1,6 @@
 ---
 title: "Konzepte"
-description: "Knoten, Geräte, Prozesse, die Bibliothek, Simulation und Meldungen - die Bausteine von Nexus Edge."
+description: "Knoten, Geräte, Prozesse, die Bibliothek, Simulation und Meldungen - die Bausteine von Rasbora."
 order: 3
 ---
 
@@ -21,7 +21,7 @@ ist **überfällig**.
 ## Der Bus und das Gateway
 
 Knoten sprechen über einen physischen Bus (heute CAN, MQTT für Netzwerkknoten).
-Ein einziges Gateway - EdgeX Foundry mit dem Nexus-Edge-Device-Service -
+Ein einziges Gateway - EdgeX Foundry mit dem Rasbora-Device-Service -
 bringt jeden Bus in dasselbe Modell, sodass dem Rest des Systems gleich ist,
 über welche Leitung ein Wert kam. Ein neuer Bus ist ein neues Transportpaket.
 

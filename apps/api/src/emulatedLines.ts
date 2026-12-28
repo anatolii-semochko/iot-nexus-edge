@@ -1,7 +1,7 @@
 // The devices on emulated lines (iot PLAN_SIMULATION.md stage 5, 2026-12-21): a
 // line whose bus record names a device emulator stands in for the real one, so a
 // node the model reaches through such a line may be simulated - its world is the
-// model's while Nexus Edge keeps talking to it over the bus exactly as to the real
+// model's while Rasbora keeps talking to it over the bus exactly as to the real
 // one. Some of its devices may stay on real lines - a real controller with an
 // emulated plant (hardware in the loop: the demo oven's PLC reading an emulated
 // probe); the model never writes those (a field write to a real line is refused). (The simulated twins did this before - a second, virtual EdgeX

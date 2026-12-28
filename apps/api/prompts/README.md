@@ -1,4 +1,4 @@
-# Nexus Edge AI Assistant - prompt packs
+# Rasbora AI Assistant - prompt packs
 
 Plain Markdown, English (the assistant answers in the user's language).
 Loaded by `src/ai/prompts.ts`; keep them short - every token is paid on
@@ -13,7 +13,7 @@ every request.
   type, the entity, the language - `AI_SCHEDULED_LANGUAGE`); its last line
   `Status: OK | PROBLEM - ...` is read back (src/ai/calendar.ts).
 - `nexus-edge/<work-type>.md` - a work type of the whole system (entity
-  "Nexus Edge").
+  "Rasbora").
 - `dnp/<work-type>.md` - the standard work types of a DNP instance; a DNP
   overrides one or adds its own in `<plugin>/prompts/<work-type>.md`,
   declared in its `plugin.json` (`ai.workTypes`).

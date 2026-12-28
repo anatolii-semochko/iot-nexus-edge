@@ -17,6 +17,6 @@ void buzzerUpdate(unsigned long now, BuzzerStage stage, bool muted);
 
 // Physical sounding state right now (false whenever muted, or Silent, or
 // mid-gap between short/long beep pulses) - mirrored onto CAN_ID_BUZZER
-// every tick by main.cpp, same "NexusEdge only observes, never drives"
+// every tick by main.cpp, same "Rasbora only observes, never drives"
 // role as leds.h's own state getters.
 bool buzzerIsSounding();

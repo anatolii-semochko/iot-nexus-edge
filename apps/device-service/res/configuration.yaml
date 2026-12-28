@@ -4,7 +4,7 @@ Writable:
 Service:
   Host: "0.0.0.0"
   Port: 59999
-  StartupMsg: "NexusEdge device-service started"
+  StartupMsg: "Rasbora device-service started"
 
 MessageBus:
   Optional:

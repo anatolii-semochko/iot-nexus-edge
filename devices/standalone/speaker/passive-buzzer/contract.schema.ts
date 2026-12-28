@@ -1,7 +1,7 @@
 /**
  * Passive Buzzer - standalone virtual actuator (AGENTS.md section 7).
  * Same single-Bool "is it sounding" shape as `../active-buzzer` from
- * NexusEdge's own point of view (still just `true`/`false`, still no
+ * Rasbora's own point of view (still just `true`/`false`, still no
  * tone/frequency control here) - the real difference is entirely on the
  * firmware/hardware side: a passive buzzer has no built-in oscillator,
  * so producing ANY sound at all requires the driving MCU to generate the
@@ -26,9 +26,9 @@ export const passiveBuzzerContract = {
   deviceType: 'passive-buzzer',
   valueType: 'Bool',
   // Mirror-only for control-node's own real instance (CAN_ID_BUZZER,
-  // firmware-autonomous - NexusEdge only observes, never drives it) - but
+  // firmware-autonomous - Rasbora only observes, never drives it) - but
   // not read-only at the type level, since a future non-mirrored instance
-  // (a passive buzzer NexusEdge itself commands, the same way
+  // (a passive buzzer Rasbora itself commands, the same way
   // active-buzzer's own alarm process does) is a legitimate use of this
   // same type. Per-instance `capabilities.readOnly` is what actually
   // decides this for a given real device, same as every other type here.

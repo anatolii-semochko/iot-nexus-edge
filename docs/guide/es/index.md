@@ -1,10 +1,10 @@
 ---
-title: "Nexus Edge"
-description: "Qué es Nexus Edge, cómo está construido y por dónde empezar."
+title: "Rasbora"
+description: "Qué es Rasbora, cómo está construido y por dónde empezar."
 order: 1
 ---
 
-Nexus Edge gestiona equipos reales en el sitio - energía, calefacción,
+Rasbora gestiona equipos reales en el sitio - energía, calefacción,
 acuarios, cualquier sistema automatizado - y aprende de sus propios datos, con
 un asistente de IA en cada paso. Es una sola plataforma con capas que
 comparten los mismos datos: los dispositivos y sus buses, el modelo de la
@@ -21,4 +21,4 @@ IA.
 - **Añadir sus propios dispositivos y procesos** - [Ampliar](extending/).
 - **Instalar y operar** - [Operación](operations/).
 
-Nexus Edge - la plataforma, sus módulos y las ideas que los sustentan - está diseñado y desarrollado por Anatolii Semochko. El núcleo es abierto bajo Apache-2.0.
+Rasbora - la plataforma, sus módulos y las ideas que los sustentan - está diseñado y desarrollado por Anatolii Semochko. El núcleo es abierto bajo Apache-2.0.

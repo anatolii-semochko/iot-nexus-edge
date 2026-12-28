@@ -27,5 +27,5 @@ Any switched output (relay, MOSFET, solenoid driver). The window timer runs in f
 Manually wired: a static EdgeX device-list entry (target-project
 `extra-res/devices/`) plus a Postgres seed migration, same pattern as
 every other device type. No `canId` yet - every instance is virtual
-for now (see nexus-edge AGENTS.md section 87, CAN addressing per
+for now (see Rasbora AGENTS.md section 87, CAN addressing per
 instance).

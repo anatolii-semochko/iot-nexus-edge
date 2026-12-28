@@ -22,7 +22,7 @@ void canBusInit() {
   // sending OR receiving anything, including CAN_ID_PULSE, until the
   // board is power-cycled (found live 2026-08-27 - intermittent
   // "pulse lost" LED state with no corresponding gap on the
-  // NexusEdge/Raspberry Pi side, only recoverable by cutting power to
+  // Rasbora/Raspberry Pi side, only recoverable by cutting power to
   // the STM32 - the textbook bxCAN bus-off symptom). Must be called
   // before begin() - HAL_CAN_Init() (called from inside begin()) reads
   // this flag once, at init time, not checked again after.

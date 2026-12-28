@@ -1,6 +1,6 @@
 # Image caster
 
-Atomic sensor device that sends an image to NexusEdge on its own - e.g. a
+Atomic sensor device that sends an image to Rasbora on its own - e.g. a
 camera node when its shutter button is pressed. Added 2026-09-26 for the
 AI Analyzing Camera (AGENTS_TO_DO.md).
 

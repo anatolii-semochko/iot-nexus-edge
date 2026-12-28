@@ -1,6 +1,6 @@
 # Result receiver
 
-Atomic writable device: NexusEdge writes one result to a node as a single
+Atomic writable device: Rasbora writes one result to a node as a single
 JSON string. Added 2026-09-26 for the AI Analyzing Camera
 (AGENTS_TO_DO.md) - the AI Analyzer process writes
 `{"imageId", "text", "found"}` here and the camera shows `text` on its

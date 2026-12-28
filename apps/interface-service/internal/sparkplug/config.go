@@ -43,7 +43,7 @@ func (c *Config) Devices() []string {
 	return out
 }
 
-// DeviceIDs is the Nexus Edge devices the node exports.
+// DeviceIDs is the Rasbora devices the node exports.
 func (c *Config) DeviceIDs() []int {
 	out := make([]int, 0, len(c.Tags))
 	for _, t := range c.Tags {

@@ -5,7 +5,7 @@ PLAN_SIMULATION.md stage 6, 2026-12-21): the NMT state machine with its
 boot-up message, the heartbeat producer (0x1017), an expedited SDO server with
 CiA 301's abort codes, transmit PDOs on their event timers (Operational only).
 The C port of the device emulator's Go node (`apps/device-service/internal/
-transport/canopen/server.go`, `pdo.go`) - the behaviour Nexus Edge's CANopen
+transport/canopen/server.go`, `pdo.go`) - the behaviour Rasbora's CANopen
 transport is tested against. Not served: segmented / block SDO, SYNC, EMCY,
 LSS, RPDOs. A few KB of flash - it fits an STM32F103C8 beside a firmware, where
 the CANopenNode stack doesn't.

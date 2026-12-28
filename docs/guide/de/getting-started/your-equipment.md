@@ -1,9 +1,9 @@
 ---
 title: "Ihre Ausrüstung"
-description: "Wie eine Maschine, ein Sensor oder ein ganzer Standort in Nexus Edge kommt - vom Typ in der Bibliothek bis zur echten Hardware."
+description: "Wie eine Maschine, ein Sensor oder ein ganzer Standort in Rasbora kommt - vom Typ in der Bibliothek bis zur echten Hardware."
 ---
 
-Nexus Edge verlangt nicht, auszutauschen, was schon läuft. Eine Presse, ein
+Rasbora verlangt nicht, auszutauschen, was schon läuft. Eine Presse, ein
 Kompressor, eine Wärmepumpe oder ein Aquarium bleiben, wie sie sind; dazu
 kommen die Sensoren und Aktoren, über die das System sie sieht und steuert, und
 ein Knoten, der für sie spricht. Der Weg ist derselbe für eine Maschine wie für

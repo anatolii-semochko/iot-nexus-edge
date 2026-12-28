@@ -20,7 +20,7 @@ import { addDnpAction, type DnpAction } from "./dnpActions.js";
 import { aiManifests } from "./manifests.js";
 import { type ProposalAccess, type ProposalOrigin, propose } from "./proposals.js";
 
-// The assistant's resource gateway (Nexus Edge AI Assistant, stage 2 -
+// The assistant's resource gateway (Rasbora AI Assistant, stage 2 -
 // nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-17): the ONLY way an agent
 // sees (and later changes) the system - a registry of tools, each with its
 // contract (name, description, JSON Schema of its input, access level), so
@@ -528,7 +528,7 @@ const proposalAnswer = (p: Awaited<ReturnType<typeof propose>>) => ({
   ...(p.status === "pending"
     ? {
         note: p.viaMcp
-          ? "Not applied yet - waiting for a person's Accept / Reject in Nexus Edge (Logs -> AI Proposals)."
+          ? "Not applied yet - waiting for a person's Accept / Reject in Rasbora (Logs -> AI Proposals)."
           : "Shown to the user as a card with Accept / Reject - not applied yet; don't repeat the proposal.",
       }
     : {}),
@@ -868,7 +868,7 @@ async function personOf(name: string) {
   return row;
 }
 const wholeSystemOnly = (ctx: ToolContext) => {
-  if (ctx.instance.processId !== null) throw new ToolError("access is the whole system's - ask the Nexus Edge assistant");
+  if (ctx.instance.processId !== null) throw new ToolError("access is the whole system's - ask the Rasbora assistant");
 };
 
 registerTool({

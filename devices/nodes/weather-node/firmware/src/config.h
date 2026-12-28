@@ -39,7 +39,7 @@
 #ifndef CANOPEN_NODE_ID
 #define CANOPEN_NODE_ID 20
 #endif
-// The heartbeat producer time (0x1017), ms - Nexus Edge's consumer time is 3x it.
+// The heartbeat producer time (0x1017), ms - Rasbora's consumer time is 3x it.
 #define CANOPEN_HEARTBEAT_MS 1000
 // The identity (0x1018): no CiA vendor-ID assigned; the product code - the node
 // type's ("WTN1"); the revision - the firmware's.

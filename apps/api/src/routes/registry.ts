@@ -15,7 +15,7 @@ import {
   type NewNode,
 } from "../registry.js";
 
-// The Device Registry's writes (registry.ts - Nexus Edge AI Assistant,
+// The Device Registry's writes (registry.ts - Rasbora AI Assistant,
 // stage 8): a node of a Library node type with the devices its node.yaml
 // declares (all, or `roles`), a single device, and deleting either (a
 // node - with its devices; EdgeX registrations go with them). The AI

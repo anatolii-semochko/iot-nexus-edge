@@ -1,6 +1,6 @@
 # Modbus TCP Server (process kind)
 
-CORE Library process kind (iot AGENTS_TO_DO.md 2026-12-18, the Modbus plan's stage 2): **Nexus Edge as a Modbus
+CORE Library process kind (iot AGENTS_TO_DO.md 2026-12-18, the Modbus plan's stage 2): **Rasbora as a Modbus
 device** for someone else's SCADA, PLC or BMS. The process holds the **export map**; the `interface-service`
 (apps/interface-service, Go) serves it over Modbus TCP. One process - one unit id on the service's port.
 

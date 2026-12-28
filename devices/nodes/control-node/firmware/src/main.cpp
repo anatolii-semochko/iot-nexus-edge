@@ -2,12 +2,12 @@
 //
 // This is the Raspberry Pi watchdog board's own program - everything in
 // watchdog.cpp (launched flag, pulse-loss LED/buzzer escalation, forced-
-// reset schedule) runs entirely independent of whether NexusEdge/the
+// reset schedule) runs entirely independent of whether Rasbora/the
 // Raspberry Pi is alive, reachable, or even powered. That independence is
 // the whole point of this board: it must keep signaling a failure even
 // after the very software stack it's watching has crashed. CAN
 // telemetry (heartbeat/env/mirror frames) is the "soft" side - useful
-// when NexusEdge IS alive, never required for the watchdog logic itself
+// when Rasbora IS alive, never required for the watchdog logic itself
 // to function correctly.
 //
 
@@ -55,7 +55,7 @@ void setup() {
 void loop() {
   unsigned long now = millis();
 
-  // 1. The bus: Nexus Edge's pulse (an SDO write of 0x2010) and the fan command (0x2011).
+  // 1. The bus: Rasbora's pulse (an SDO write of 0x2010) and the fan command (0x2011).
   canBusPoll(onFrame);
   bool pulseReceived = odTakePulse();
   uint8_t fanPercent = 0;
@@ -81,7 +81,7 @@ void loop() {
   if (sensorUpdate(now, &temperatureC, &humidityPercent, &hasHumidity))
     odSetEnv(temperatureC, hasHumidity ? humidityPercent : NAN);
 
-  // 6. The LED / buzzer / button / fan mirrors - read-only for Nexus Edge.
+  // 6. The LED / buzzer / button / fan mirrors - read-only for Rasbora.
   if (now - lastMirrorAt >= MIRROR_TX_INTERVAL_MS) {
     lastMirrorAt = now;
     odSetMirrors(ledsGreenIsOn(), ledsYellowIsOn(), ledsRedIsOn(), buzzerIsSounding(), muteButtonIsPressed(),
@@ -95,7 +95,7 @@ void loop() {
     if (powerMonitorFitted(1)) readPower(1);
   }
 
-  // 8. The uptime, then the heartbeat (CiA 301 - the node -> Nexus Edge direction) and the TPDOs due.
+  // 8. The uptime, then the heartbeat (CiA 301 - the node -> Rasbora direction) and the TPDOs due.
   odRefresh(now);
   coProcess(now);
 }

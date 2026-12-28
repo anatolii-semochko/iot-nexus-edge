@@ -89,12 +89,12 @@ Si un dispositivo físico responde es su estado estándar en EdgeX - **UP** o
   latido propia de los nodos de la plataforma): si calla más que su tiempo de
   consumidor, sus dispositivos quedan DOWN; con la trama siguiente, UP. Un
   nodo CANopen que arrancó de nuevo (boot-up, pre-operational) se pone en
-  marcha otra vez: el maestro NMT del bus es Nexus Edge.
+  marcha otra vez: el maestro NMT del bus es Rasbora.
 - **Un nodo de red en MQTT**: su último mensaje (Last Will) - `offline` en su
   topic de estado, que el broker publica cuando el nodo desaparece - deja sus
   dispositivos en DOWN; `online`, en UP.
 
 Mientras está DOWN, el dispositivo no tiene valor (la lista muestra «-») y su
 último error dice por qué. Le sigue el estado de su nodo (Nodos) y lo que un
-SCADA lee de Nexus Edge: cada interfaz lo dice en su propio estándar
+SCADA lee de Rasbora: cada interfaz lo dice en su propio estándar
 (Comunicación, Interfaces).

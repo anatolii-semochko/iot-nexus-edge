@@ -24,5 +24,5 @@ transport, `backend: virtual` (simulated) until then.
 The oven may have its own controller: the `drying-oven` process with `control: "plc"` writes only the set point
 and reads the heater's state and the trip; the PLC does the two-point control (on below set - band / 2, off above
 set + band / 2) and the interlock (the heater off at the trip temperature, released a band below it) - the control
-loop runs in the PLC even without Nexus Edge. The reference program and its register map - `node.yaml`
+loop runs in the PLC even without Rasbora. The reference program and its register map - `node.yaml`
 `modbus.registers` (OpenPLC Runtime, the demo's `demo/openplc/oven_control.st`).

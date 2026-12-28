@@ -1,4 +1,4 @@
-// Package can implements the NexusEdge PhysicalTransport interface (see
+// Package can implements the Rasbora PhysicalTransport interface (see
 // internal/transport) over classic (not CAN-FD) SocketCAN: open an
 // interface, send/receive raw frames, map device resources to bytes on the
 // bus via device profile attributes. It is Linux-only (see can_linux.go /

@@ -23,7 +23,7 @@
 #define PIN_BUZZER 3    // U0RXD reused as output - serial log stays on TX (GPIO1)
 
 // ---------------------------------------------------------------------
-// MQTT contract with NexusEdge (nexus-edge AGENTS.md sections 79/81) -
+// MQTT contract with Rasbora (nexus-edge AGENTS.md sections 79/81) -
 // must match the device-service's DEVICE_MQTT_TOPIC_ROOT and the device
 // instances' `transport.device` names.
 // ---------------------------------------------------------------------
@@ -48,7 +48,7 @@
 #define DEFAULT_BROKER_PORT 1883
 
 // ---------------------------------------------------------------------
-// Camera (OV3660, 3MP). Full resolution is kept - NexusEdge stores the
+// Camera (OV3660, 3MP). Full resolution is kept - Rasbora stores the
 // original and makes its own smaller copy for the AI.
 // ---------------------------------------------------------------------
 #define CAMERA_XCLK_HZ 20000000

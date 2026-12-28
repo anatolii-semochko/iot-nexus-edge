@@ -8,9 +8,9 @@ import { getInstance, type Instance } from "./instances.js";
 import { dueOccurrence, nextRun, type Repeat } from "./calendarTime.js";
 import { scheduledRunRequest } from "./prompts.js";
 
-// The AI Assistant's calendar (Nexus Edge AI Assistant, stage 7 - nexus-
+// The AI Assistant's calendar (Rasbora AI Assistant, stage 7 - nexus-
 // edge-aquarium AGENTS_TO_DO.md 2026-10-17; migration 072): scheduled runs
-// of an instance's work types - those its DNP (or Nexus Edge) declares in
+// of an instance's work types - those its DNP (or Rasbora) declares in
 // `scheduledTypes`.
 // - The clock: the "ai-assistant" process's tick in the orchestrator calls
 //   POST /ai/calendar/tick; `calendarTick` starts what is due, one run at a

@@ -1,4 +1,4 @@
-// The calendar's time rule (ai/calendar.ts; Nexus Edge AI Assistant, stage
+// The calendar's time rule (ai/calendar.ts; Rasbora AI Assistant, stage
 // 7) - pure, in the host's local time (TZ - AGENTS.md section 84): an
 // occurrence's moment is the local wall time on its date - a time the
 // clock skipped (spring) resolves to the moment after the jump, a repeated

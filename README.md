@@ -1,4 +1,4 @@
-# Nexus Edge
+# Rasbora
 
 *An edge automation platform that runs real equipment - and gets better at it
 every day from its own data, with AI at every step.*
@@ -8,17 +8,17 @@ every day from its own data, with AI at every step.*
   <img alt="The Dashboard - the site's tree of live cards" src="docs/guide/_screens/dashboard-light.webp">
 </picture>
 
-Nexus Edge is the open core of a platform for automation on site: one gateway
+Rasbora is the open core of a platform for automation on site: one gateway
 for every device and bus, a model of the whole installation, processes that
 control it, a simulator that can stand in for any part of it, a web interface
 for people and an AI assistant - all on the same data, on a Raspberry Pi class
 computer, with no cloud needed.
 
-- **Live demo** - [demo.nexus-edge.tech](https://demo.nexus-edge.tech): energy,
+- **Live demo** - [demo.rasbora.org](https://demo.rasbora.org): energy,
   heating and aquariums on simulated equipment, open in every role.
-- **Documentation** - [nexus-edge.tech/docs](https://nexus-edge.tech/docs/):
+- **Documentation** - [rasbora.org/docs](https://rasbora.org/docs/):
   the user guide (English, Ukrainian, German, Spanish) and the
-  [system examples](https://nexus-edge.tech/docs/examples/).
+  [system examples](https://rasbora.org/docs/examples/).
 - **Quick start** - `cp .env.example .env && make up-all` ([below](#quick-start)).
 
 Designed and built end to end by one engineer - from the CAN node's firmware
@@ -62,16 +62,16 @@ avatar per live unit - its small picture opens it - and components drawn at a
 level's full width. What a person sees follows their role: a card shows only
 where the role sees its object. Every popup is the same: the live status with
 its charts, the Library model, the photo, the place on the map.
-[The Dashboard](https://nexus-edge.tech/docs/platform/dashboard/) -
-[the common elements](https://nexus-edge.tech/docs/platform/common/).
+[The Dashboard](https://rasbora.org/docs/platform/dashboard/) -
+[the common elements](https://rasbora.org/docs/platform/common/).
 
 A **component** is a package's own view on the Dashboard. The demo's navigator
 is one - the storeys as 3D maps with their rooms' status, a tree with a search,
 the zones as strips - built by the demo project, not by the core:
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://nexus-edge.tech/docs-screens/demo-navigator-dark.webp">
-  <img alt="The demo's navigator - a Dashboard component of a target project" src="https://nexus-edge.tech/docs-screens/demo-navigator-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="https://rasbora.org/docs-screens/demo-navigator-dark.webp">
+  <img alt="The demo's navigator - a Dashboard component of a target project" src="https://rasbora.org/docs-screens/demo-navigator-light.webp">
 </picture>
 
 ### The AI Assistant - at every step, under control
@@ -95,7 +95,7 @@ the zones as strips - built by the demo project, not by the core:
 - OpenAI, Anthropic or a **local model** (Ollama, LM Studio, vLLM) - the data
   can stay on site; the keys encrypted.
 
-[The AI Assistant](https://nexus-edge.tech/docs/ai/).
+[The AI Assistant](https://rasbora.org/docs/ai/).
 
 ### Processes and their settings
 
@@ -110,8 +110,8 @@ someone else is refused, not overwritten), its commands, its state and
 metrics, its warnings and errors (levels, groups, the operator's sound and LED
 signalling). A process may **act as** a person - their rights, their name in
 the logs. What a kind's settings mean - each module's page:
-[processes](https://nexus-edge.tech/docs/platform/processes/),
-[the modules](https://nexus-edge.tech/docs/modules/).
+[processes](https://rasbora.org/docs/platform/processes/),
+[the modules](https://rasbora.org/docs/modules/).
 
 ### Nodes, devices, simulation
 
@@ -120,12 +120,12 @@ state validator rejects a physically forbidden state before it reaches the
 hardware; a node keeps its own safety limits with no link to the server.
 Equipment comes into the system from its type in the Library to the real
 hardware in five steps -
-[your equipment](https://nexus-edge.tech/docs/getting-started/your-equipment/).
+[your equipment](https://rasbora.org/docs/getting-started/your-equipment/).
 
 ## Examples of target systems
 
 What target projects build with the core - the demo runs all of them
-([system examples](https://nexus-edge.tech/docs/examples/)).
+([system examples](https://rasbora.org/docs/examples/)).
 
 **Energy** - PV, wind, batteries and the grid by the day-ahead prices: a plan
 for every 15 minutes, strategies (least cost, self-sufficiency, a reserve
@@ -133,7 +133,7 @@ before a storm, peak shaving) fixed or chosen by the most similar recorded
 days, island mode, and the **Ledger** - what was saved and paid, by day and by
 account (the buildings, the tenants). The energy field, the grid connection
 and the ledger are in this repository (`devices/processes/`).
-[Energy in the demo](https://nexus-edge.tech/docs/examples/energy/).
+[Energy in the demo](https://rasbora.org/docs/examples/energy/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/guide/_screens/energy-overview-dark.webp">
@@ -144,7 +144,7 @@ and the ledger are in this repository (`devices/processes/`).
 (store when cheap or sunny, hold off when dear - SG-Ready), every room with its
 setpoint, one planner shifting the heat into the cheap hours by its strategy.
 In this repository (`heating-control`, `heating-planner`).
-[Heating in the demo](https://nexus-edge.tech/docs/examples/heating/).
+[Heating in the demo](https://rasbora.org/docs/examples/heating/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/guide/_screens/heating-overview-dark.webp">
@@ -155,11 +155,11 @@ In this repository (`heating-control`, `heating-planner`).
 Wh per day with spectrum templates, curves and seasons computed back from it;
 CO2 by pH, dosing, water quality, equipment, maintenance - a tank designed to
 run for months on its own.
-[Aquariums in the demo](https://nexus-edge.tech/docs/examples/aquariums/).
+[Aquariums in the demo](https://rasbora.org/docs/examples/aquariums/).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://nexus-edge.tech/docs-screens/aquarium-dark.webp">
-  <img alt="An aquarium - a package built on the core" src="https://nexus-edge.tech/docs-screens/aquarium-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="https://rasbora.org/docs-screens/aquarium-dark.webp">
+  <img alt="An aquarium - a package built on the core" src="https://rasbora.org/docs-screens/aquarium-light.webp">
 </picture>
 
 ## Architecture
@@ -204,9 +204,9 @@ messaging-gateway, ui) with the EdgeX core and the device-service. The first
 login is `admin` with `ADMIN_DEFAULT_PASSWORD` from `.env` - change it before
 running anywhere reachable. Every value (ports, keys, limits) is in `.env`;
 every target - in the `Makefile`. A project of your own on the
-core: `make new-project` ([extending](https://nexus-edge.tech/docs/extending/),
+core: `make new-project` ([extending](https://rasbora.org/docs/extending/),
 `docs/CREATING_A_TARGET_PROJECT.md`). Installing on a server or a Pi, backups,
-updates - [operations](https://nexus-edge.tech/docs/operations/).
+updates - [operations](https://rasbora.org/docs/operations/).
 
 ## The code
 
@@ -320,9 +320,9 @@ Packages built on the core may stay private. The aquarium package is open too:
 
 ## Author
 
-Nexus Edge - the platform, its packages and the ideas behind them - is
+Rasbora - the platform, its packages and the ideas behind them - is
 designed and built by **Anatolii Semochko**.
 
-- Site - [nexus-edge.tech/author](https://nexus-edge.tech/author/)
+- Site - [rasbora.org/author](https://rasbora.org/author/)
 - E-mail - [anatoliy.semochko@gmail.com](mailto:anatoliy.semochko@gmail.com)
 - LinkedIn - [linkedin.com/in/anatolii-semochko](https://www.linkedin.com/in/anatolii-semochko/)

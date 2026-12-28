@@ -410,7 +410,7 @@ const AiConversation = ({
           <div className="mx-auto py-3 ai-start">
             <div className="text-center mb-3">
               <AiBrainIcon size={56} />
-              <div className="fs-5 mt-1">{tr('Nexus Edge AI Assistant')}</div>
+              <div className="fs-5 mt-1">{tr('Rasbora AI Assistant')}</div>
               <div className="small text-body-secondary">
                 {step === 'entity'
                   ? tr('What shall we talk about?')
@@ -445,7 +445,7 @@ const AiConversation = ({
                   <Tile
                     key={e.key}
                     icon={<EntityIcon entity={e} />}
-                    label={e.processId === null ? tr('Nexus Edge') : e.name}
+                    label={e.processId === null ? tr('Rasbora') : e.name}
                     hint={
                       e.processId === null
                         ? tr('The whole system')

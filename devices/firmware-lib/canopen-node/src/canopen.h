@@ -5,7 +5,7 @@
 // message, the heartbeat producer (0x1017), an expedited SDO server over the
 // object dictionary and transmit PDOs on their event timers. The C port of the
 // device emulator's node (nexus-edge apps/device-service internal/transport/
-// canopen server.go, pdo.go) - the same behaviour Nexus Edge was tested against.
+// canopen server.go, pdo.go) - the same behaviour Rasbora was tested against.
 // An object longer than 4 bytes (a VISIBLE_STRING - a display's text) goes over
 // segmented SDO; a shorter text written to it is padded with zeros. Not served:
 // block SDO, SYNC, EMCY, LSS, RPDOs (the set points come over SDO).

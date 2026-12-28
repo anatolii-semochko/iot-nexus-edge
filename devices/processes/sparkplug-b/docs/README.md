@@ -1,6 +1,6 @@
 # Sparkplug B Edge Node (process kind)
 
-CORE Library process kind (iot AGENTS_TO_DO.md 2026-12-18): **Nexus Edge on an MQTT Unified Namespace**. The process
+CORE Library process kind (iot AGENTS_TO_DO.md 2026-12-18): **Rasbora on an MQTT Unified Namespace**. The process
 is one Sparkplug B edge node; the `interface-service` (apps/interface-service, `internal/sparkplug`) publishes it to
 `SPARKPLUG_BROKER_URL` - the second adapter after the Modbus TCP server, on the same idea: a map of tags over the
 devices, a write from outside = a person's command.

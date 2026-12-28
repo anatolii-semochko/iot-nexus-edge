@@ -1,5 +1,5 @@
 // Fan PWM with failsafe (Raspberry Control Node) - double control: the
-// speed comes from NexusEdge's Resource Monitor (CAN_ID_FAN_COMMAND), the
+// speed comes from Rasbora's Resource Monitor (CAN_ID_FAN_COMMAND), the
 // node applies it and falls back to 100 % on its own (config.h, "Fan").
 #pragma once
 

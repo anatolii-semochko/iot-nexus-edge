@@ -4,6 +4,6 @@ description: "Die Seiten des Kerns - Dashboard, Geräte, Prozesse, Protokolle un
 order: 4
 ---
 
-Die eigenen Seiten der Plattform, in jedem Nexus-Edge-System gleich; die
+Die eigenen Seiten der Plattform, in jedem Rasbora-System gleich; die
 Module (Energie, Heizung, Aquarium ...) fügen ihre Szenen und Einstellungen
 hinzu.

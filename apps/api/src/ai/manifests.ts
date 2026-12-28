@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { config } from "../config.js";
 
-// The DNPs' AI manifests (Nexus Edge AI Assistant, stage 2 - nexus-edge-
+// The DNPs' AI manifests (Rasbora AI Assistant, stage 2 - nexus-edge-
 // aquarium AGENTS_TO_DO.md 2026-10-17): a project plugin declares in its
 // `plugin.json`:
 //   "ai": {
@@ -28,9 +28,9 @@ export interface WorkType {
   start?: string;
 }
 
-// The whole system's work types (entity "Nexus Edge") - prompts/nexus-edge/<key>.md
+// The whole system's work types (entity "Rasbora") - prompts/nexus-edge/<key>.md
 export const NE_WORK_TYPES: WorkType[] = [
-  { key: "about-help", title: "About & Help", description: "What the assistant is and how to use Nexus Edge", icon: "cilLifeRing", start: "What can you do for me in Nexus Edge, and where do I start?" },
+  { key: "about-help", title: "About & Help", description: "What the assistant is and how to use Rasbora", icon: "cilLifeRing", start: "What can you do for me in Rasbora, and where do I start?" },
   { key: "status-analysis", title: "Status Analysis", description: "What works, what is degraded and why", icon: "cilHeart", start: "Analyse the state of {name} now: what works, what is degraded and why." },
   { key: "wem-analysis", title: "WEM Analysis", description: "Warnings, errors, messages: causes and fixes", icon: "cilWarning", start: "Go through the active warnings, errors and messages of {name}: what caused them and how to fix them." },
   { key: "system-testing", title: "System Testing", description: "The tests the DNPs declare and their results", icon: "cilTask", start: "Which tests can {name} run, and what did the last ones show?" },

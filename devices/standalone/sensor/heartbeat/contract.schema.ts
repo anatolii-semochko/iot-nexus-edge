@@ -17,12 +17,12 @@
  *
  * This is the software-side half of this node type's *two* independent
  * heartbeat directions (see `../pulse` for the other): this device lets
- * NexusEdge's own Heartbeating Control (AGENTS.md section 28) detect "is
+ * Rasbora's own Heartbeating Control (AGENTS.md section 28) detect "is
  * this node's firmware/link alive", separate from and independent of
- * `pulse`, which lets the node's own firmware detect "is NexusEdge
+ * `pulse`, which lets the node's own firmware detect "is Rasbora
  * alive" (confirmed with the user, AGENTS_TO_DO.md 2026-08-09: "Не
- * плутаємо! NexusEdge контролює серцебиття ноди. А нода контролює
- * серцебиття NexusEdge. Незалежно один від другого.").
+ * плутаємо! Rasbora контролює серцебиття ноди. А нода контролює
+ * серцебиття Rasbora. Незалежно один від другого.").
  */
 export const heartbeatContract = {
   deviceType: 'heartbeat',

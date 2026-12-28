@@ -1,13 +1,13 @@
 # OPC UA Server (process kind)
 
-CORE Library process kind (iot AGENTS_TO_DO.md 2026-12-18): **Nexus Edge as an OPC UA server** - the third adapter
+CORE Library process kind (iot AGENTS_TO_DO.md 2026-12-18): **Rasbora as an OPC UA server** - the third adapter
 of the `interface-service` (apps/interface-service, `internal/opcua`), after the Modbus TCP server and Sparkplug B:
 the same idea - a map of tags over the devices, a write from outside = a person's command.
 
 ## The map (the config)
 
-- `folder` - the process's folder under the server's namespace (`OPCUA_NAMESPACE_URI`, default `urn:nexus-edge`):
-  Objects -> NexusEdge -> <folder>. Default - the process's name.
+- `folder` - the process's folder under the server's namespace (`OPCUA_NAMESPACE_URI`, default `urn:rasbora`):
+  Objects -> Rasbora -> <folder>. Default - the process's name.
 - `writes` - the master switch for writes from outside (default off).
 - `tags` - each: `name` (the variable's path; "/" makes subfolders), `deviceId`, `write`, `unit` (in the
   description), `description`. A name taken by another tag or a folder - left out with a warning.

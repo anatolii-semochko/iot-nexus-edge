@@ -3,8 +3,8 @@ import { config } from "../config.js";
 import { pool } from "../db.js";
 import { scopeFilter } from "../access/scope.js";
 
-// Communication -> Interfaces (2026-12-18, the Modbus plan's stage 2): Nexus
-// Edge seen from outside - the interface-service's adapters (the Modbus TCP
+// Communication -> Interfaces (2026-12-18, the Modbus plan's stage 2): Rasbora
+// seen from outside - the interface-service's adapters (the Modbus TCP
 // server today) with their export maps, the clients seen, the recent writes
 // from outside (done or refused), as the service's /status reports them; the
 // writes' devices resolved to names. A person limited to some instances sees

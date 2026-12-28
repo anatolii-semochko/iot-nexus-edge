@@ -1,6 +1,6 @@
 ---
 title: "Ampliar"
-description: "Sus propios dispositivos, nodos y procesos: un proyecto destino sobre el núcleo de Nexus Edge."
+description: "Sus propios dispositivos, nodos y procesos: un proyecto destino sobre el núcleo de Rasbora."
 order: 8
 ---
 

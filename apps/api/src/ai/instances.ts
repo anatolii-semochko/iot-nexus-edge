@@ -64,7 +64,7 @@ export async function listInstances(): Promise<Instance[]> {
   return [
     {
       key: NEXUS_EDGE_KEY,
-      name: "Nexus Edge AI Assistant",
+      name: "Rasbora AI Assistant",
       kind: NEXUS_EDGE_KEY,
       processId: null,
       plugin: null,

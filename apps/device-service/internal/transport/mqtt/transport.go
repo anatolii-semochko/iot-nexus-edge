@@ -1,4 +1,4 @@
-// Package mqtt implements the NexusEdge PhysicalTransport interface over
+// Package mqtt implements the Rasbora PhysicalTransport interface over
 // MQTT, for network nodes (WiFi/Ethernet) - the second transport after CAN
 // (AGENTS.md section 79). It holds one shared connection to the device
 // broker (NOT EdgeX's own internal message-bus broker), keeps the latest

@@ -2,7 +2,7 @@
 
 // The control node's CANopen object dictionary (node.yaml `canopen` - the same
 // objects and TPDOs the device emulator builds the node from): the board's
-// values bound to their objects; Nexus Edge's pulse and the fan command arrive
+// values bound to their objects; Rasbora's pulse and the fan command arrive
 // as SDO writes.
 
 #include <stdint.h>

@@ -1,6 +1,6 @@
 // Which EdgeX registrations no device uses (pure - tested alone; the reconcile is
-// edgexAdminReconcile.ts). A registration of the device-service that no Nexus
-// Edge device names - left over from an earlier binding (the -can- of a board
+// edgexAdminReconcile.ts). A registration of the device-service that no Rasbora
+// device names - left over from an earlier binding (the -can- of a board
 // that moved to CANopen, a simulated twin, a project's device list loaded into a
 // stack that doesn't use its hardware) - is LOCKED (EdgeX's AdminState): the
 // device-service then neither serves nor watches it, so a bus that isn't there

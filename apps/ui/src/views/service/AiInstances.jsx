@@ -18,7 +18,7 @@ import AiCalendarModal from './AiCalendarModal'
 import { t } from 'src/i18n'
 
 /**
- * Service -> Config -> AI -> Instances (Nexus Edge AI Assistant, stage 2):
+ * Service -> Config -> AI -> Instances (Rasbora AI Assistant, stage 2):
  * the whole system first (built in), then the DNP instances whose DNP
  * declares the assistant (its plugin.json `ai`). Each: the connection it
  * uses (empty - the assistant is off for it), its access levels - Read

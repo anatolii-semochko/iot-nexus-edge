@@ -1,4 +1,4 @@
-// Package api is the interface-service's client of the Nexus Edge API: the
+// Package api is the interface-service's client of the Rasbora API: the
 // export maps (the modbus-server processes), the devices' values, a device's
 // command as the person a process acts for, and the process's own reports.
 package api

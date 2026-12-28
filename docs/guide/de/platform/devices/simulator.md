@@ -17,12 +17,12 @@ Eine Simulation besteht aus zwei Teilen, wie bei Hardware-in-the-Loop-Tests:
 
 - **Das Modell der Welt** - die Simulationsprozesse: was die Anlage tut (der
   Ofen heizt, die Werkstatt zieht Leistung, ein Zähler zählt).
-- **Die Geräte** - wo die Werte des Modells auf Nexus Edge treffen. Zwei Arten:
-  - **Virtuelle Geräte** - ein Wert ohne Protokoll, den Nexus Edge selbst
+- **Die Geräte** - wo die Werte des Modells auf Rasbora treffen. Zwei Arten:
+  - **Virtuelle Geräte** - ein Wert ohne Protokoll, den Rasbora selbst
     hält: schnell für eine große Demo oder einen berechneten Wert.
   - **Emulierte Geräte** - der **Geräte-Emulator** spielt die echten über ihr
     echtes Protokoll (Modbus TCP und RTU, CANopen, MQTT), gebaut aus ihren
-    Beschreibungen in der Bibliothek. Nexus Edge liest und schreibt sie wie in
+    Beschreibungen in der Bibliothek. Rasbora liest und schreibt sie wie in
     einer echten Anlage, also unterscheiden sich simulierte und echte Anlage
     durch die Adresse der Linie, nicht durch den Weg in der Software - und
     Wireshark oder ein Modbus-Client sehen gewöhnliche Telegramme.
@@ -38,4 +38,4 @@ Die Linien des Emulators sind seine Konfiguration (die des Betreibers): jede
 ein Listener - ein Modbus-TCP-Port, eine RS-485-Linie über TCP oder ein
 serieller Port, ein CAN-Bus, ein MQTT-Broker - mit den Geräten dahinter nach
 ihrer Adresse und ihrem Bibliothekstyp. Ein Bus-Eintrag, dessen **Emulator**
-die Linie nennt, verbindet sie mit Nexus Edge.
+die Linie nennt, verbindet sie mit Rasbora.

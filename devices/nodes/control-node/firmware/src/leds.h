@@ -25,7 +25,7 @@ void ledsUpdate(unsigned long now, WatchdogState state, bool justReceivedPulse);
 
 // Current physical state of each LED - read by main.cpp to mirror onto
 // CAN_ID_LEDS (canSendLeds) every tick, for NexusEdge-side visibility
-// only (these three booleans are never written back to by NexusEdge).
+// only (these three booleans are never written back to by Rasbora).
 bool ledsGreenIsOn();
 bool ledsYellowIsOn();
 bool ledsRedIsOn();

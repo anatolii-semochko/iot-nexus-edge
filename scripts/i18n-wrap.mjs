@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Wraps an interface's visible English texts in t(...) (iot AGENTS_TO_DO.md 2026-10-31, multilingual
-// Nexus Edge) - a codemod run once per file and again on new code; the formatting kept (edits by
+// Rasbora) - a codemod run once per file and again on new code; the formatting kept (edits by
 // position, prettier after). What it wraps:
 //   - JSX text ("Save", "No data yet.") -> {t('Save')}
 //   - the texts of the props people read (title, label, placeholder, aria-label, alt, hint, ...) -

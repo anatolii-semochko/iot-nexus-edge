@@ -1,6 +1,6 @@
 ---
 title: "Concepts"
-description: "Nodes, devices, processes, the Library, simulation and messages - the parts of Nexus Edge."
+description: "Nodes, devices, processes, the Library, simulation and messages - the parts of Rasbora."
 order: 3
 ---
 
@@ -19,7 +19,7 @@ command - a target. A reading older than its device's limit is **overdue**.
 ## The bus and the gateway
 
 Nodes talk over a physical bus (CAN today, MQTT for network nodes). A single
-gateway - EdgeX Foundry with the Nexus Edge device-service - turns every bus
+gateway - EdgeX Foundry with the Rasbora device-service - turns every bus
 into the same model, so the rest of the system never cares which wire a value
 came on. Adding a bus is adding a transport package.
 

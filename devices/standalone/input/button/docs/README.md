@@ -12,7 +12,7 @@ latches).
 - First real consumer: the "control-node" node type's own "Mute Beeper"
   button (AGENTS_TO_DO.md, 2026-08-09 "НОДА КОНТРОЛЮ") - a physical
   momentary press that silences that board's buzzer for the current
-  incident. NexusEdge only mirrors this device's state for UI
+  incident. Rasbora only mirrors this device's state for UI
   visibility; the actual mute behavior is 100% autonomous firmware, not
   driven by anything read here.
 

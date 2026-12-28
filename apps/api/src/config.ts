@@ -155,7 +155,7 @@ export const config = {
     mapTilesAttribution:
       process.env.MAP_TILES_ATTRIBUTION ?? "© OpenStreetMap contributors",
     mapTilesUserAgent:
-      process.env.MAP_TILES_USER_AGENT ?? "NexusEdge (IoT platform)",
+      process.env.MAP_TILES_USER_AGENT ?? "Rasbora (IoT platform)",
     mapTilesCacheSize: Number(process.env.MAP_TILES_CACHE_SIZE ?? 500),
   },
   // The nightly maintenance (maintenance.ts): logs older than

@@ -7,10 +7,10 @@ description: >
   watches, on the enclosure's own internal CAN bus (same EdgeX
   device-service transport every other physical node uses, not a
   separate USB link) - a CANopen node since firmware 2.0. Two entirely
-  independent liveness directions: the node watches NexusEdge (via
+  independent liveness directions: the node watches Rasbora (via
   `pulse` - an SDO write of 0x2010 every second; firmware-autonomous LED/
-  buzzer/reset escalation, keeps working even if NexusEdge itself has
-  crashed) and NexusEdge watches the node (CiA 301's heartbeat, the
+  buzzer/reset escalation, keeps working even if Rasbora itself has
+  crashed) and Rasbora watches the node (CiA 301's heartbeat, the
   device-service's heartbeat consumer). Also
   carries an enclosure environment sensor (temperature + humidity,
   target hardware AHT10/AHT20 - I2C, chosen over DHT11 for the STM32's
@@ -20,7 +20,7 @@ description: >
 
   3 status LEDs (green/yellow/red) + 1 passive buzzer + 1 momentary
   "Mute Beeper" button are physically wired to this board but their
-  escalation logic is 100% autonomous firmware - NexusEdge only mirrors
+  escalation logic is 100% autonomous firmware - Rasbora only mirrors
   their state as read-only devices for UI visibility, it never drives
   them. A separate mechanical switch (not modeled as a device - a pure
   hardware gate, firmware never senses its state) enables or disables a
@@ -38,8 +38,8 @@ bus:
 # The node's CANopen object dictionary (iot PLAN_SIMULATION.md stage 6,
 # 2026-12-21 - the platform's own nodes on CANopen, CiA 301; firmware 2.0): the
 # communication objects CiA 301's, the board's values in the manufacturer-
-# specific area (0x2000 - 0x5FFF). The node -> Nexus Edge direction is CiA
-# 301's heartbeat; the Nexus Edge -> node direction stays the application's
+# specific area (0x2000 - 0x5FFF). The node -> Rasbora direction is CiA
+# 301's heartbeat; the Rasbora -> node direction stays the application's
 # pulse (the whole chain - the control-node process, the API, the
 # device-service, the bus - alive, not only the service that speaks CANopen):
 # each SDO write of 0x2010 is a pulse, the firmware's watchdog runs on them.
@@ -55,7 +55,7 @@ bus:
 #   0x2008 Pi 5 V rail, A               REAL32     ro /
 #   0x2009 Pi 5 V rail, W               REAL32     ro - TPDO4, 1 s
 #   0x200C - 0x200E CAN bus 24 V: V, A, W  REAL32  ro (SDO; INA226 #2, NaN - not fitted)
-#   0x2010 Nexus Edge's pulse           BOOLEAN    rw (each write - a pulse; the value unused)
+#   0x2010 Rasbora's pulse           BOOLEAN    rw (each write - a pulse; the value unused)
 #   0x2011 fan speed command, %         UNSIGNED8  rw (0-100)
 # The node-ID - the firmware's CANOPEN_NODE_ID (1 by default).
 canopen:

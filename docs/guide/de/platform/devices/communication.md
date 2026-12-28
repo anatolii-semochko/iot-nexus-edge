@@ -1,6 +1,6 @@
 ---
 title: "Kommunikation"
-description: "Wie die Anlage kommuniziert: die Busse und ihre Frames, der interne Ereignisbus der Plattform und Nexus Edge als Modbus-Gerät für ein SCADA."
+description: "Wie die Anlage kommuniziert: die Busse und ihre Frames, der interne Ereignisbus der Plattform und Rasbora als Modbus-Gerät für ein SCADA."
 order: 3
 ---
 
@@ -57,15 +57,15 @@ spielt sie über dasselbe Protokoll nach ihren Beschreibungen aus der
 Bibliothek - die Registerkarte eines Zählers, die Objekte eines
 CANopen-Knotens, die Topics eines Netzwerkknotens - und antwortet wie sie:
 Eine Adresse außerhalb der Karte lehnt er ab, einen Messwert lässt er nicht
-schreiben. Nexus Edge spricht mit ihm genauso wie mit der echten Linie; nur die
+schreiben. Rasbora spricht mit ihm genauso wie mit der echten Linie; nur die
 Werte der Simulation nehmen einen anderen Weg - den eigenen Kanal des
 Emulators, nicht den Bus, so wie ein echter Zähler seine Spannung an den
 Klemmen misst und nicht vom Master bekommt. Die Zeile aufklappen: jede Adresse
 (eine Modbus-Unit, ein CANopen-Knoten, ein MQTT-Knoten) mit ihren Geräten und
 ihrem Verhalten - **Antwortet**, **Keine Antwort** (der Master läuft in den
 Timeout; ein CANopen-Knoten verschwindet vom Bus, ein Netzwerkknoten geht
-offline) oder eine Ausnahme (Modbus 04, 06, 0B; ein CANopen-SDO-Abbruch). Nexus
-Edge sieht dann, wie ein echter Ausfall aussieht - die Geräte DOWN, den
+offline) oder eine Ausnahme (Modbus 04, 06, 0B; ein CANopen-SDO-Abbruch). Rasbora
+sieht dann, wie ein echter Ausfall aussieht - die Geräte DOWN, den
 Zustand des Knotens, die Timeouts im Telegramm-Monitor - und erholt sich auf
 dieselbe Weise. Ändern darf es, wer simulieren darf. Ein Bus ohne Emulator ist
 echt: In ihn schreibt keine Simulation.
@@ -105,7 +105,7 @@ Gerät zu finden, das zu viel oder zu wenig sendet.
 
 ![Der Reiter Schnittstellen: der Modbus-TCP-Server - seine Exportkarten, seine Clients, die Schreibzugriffe von außen mit ihrem Ergebnis](screen:communication-interfaces)
 
-**Schnittstellen** - Nexus Edge von außen gesehen: ein SCADA, eine SPS oder
+**Schnittstellen** - Rasbora von außen gesehen: ein SCADA, eine SPS oder
 eine Gebäudeleittechnik liest die Anlage wie ein gewöhnliches Modbus-TCP-Gerät.
 
 - **Exportkarten** - jeder Prozess **Modbus TCP Server** (Prozesse): seine
@@ -158,7 +158,7 @@ Metrik.
 ![Der Reiter Schnittstellen, OPC UA: der Endpunkt des Servers, der Ordner des Prozesses, die Schreibzugriffe von außen](screen:communication-opcua)
 
 **OPC UA** - die Anlage als OPC-UA-Server (`opc.tcp://<Host>:4840`): jeder
-Prozess **OPC UA Server** ist ein Ordner unter Objects / NexusEdge, seine Tags
+Prozess **OPC UA Server** ist ein Ordner unter Objects / Rasbora, seine Tags
 Variablen in Unterordnern (ein "/" im Namen), die Einheit in der
 Beschreibung. Ein Client - UaExpert, ein SCADA, ein MES - durchsucht den Baum,
 liest die Werte und abonniert sie; eine Änderung erreicht ihn, sobald die
@@ -180,7 +180,7 @@ wird neu geboren (**DBIRTH**), sobald eine antwortet; der CANopen-Knoten bricht
 den SDO mit **0606 0000h** ab (Zugriff wegen Hardwarefehler fehlgeschlagen).
 
 **CANopen** - in beide Richtungen. Nach innen kann ein Gerät ein Objekt im
-Verzeichnis eines CANopen-Knotens sein (der Transport `canopen`): Nexus Edge
+Verzeichnis eines CANopen-Knotens sein (der Transport `canopen`): Rasbora
 liest und schreibt es per SDO - einen Text über 4 Byte (die Zeilen eines
 Displays) segmentiert - auf demselben CAN-Bus wie seine eigenen Knoten,
 startet den Knoten (NMT) - auch erneut nach einem Neustart - und überwacht
@@ -190,7 +190,7 @@ einem TPDO sendet, nimmt es aus dessen letztem Telegramm (`pdo` und
 Telegramm ergibt keinen Wert. Die eigenen Knoten der Plattform (der
 Kontrollknoten, die Wetterstation, das Aquarienlicht und sein Panel) sind seit
 ihrer Firmware 2.0 CANopen-Knoten. Nach außen macht jeder
-Prozess **CANopen Device** Nexus Edge selbst zu einem CANopen-Knoten: seine
+Prozess **CANopen Device** Rasbora selbst zu einem CANopen-Knoten: seine
 Tags als Objekte des Herstellerbereichs (0x2000-0x5FFF), im Betriebszustand
 ein TPDO mit ausgewählten Werten, sein Heartbeat - für eine SPS oder den
 CANopen-Master einer Maschine, der die **EDS**-Datei des Knotens auf diesem

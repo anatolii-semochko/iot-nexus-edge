@@ -19,8 +19,8 @@ import { formatSmartDateTime } from '../../utils/format'
 import { WIDE_ONLY } from '../../components/table/narrow'
 import { t as tr } from 'src/i18n'
 
-// Communication -> Interfaces (2026-12-18, the Modbus plan's stage 2): Nexus
-// Edge seen from outside - the interface-service's adapters (the Modbus TCP
+// Communication -> Interfaces (2026-12-18, the Modbus plan's stage 2): Rasbora
+// seen from outside - the interface-service's adapters (the Modbus TCP
 // server today): its export maps (the modbus-server processes), the clients
 // it has seen (a SCADA, a PLC), the recent writes from outside - done or
 // refused, with the exception the client got (API GET /interfaces). Re-read

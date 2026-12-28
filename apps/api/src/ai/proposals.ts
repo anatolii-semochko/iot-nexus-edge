@@ -10,7 +10,7 @@ import { writeDayNote } from "../dayNotes.js";
 import type { Instance, Level } from "./instances.js";
 import { dnpActionOf } from "./dnpActions.js";
 
-// The AI Assistant's proposals (Nexus Edge AI Assistant, stage 6 - nexus-
+// The AI Assistant's proposals (Rasbora AI Assistant, stage 6 - nexus-
 // edge-aquarium AGENTS_TO_DO.md 2026-10-17; migration 071): every change an
 // agent asks for goes through here, whatever its access level:
 // - Auto - applied at once as the `ai-agent` user;

@@ -3,7 +3,7 @@ title: "Elementos comunes"
 description: "Lo que funciona igual en todas las páginas: tablas, filtros, listas largas, ventanas, gráficos, permisos, fechas."
 ---
 
-Todas las páginas de Nexus Edge se construyen con las mismas piezas. Lo que se
+Todas las páginas de Rasbora se construyen con las mismas piezas. Lo que se
 describe aquí vale en todas partes; las demás páginas cuentan solo lo suyo.
 
 ## Tablas y filtros

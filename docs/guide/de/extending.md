@@ -1,6 +1,6 @@
 ---
 title: "Erweitern"
-description: "Eigene Geräte, Knoten und Prozesse - ein Zielprojekt auf dem Kern von Nexus Edge."
+description: "Eigene Geräte, Knoten und Prozesse - ein Zielprojekt auf dem Kern von Rasbora."
 order: 8
 ---
 

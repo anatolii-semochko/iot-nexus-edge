@@ -1,5 +1,5 @@
 // Package driver implements the EdgeX ProtocolDriver interface for the
-// NexusEdge device-service. It does not, itself, know how to talk to any
+// Rasbora device-service. It does not, itself, know how to talk to any
 // specific kind of device; per device it dispatches read/write commands to
 // one of two backends (see backend.go):
 //
@@ -38,8 +38,8 @@ import (
 	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/virtual"
 )
 
-// NexusDriver is the NexusEdge ProtocolDriver implementation.
-type NexusDriver struct {
+// RasboraDriver is the Rasbora ProtocolDriver implementation.
+type RasboraDriver struct {
 	lc  logger.LoggingClient
 	sdk interfaces.DeviceServiceSDK
 
@@ -60,15 +60,15 @@ type NexusDriver struct {
 	stopLiveness context.CancelFunc
 }
 
-// New creates a NexusDriver. Actual initialization happens in Initialize,
+// New creates a RasboraDriver. Actual initialization happens in Initialize,
 // once the SDK hands over a DeviceServiceSDK instance.
-func New() *NexusDriver {
-	return &NexusDriver{virtual: virtual.NewRuntime()}
+func New() *RasboraDriver {
+	return &RasboraDriver{virtual: virtual.NewRuntime()}
 }
 
 // Initialize performs protocol-specific initialization for the device
 // service, including registering every known PhysicalTransport.
-func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
+func (d *RasboraDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 	d.lc = sdk.LoggingClient()
 	d.sdk = sdk
 
@@ -167,7 +167,7 @@ func (d *NexusDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 // with one EdgeX device: bound on the transport it is physically on (with
 // its profile's single resource), unbound everywhere else - so a device
 // switched to virtual, or to another transport, stops pushing.
-func (d *NexusDriver) syncPushBinding(deviceName string, protocols map[string]models.ProtocolProperties, profileName string) {
+func (d *RasboraDriver) syncPushBinding(deviceName string, protocols map[string]models.ProtocolProperties, profileName string) {
 	b, err := backendFor(protocols)
 	for name, t := range d.transports {
 		p, ok := t.(transport.Pusher)
@@ -184,7 +184,7 @@ func (d *NexusDriver) syncPushBinding(deviceName string, protocols map[string]mo
 			continue
 		}
 		if len(profile.DeviceResources) != 1 {
-			d.lc.Errorf("device %s: push binding skipped, profile %s has %d resources (a NexusEdge device is atomic - exactly one)",
+			d.lc.Errorf("device %s: push binding skipped, profile %s has %d resources (a Rasbora device is atomic - exactly one)",
 				deviceName, profileName, len(profile.DeviceResources))
 			continue
 		}
@@ -197,7 +197,7 @@ func (d *NexusDriver) syncPushBinding(deviceName string, protocols map[string]mo
 
 // syncPushBindingByName resolves a device's profile from the SDK's own
 // cache - the Add/UpdateDevice callbacks only hand over its protocols.
-func (d *NexusDriver) syncPushBindingByName(deviceName string, protocols map[string]models.ProtocolProperties) {
+func (d *RasboraDriver) syncPushBindingByName(deviceName string, protocols map[string]models.ProtocolProperties) {
 	dev, err := d.sdk.GetDeviceByName(deviceName)
 	if err != nil {
 		d.lc.Errorf("device %s: push binding skipped: %s", deviceName, err.Error())
@@ -210,7 +210,7 @@ func (d *NexusDriver) syncPushBindingByName(deviceName string, protocols map[str
 // opened lazily by each transport; the only work here is binding every
 // already-known device for push - AddDevice only fires for devices new to
 // EdgeX metadata this run, not ones that existed before.
-func (d *NexusDriver) Start() error {
+func (d *RasboraDriver) Start() error {
 	for _, dev := range d.sdk.Devices() {
 		d.syncPushBinding(dev.Name, dev.Protocols, dev.ProfileName)
 	}
@@ -225,7 +225,7 @@ func (d *NexusDriver) Start() error {
 }
 
 // Stop closes every registered transport.
-func (d *NexusDriver) Stop(force bool) error {
+func (d *RasboraDriver) Stop(force bool) error {
 	if d.stopLiveness != nil {
 		d.stopLiveness()
 	}
@@ -241,7 +241,7 @@ func (d *NexusDriver) Stop(force bool) error {
 }
 
 // AddDevice is invoked when a new device bound to this service is added.
-func (d *NexusDriver) AddDevice(deviceName string, protocols map[string]models.ProtocolProperties, adminState models.AdminState) error {
+func (d *RasboraDriver) AddDevice(deviceName string, protocols map[string]models.ProtocolProperties, adminState models.AdminState) error {
 	b, err := backendFor(protocols)
 	if err != nil {
 		return fmt.Errorf("device %s: %w", deviceName, err)
@@ -265,12 +265,12 @@ func (d *NexusDriver) AddDevice(deviceName string, protocols map[string]models.P
 // Since the physical/virtual backend and transport are config-time only
 // (see AGENTS.md section 6), this simply re-validates exactly as AddDevice
 // does; it never migrates in-flight state between backends.
-func (d *NexusDriver) UpdateDevice(deviceName string, protocols map[string]models.ProtocolProperties, adminState models.AdminState) error {
+func (d *RasboraDriver) UpdateDevice(deviceName string, protocols map[string]models.ProtocolProperties, adminState models.AdminState) error {
 	return d.AddDevice(deviceName, protocols, adminState)
 }
 
 // RemoveDevice is invoked when a device bound to this service is removed.
-func (d *NexusDriver) RemoveDevice(deviceName string, protocols map[string]models.ProtocolProperties) error {
+func (d *RasboraDriver) RemoveDevice(deviceName string, protocols map[string]models.ProtocolProperties) error {
 	d.virtual.Remove(deviceName)
 	for _, t := range d.transports {
 		if p, ok := t.(transport.Pusher); ok {
@@ -281,7 +281,7 @@ func (d *NexusDriver) RemoveDevice(deviceName string, protocols map[string]model
 }
 
 // HandleReadCommands dispatches a read to the device's configured backend.
-func (d *NexusDriver) HandleReadCommands(deviceName string, protocols map[string]models.ProtocolProperties, reqs []sdkModels.CommandRequest) ([]*sdkModels.CommandValue, error) {
+func (d *RasboraDriver) HandleReadCommands(deviceName string, protocols map[string]models.ProtocolProperties, reqs []sdkModels.CommandRequest) ([]*sdkModels.CommandValue, error) {
 	b, err := backendFor(protocols)
 	if err != nil {
 		return nil, fmt.Errorf("device %s: %w", deviceName, err)
@@ -304,7 +304,7 @@ func (d *NexusDriver) HandleReadCommands(deviceName string, protocols map[string
 }
 
 // HandleWriteCommands dispatches a write to the device's configured backend.
-func (d *NexusDriver) HandleWriteCommands(deviceName string, protocols map[string]models.ProtocolProperties, reqs []sdkModels.CommandRequest, params []*sdkModels.CommandValue) error {
+func (d *RasboraDriver) HandleWriteCommands(deviceName string, protocols map[string]models.ProtocolProperties, reqs []sdkModels.CommandRequest, params []*sdkModels.CommandValue) error {
 	b, err := backendFor(protocols)
 	if err != nil {
 		return fmt.Errorf("device %s: %w", deviceName, err)
@@ -324,7 +324,7 @@ func (d *NexusDriver) HandleWriteCommands(deviceName string, protocols map[strin
 
 // Discover is not supported: device discovery is disabled in
 // res/configuration.yaml (Device.Discovery.Enabled: false).
-func (d *NexusDriver) Discover() error {
+func (d *RasboraDriver) Discover() error {
 	return nil
 }
 
@@ -333,7 +333,7 @@ func (d *NexusDriver) Discover() error {
 // before it is added to EdgeX or its binding changed. A transport that is a
 // transport.Validator checks its own properties here too (over the
 // profile's resource attributes when the profile is known).
-func (d *NexusDriver) ValidateDevice(device models.Device) error {
+func (d *RasboraDriver) ValidateDevice(device models.Device) error {
 	b, err := backendFor(device.Protocols)
 	if err != nil {
 		return err
@@ -359,7 +359,7 @@ func (d *NexusDriver) ValidateDevice(device models.Device) error {
 	return nil
 }
 
-func (d *NexusDriver) transportFor(name string) (transport.PhysicalTransport, error) {
+func (d *RasboraDriver) transportFor(name string) (transport.PhysicalTransport, error) {
 	t, ok := d.transports[name]
 	if !ok {
 		return nil, fmt.Errorf("unknown transport %q", name)
@@ -371,7 +371,7 @@ func (d *NexusDriver) transportFor(name string) (transport.PhysicalTransport, er
 // of all transports that count it, sorted by transport and link.
 const BusesRoute = "/api/v3/nexus/buses"
 
-func (d *NexusDriver) busesHandler(e echo.Context) error {
+func (d *RasboraDriver) busesHandler(e echo.Context) error {
 	links := []transport.LinkStats{}
 	for _, t := range d.transports {
 		if r, ok := t.(transport.StatsReporter); ok {
@@ -410,7 +410,7 @@ func frameLogSize() (int, error) {
 	return n, nil
 }
 
-func (d *NexusDriver) framesHandler(e echo.Context) error {
+func (d *RasboraDriver) framesHandler(e echo.Context) error {
 	after, _ := strconv.ParseUint(e.QueryParam("after"), 10, 64)
 	limit, _ := strconv.Atoi(e.QueryParam("limit"))
 	// narrowed before the limit - a quiet link's or device's records however busy the rest

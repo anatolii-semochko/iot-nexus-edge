@@ -6,7 +6,7 @@ import { formatSmartDateTime } from '../../utils/format'
 import { t } from 'src/i18n'
 
 /**
- * One AI Assistant proposal (Nexus Edge AI Assistant, stage 6 - api
+ * One AI Assistant proposal (Rasbora AI Assistant, stage 6 - api
  * ai/proposals.ts): what the agent wants to change, why, and the diff - a
  * config's changed fields (before -> after), a command with its params, a
  * switch, a new DNP instance. Pending - Accept (applied as you) / Reject;

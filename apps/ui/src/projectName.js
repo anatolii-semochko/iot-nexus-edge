@@ -3,5 +3,5 @@ import { t } from 'src/i18n'
 // build-time only, same reasoning devices/plugins get compiled in at
 // build time rather than loaded at runtime: a target project's own
 // apps/ui/Dockerfile passes VITE_PROJECT_NAME as a build arg. Defaults
-// to "NexusEdge" for this repo's own build (unset).
-export const PROJECT_NAME = import.meta.env.VITE_PROJECT_NAME || t('NexusEdge')
+// to "Rasbora" for this repo's own build (unset).
+export const PROJECT_NAME = import.meta.env.VITE_PROJECT_NAME || t('Rasbora')

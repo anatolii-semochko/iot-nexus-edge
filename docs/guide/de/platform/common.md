@@ -3,7 +3,7 @@ title: "Gemeinsame Elemente"
 description: "Was auf jeder Seite gleich funktioniert - Tabellen, Filter, lange Listen, Fenster, Diagramme, Rechte, Datumsangaben."
 ---
 
-Jede Seite von Nexus Edge besteht aus denselben Bausteinen. Was hier steht,
+Jede Seite von Rasbora besteht aus denselben Bausteinen. Was hier steht,
 gilt überall; die anderen Seiten beschreiben nur, was ihnen eigen ist.
 
 ## Tabellen und Filter

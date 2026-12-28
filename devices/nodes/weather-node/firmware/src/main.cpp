@@ -3,7 +3,7 @@
 //
 // Pure sensor station - a CANopen node since firmware 2.0 (CiA 301; iot
 // PLAN_SIMULATION.md): its heartbeat (0x700 + node-ID) is its liveness, its
-// readings go out in TPDO1 / TPDO2 (od.cpp - node.yaml `canopen`); Nexus Edge's
+// readings go out in TPDO1 / TPDO2 (od.cpp - node.yaml `canopen`); Rasbora's
 // device-service is the bus's NMT master and starts it.
 //
 // UNTESTED against real hardware as of writing - see config.h's own

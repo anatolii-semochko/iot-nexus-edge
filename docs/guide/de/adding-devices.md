@@ -1,9 +1,9 @@
 ---
 title: "Ein Gerät hinzufügen"
-description: "Wie ein neues Gerät zu Nexus Edge kommt: ein Typ aus der Bibliothek, ein eigener Typ des Herstellers, der Bus, die Simulation und der echte Anschluss."
+description: "Wie ein neues Gerät zu Rasbora kommt: ein Typ aus der Bibliothek, ein eigener Typ des Herstellers, der Bus, die Simulation und der echte Anschluss."
 ---
 
-Jedes Gerät kommt auf dieselbe Weise in Nexus Edge, ob pH-Sonde, Pumpe,
+Jedes Gerät kommt auf dieselbe Weise in Rasbora, ob pH-Sonde, Pumpe,
 Stromzähler oder eine ganze Wärmepumpe. Das System muss wissen, **was es ist**
 (sein Typ in der Bibliothek) und **wo es ist** (sein Bus und seine Adresse).
 Danach hat das Gerät einen Live-Wert, eine Historie, Grenzwerte und einen Platz
@@ -114,8 +114,8 @@ Das Gerät veröffentlicht seinen Wert und hört in zwei Topics auf Befehle, der
 Wert ist einfacher Text (`21.5`, `true`):
 
 ```
-<Wurzel>/<Knoten>/<Gerät>/state   das Gerät -> Nexus Edge
-<Wurzel>/<Knoten>/<Gerät>/set     Nexus Edge -> das Gerät
+<Wurzel>/<Knoten>/<Gerät>/state   das Gerät -> Rasbora
+<Wurzel>/<Knoten>/<Gerät>/set     Rasbora -> das Gerät
 <Wurzel>/<Knoten>/status          online / offline (Last Will)
 ```
 

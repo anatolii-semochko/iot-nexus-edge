@@ -25,7 +25,7 @@ const TAG = {
 const CONFIG_SCHEMA = {
   title: "OPC UA Server config",
   description:
-    "One folder of the OPC UA server's Nexus Edge namespace: the device values a client (a SCADA, an MES, a PLC) browses, reads and subscribes to, and which of them it may write",
+    "One folder of the OPC UA server's Rasbora namespace: the device values a client (a SCADA, an MES, a PLC) browses, reads and subscribes to, and which of them it may write",
   type: "object",
   // the Settings popup builds its form from this schema (apps/ui SchemaConfigSection)
   "x-ui": "form",

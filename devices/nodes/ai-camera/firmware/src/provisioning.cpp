@@ -32,7 +32,7 @@ bool provisioningBegin(bool forcePortal, NodeSettings &out) {
 
   char portText[6];
   snprintf(portText, sizeof(portText), "%u", out.brokerPort);
-  WiFiManagerParameter hostParam("host", "NexusEdge address (MQTT broker host/IP)", out.brokerHost.c_str(), 64);
+  WiFiManagerParameter hostParam("host", "Rasbora address (MQTT broker host/IP)", out.brokerHost.c_str(), 64);
   WiFiManagerParameter portParam("port", "MQTT port", portText, 5);
   WiFiManagerParameter nodeParam("node", "Node id (e.g. ai-camera-01)", out.nodeId.c_str(), 32);
 

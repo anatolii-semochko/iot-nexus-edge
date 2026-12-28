@@ -18,7 +18,7 @@ import { t as tr } from 'src/i18n'
 import BindingFields, { bindingOut, bindingReady } from '../devices/BindingFields'
 
 /**
- * Library -> a node / device type's "Add node" / "Add device" (Nexus Edge
+ * Library -> a node / device type's "Add node" / "Add device" (Rasbora
  * AI Assistant, stage 8 - api registry.ts; the AI Assistant's Install
  * proposals make the same calls). A node: its name, its parent (a module
  * type - required, of the types it plugs into), the devices its node.yaml

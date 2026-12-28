@@ -1,4 +1,4 @@
-// MQTT link to NexusEdge's device broker through ESP-IDF's esp-mqtt client
+// MQTT link to Rasbora's device broker through ESP-IDF's esp-mqtt client
 // (bundled with Arduino-ESP32) - it can send a whole ~1 MB JPEG as one
 // message, streamed from PSRAM. Publishes the node's online status
 // (retained, with an "offline" Last Will), receives results on

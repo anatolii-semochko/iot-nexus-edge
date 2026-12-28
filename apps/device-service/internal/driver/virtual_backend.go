@@ -6,7 +6,7 @@ import (
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
 )
 
-func (d *NexusDriver) readVirtual(deviceName string, reqs []sdkModels.CommandRequest) ([]*sdkModels.CommandValue, error) {
+func (d *RasboraDriver) readVirtual(deviceName string, reqs []sdkModels.CommandRequest) ([]*sdkModels.CommandValue, error) {
 	results := make([]*sdkModels.CommandValue, 0, len(reqs))
 
 	for _, req := range reqs {
@@ -30,7 +30,7 @@ func (d *NexusDriver) readVirtual(deviceName string, reqs []sdkModels.CommandReq
 	return results, nil
 }
 
-func (d *NexusDriver) writeVirtual(deviceName string, reqs []sdkModels.CommandRequest, params []*sdkModels.CommandValue) error {
+func (d *RasboraDriver) writeVirtual(deviceName string, reqs []sdkModels.CommandRequest, params []*sdkModels.CommandValue) error {
 	for i, req := range reqs {
 		if err := d.virtual.Write(deviceName, req.DeviceResourceName, params[i].Value); err != nil {
 			return fmt.Errorf("resource %s: %w", req.DeviceResourceName, err)

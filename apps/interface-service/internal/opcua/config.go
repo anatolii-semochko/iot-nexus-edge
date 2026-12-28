@@ -1,5 +1,5 @@
 // Package opcua is the interface-service's OPC UA adapter: every opcua-server
-// process is a folder of the server's "Nexus Edge" namespace - its tags as
+// process is a folder of the server's "Rasbora" namespace - its tags as
 // variables (a "/" in a name makes folders), their values from the shared
 // cache, a client's Write turned into the device's command as the person the
 // process acts for. The server - gopcua's (github.com/gopcua/opcua/server),

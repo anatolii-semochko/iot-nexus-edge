@@ -8,7 +8,7 @@ correction).
 ## Behavior
 
 - Single value, `Buzzer`: `Bool`. `true` sounds the buzzer, `false` is
-  silent - identical contract to Active Buzzer from NexusEdge's own
+  silent - identical contract to Active Buzzer from Rasbora's own
   point of view.
 - The real difference is on the firmware/hardware side: a passive
   buzzer has no built-in tone generator - producing any sound at all
@@ -19,7 +19,7 @@ correction).
   drive it, not just switch it.
 - Renders with the same shared `BuzzerIndicator`/control-style lamp as
   Active Buzzer (`ui/control/PassiveBuzzerControl.jsx`) - visually
-  identical, since NexusEdge only ever sees the commanded/mirrored
+  identical, since Rasbora only ever sees the commanded/mirrored
   boolean state either way.
 
 ## Real instance: control-node

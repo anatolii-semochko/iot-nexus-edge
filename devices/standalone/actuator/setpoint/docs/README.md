@@ -1,7 +1,7 @@
 # Set point
 
 Atomic numeric actuator: the **target a controller holds its process at** - a PLC's temperature set point, a
-drive's speed reference, a thermostat's target. Nexus Edge writes it; the controller does the control.
+drive's speed reference, a thermostat's target. Rasbora writes it; the controller does the control.
 
 ## Behavior
 
