@@ -30,7 +30,7 @@ type's first real usage - reassigned 2026-08-14 from `active-buzzer`
 after the crackle-bug fix (AGENTS.md section 51) made it obvious the
 firmware genuinely drives it via `tone()`/`noTone()`, not a built-in
 oscillator. The underlying EdgeX profile (`NexusEdge-ActiveBuzzer`,
-canId `0x304`) was deliberately left unchanged - this is a NexusEdge-
+canId `0x304`) was deliberately left unchanged - this is a Rasbora-
 side taxonomy correction, not a CAN/EdgeX contract change.
 
 ## Provisioning
