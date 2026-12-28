@@ -1,7 +1,7 @@
 ---
 title: "Erweitern"
 description: "Eigene Geräte, Knoten und Prozesse - ein Zielprojekt auf dem Kern von Nexus Edge."
-order: 7
+order: 8
 ---
 
 Der Kern bleibt, wie er ist; ein **Zielprojekt** baut darauf auf - eigene
@@ -26,7 +26,7 @@ make up-all
 
 ## Was ein Projekt hinzufügt
 
-- **Geräte- und Knotentypen** - ein Paket mit Vertrag, EdgeX-Geräteprofil,
+- **Geräte- und Knotentypen** ([Ein Gerät hinzufügen](../adding-devices/)) - ein Paket mit Vertrag, EdgeX-Geräteprofil,
   Sicherheitsregeln und seinen Bedienelementen und dem Simulator in der UI.
 - **Prozessarten** - `make add-process-kind KIND=<eine Vorlagenart>
   TARGET=<Projekt> [NEW_KIND=<Name>]` kopiert eine Prozessvorlage in

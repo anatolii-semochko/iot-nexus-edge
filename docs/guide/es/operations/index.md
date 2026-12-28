@@ -1,7 +1,7 @@
 ---
 title: "Operación"
 description: "Poner en marcha Nexus Edge: requisitos, el primer arranque, los ajustes, el hardware, las copias y las actualizaciones."
-order: 8
+order: 9
 ---
 
 ## Requisitos

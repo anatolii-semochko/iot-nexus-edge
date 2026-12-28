@@ -1,7 +1,7 @@
 ---
 title: "Betrieb"
 description: "Nexus Edge betreiben - Voraussetzungen, der erste Start, die Einstellungen, die Hardware, Sicherungen und Updates."
-order: 8
+order: 9
 ---
 
 ## Voraussetzungen

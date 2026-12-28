@@ -1,7 +1,7 @@
 ---
 title: "Ampliar"
 description: "Sus propios dispositivos, nodos y procesos: un proyecto destino sobre el núcleo de Nexus Edge."
-order: 7
+order: 8
 ---
 
 El núcleo queda como está; un **proyecto destino** se construye sobre él -
@@ -26,7 +26,7 @@ make up-all
 
 ## Lo que añade un proyecto
 
-- **Tipos de dispositivo y nodo** - un paquete con su contrato, el perfil de
+- **Tipos de dispositivo y nodo** ([Añadir un dispositivo](../adding-devices/)) - un paquete con su contrato, el perfil de
   dispositivo de EdgeX, reglas de seguridad y sus controles y simulador en la
   UI.
 - **Tipos de proceso** - `make add-process-kind KIND=<un tipo plantilla>
