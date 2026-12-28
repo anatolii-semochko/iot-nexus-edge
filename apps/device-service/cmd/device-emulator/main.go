@@ -27,7 +27,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/emulator"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/emulator"
 )
 
 func envInt(name string, fallback int) (int, error) {

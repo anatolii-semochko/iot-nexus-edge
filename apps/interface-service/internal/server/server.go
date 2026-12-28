@@ -18,10 +18,10 @@ import (
 
 	mb "github.com/simonvetter/modbus"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/adapter"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/api"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/exportmap"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/values"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/adapter"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/api"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/exportmap"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/values"
 )
 
 // Kind is the process kind whose config is an export map.

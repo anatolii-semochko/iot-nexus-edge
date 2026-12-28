@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
 )
 
 // linkCounters is one CAN interface's traffic, kept across reopens of its

@@ -15,7 +15,7 @@ import (
 	"github.com/goburrow/serial"
 	mb "github.com/simonvetter/modbus"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/modbus"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/modbus"
 )
 
 // ModbusOptions are the Modbus listeners' limits (the emulator's env).

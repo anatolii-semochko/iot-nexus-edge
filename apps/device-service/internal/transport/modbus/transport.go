@@ -17,7 +17,7 @@ import (
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
 	mb "github.com/simonvetter/modbus"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
 
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
 )

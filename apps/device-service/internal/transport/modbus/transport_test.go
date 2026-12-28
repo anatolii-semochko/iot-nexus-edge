@@ -13,7 +13,7 @@ import (
 
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
 )
 
 // fakeDevice is a register map served by the library's own Modbus TCP server.

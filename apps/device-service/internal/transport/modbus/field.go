@@ -7,7 +7,7 @@ import (
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
 )
 
 // FieldValue is a Modbus field write to an emulated line (transport/field.go):

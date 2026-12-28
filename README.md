@@ -315,7 +315,7 @@ demo.
 Apache License 2.0 - see `LICENSE` and `NOTICE`. Use, modify and distribute,
 also commercially; keep the licence and the notices, mark your changes.
 Packages built on the core may stay private. The aquarium package is open too:
-[iot-nexus-edge-aquarium](https://github.com/anatolii-semochko/iot-nexus-edge-aquarium). `apps/ui` is based on the CoreUI Free React Admin Template (MIT) - see
+[rasbora-aquarium](https://github.com/anatolii-semochko/rasbora-aquarium). `apps/ui` is based on the CoreUI Free React Admin Template (MIT) - see
 `apps/ui/THIRD-PARTY-LICENSE-CoreUI.txt`.
 
 ## Author

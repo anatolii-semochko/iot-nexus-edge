@@ -13,8 +13,8 @@ import (
 
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/canhub"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/canhub"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/can"
 )
 
 func TestCodec(t *testing.T) {

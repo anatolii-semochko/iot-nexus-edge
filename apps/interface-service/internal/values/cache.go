@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/api"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/api"
 )
 
 // Reader is what the cache needs of the API.

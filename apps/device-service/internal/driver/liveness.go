@@ -10,7 +10,7 @@ import (
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
 )
 
 // The liveness watch (PLAN_LIVENESS.md, stages 2-4): a device whose transport

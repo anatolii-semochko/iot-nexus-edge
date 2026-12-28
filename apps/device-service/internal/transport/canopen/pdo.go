@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/can"
 )
 
 // PDOs (CiA 301): a node sends its process data unasked - a TPDO is one CAN

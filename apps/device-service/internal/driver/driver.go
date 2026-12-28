@@ -30,12 +30,12 @@ import (
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
 	"github.com/labstack/echo/v4"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/canopen"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/modbus"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/mqtt"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/virtual"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/can"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/canopen"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/modbus"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/mqtt"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/virtual"
 )
 
 // NexusDriver is the NexusEdge ProtocolDriver implementation.

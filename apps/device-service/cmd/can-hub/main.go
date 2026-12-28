@@ -10,7 +10,7 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/canhub"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/canhub"
 )
 
 func main() {

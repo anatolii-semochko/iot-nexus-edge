@@ -25,14 +25,14 @@ import (
 
 	mb "github.com/simonvetter/modbus"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/api"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/canbus"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/canopen"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/config"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/opcua"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/server"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/sparkplug"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/values"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/api"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/canbus"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/canopen"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/config"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/opcua"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/server"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/sparkplug"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/values"
 )
 
 func main() {

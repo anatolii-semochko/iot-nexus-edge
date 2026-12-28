@@ -15,8 +15,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/canopen"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/can"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/canopen"
 )
 
 // CANopenConfig is a CANopen line: the CAN bus it joins (a hub - tcp://can-hub:7000
