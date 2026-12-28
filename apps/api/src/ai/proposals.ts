@@ -13,6 +13,7 @@ import { readDeviceValues } from "../routes/devices.js";
 import type { Instance, Level } from "./instances.js";
 import { type BasisChange, type BasisInput, changesSince, defaultTolerance, type ProposalBasis } from "./proposalBasis.js";
 import { dnpActionOf } from "./dnpActions.js";
+import { checkAiLimits } from "./limitsStore.js";
 
 // The AI Assistant's proposals (Rasbora AI Assistant, stage 6 - nexus-
 // edge-aquarium AGENTS_TO_DO.md 2026-10-17; migration 071): every change an
@@ -33,6 +34,8 @@ import { dnpActionOf } from "./dnpActions.js";
 // `expires_at` (a command - minutes, the rest - a day; config.ai) it is `expired`; on Accept the system reads
 // again what it stood on (proposalBasis.ts) - something changed: the person sees what, and accepts it
 // regardless or rejects it.
+// A config change stays within the AI's own limits of its process (limits.ts, migration 117) - checked here for every
+// agent and level, now and when it is applied (the limits may have been tightened since).
 
 export type ProposalAccess = "config" | "control" | "install";
 export type Operation = "config" | "command" | "switch" | "create-process" | "create-node" | "create-device" | "roles" | "day-note" | "dnp";
@@ -284,6 +287,8 @@ export async function propose(input: ProposalInput, origin: ProposalOrigin): Pro
   // (a people's roles change - never applied by an agent: a person with users.manage decides it)
   if (origin.principal && input.operation !== "roles" && !(await principalAllows(origin.principal, input.operation, input.processId)))
     throw new ProcessWriteError(`${origin.instance.name}: its roles don't allow ${input.operation}${input.processId !== null ? ` on process ${input.processId}` : ""}`, 403);
+  if (input.operation === "config" && input.processId !== null)
+    await checkAiLimits(input.processId, (input.payload as { sections: Record<string, unknown> }).sections);
   const basis = await basisOf(input.processId, input.basis ?? []);
   const id = (
     await pool.query<{ id: number }>(
@@ -319,6 +324,7 @@ async function apply(p: ProposalRow, userId: number): Promise<unknown> {
   switch (p.operation) {
     case "config": {
       const { sections } = p.payload as { sections: Record<string, unknown> };
+      await checkAiLimits(needProcess(), sections);
       const seen = (p.before?.stamps ?? {}) as Record<string, string | null>;
       const { stamps } = await writeProcessConfig(needProcess(), sections, seen, userId, "ai");
       return { stamps };

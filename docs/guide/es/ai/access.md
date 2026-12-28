@@ -41,6 +41,21 @@ en Usuarios -> Roles o asigne otros roles a la cuenta en Usuarios. Un rol con
 todos los permisos (Administrator, System service) no se le puede dar. Los
 niveles de arriba indican cómo actúa dentro de lo que los roles permiten.
 
+## Límites
+
+**Límites**, en cada fila, fija hasta dónde puede la IA cambiar cada ajuste del
+proceso o de su grupo: **desde**, **hasta**, el mayor **paso** en un cambio o
+**No para la IA**: entonces solo lo cambia una persona. El paquete tiene sus
+propios límites para todos; estos son más estrechos y solo afectan a la IA, sea
+cual sea el asistente que lo pida, en Confirm y en Auto. Lo que se pase de ahí
+se rechaza con su motivo, y el asistente propone otra cosa. En un acuario de
+discos, por ejemplo: el calentador de 24 a 30 °C y 1 °C cada vez; el pH al que
+se cierra el CO2, no para la IA.
+
+El paso limita un solo cambio: varios seguidos pueden llegar más lejos, pero
+nunca más allá de **desde** y **hasta**. Los límites valen para los ajustes, no
+para las órdenes (una dosis ahora, un interruptor).
+
 Un cliente MCP tiene sus niveles en su propio token y sus permisos en los roles
 de su propia cuenta (Conexiones y MCP).
 

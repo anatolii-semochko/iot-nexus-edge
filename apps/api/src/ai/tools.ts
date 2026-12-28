@@ -1,3 +1,4 @@
+import { type AiLimits, defaultsOf, type SchemaNode } from "./limits.js";
 import { dayNoteInput } from "../dayNotes.js";
 import { Ajv, type ErrorObject, type ValidateFunction } from "ajv";
 
@@ -420,14 +421,6 @@ registerTool({
   },
 });
 
-interface SchemaNode {
-  default?: unknown;
-  properties?: Record<string, SchemaNode>;
-}
-/** A schema's default value - its own, or its fields' together. */
-const defaultsOf = (node: SchemaNode): unknown =>
-  node.default !== undefined || !node.properties ? node.default : Object.fromEntries(Object.entries(node.properties).map(([k, x]) => [k, defaultsOf(x)]));
-
 registerTool({
   name: "config.get",
   description: "An instance's config (optionally some sections only) and when / by whom each section was last changed.",
@@ -440,7 +433,7 @@ registerTool({
   async run(input, ctx) {
     const processId = processOf(input, ctx);
     if (processId === null) throw new ToolError("processId is required for the whole system");
-    const p = (await pool.query("SELECT id, name, kind, config, config_stamps FROM processes WHERE id = $1", [processId])).rows[0];
+    const p = (await pool.query("SELECT id, name, kind, config, config_stamps, ai_limits FROM processes WHERE id = $1", [processId])).rows[0];
     if (!p) throw new ToolError(`no process ${processId}`);
     const want = input.sections as string[] | undefined;
     const pick = (o: Record<string, unknown>) => (want ? Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => want.includes(k))) : o);
@@ -449,12 +442,15 @@ registerTool({
     // never changed here - it runs on the package's defaults: said as such, "missing" made the model stop
     const fields = ((configSchemaOf(p.kind) as SchemaNode | null)?.properties ?? {}) as Record<string, SchemaNode>;
     const defaults = Object.fromEntries(unset.filter((k) => fields[k]).map((k) => [k, defaultsOf(fields[k])]));
+    const pickLimits = Object.fromEntries(Object.entries(p.ai_limits as AiLimits).filter(([path]) => !want || want.includes(path.split(/[.[]/)[0])));
     const missing = unset.filter((k) => !fields[k]);
     return {
       process: { id: p.id, name: p.name, kind: p.kind },
       config: pick(p.config),
       stamps: pick(p.config_stamps),
       ...(Object.keys(defaults).length ? { defaults, note: "defaults - sections nobody has changed yet: these values are in use" } : {}),
+      // what the AI may set here - narrower than the schema (limits.ts); a change past them is refused
+      ...(Object.keys(pickLimits).length ? { aiLimits: pickLimits } : {}),
       ...(missing.length ? { missing, sections: Object.keys(p.config ?? {}) } : {}),
     };
   },
@@ -615,7 +611,7 @@ registerTool({
   name: "config.propose",
   description:
     "Propose a change of a process's config: whole top-level sections (read them with config.get, their fields with config.schema; send each changed section complete). " +
-    "Checked against the kind's schema now; applied at once or shown to the user to accept, per this instance's Config level. Propose only what the user asked for or agreed to.",
+    "Checked against the kind's schema and the AI's own limits (config.get - aiLimits: a field's min / max, its largest step in one change, locked - not yours) now; applied at once or shown to the user to accept, per this instance's Config level. Propose only what the user asked for or agreed to.",
   access: "config",
   input: {
     type: "object",

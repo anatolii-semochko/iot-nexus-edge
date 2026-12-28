@@ -221,6 +221,11 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
+  // the AI's own limits of a process's config (api ai/limits.ts)
+  listAiLimits: (key) => request(`/ai/instances/${encodeURIComponent(key)}/limits`),
+  getAiLimits: (processId) => request(`/ai/limits/${processId}`),
+  saveAiLimits: (processId, limits) =>
+    request(`/ai/limits/${processId}`, { method: 'PUT', body: JSON.stringify({ limits }) }),
   // AI Assistant conversations (api ai/agent.ts) and their logs (admin)
   // what the messenger can talk to: the instances the assistant is on for
   listAiEntities: () => request('/ai/entities'),

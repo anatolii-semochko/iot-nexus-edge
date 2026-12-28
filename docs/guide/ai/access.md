@@ -38,6 +38,19 @@ account other roles in Users, to keep the assistant away from a part of the
 site; a role with every right (Administrator, System service) is refused. The
 levels above then say how it acts on what the roles allow.
 
+## Limits
+
+**Limits** in a row (or on any process of its group) say how far the AI may
+change each setting: **from**, **to**, the largest **step** in one change, or
+**Not for the AI** - only a person changes it. The package has a range of its
+own for everybody; these are narrower and hold only the AI - whichever
+assistant asks, on Confirm and on Auto. A change past them is refused with the
+reason, and the assistant proposes another. For a discus tank, for example: the
+heater 24 to 30 °C, 1 °C at a time; the pH at which CO2 closes - not for the AI.
+
+The step holds one change; several in a row can go further, up to **from** and
+**to**. The limits cover settings, not commands (a dose given now, a switch).
+
 An MCP client has its levels on its own token and its rights from its own
 account's roles (Connections and MCP).
 

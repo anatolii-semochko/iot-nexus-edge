@@ -8482,6 +8482,14 @@ create-node / create-device), `payload` (applied as it is), `before` (the
 diff's left side; a config's - also the stamps the agent saw), `via`
 (assistant - `conversation_id`; mcp - `mcp_token_id`), status pending /
 applied / rejected / failed / expired, `result` / `error`, who decided and when.
+- **The AI's own limits** (2026-12-28, migration 117 `processes.ai_limits`; `ai/limits.ts` - pure, tested,
+  `ai/limitsStore.ts`): a config field path -> `{min, max, step}` or `{locked: true}`, inside the schema's range, only for
+  an AI's config changes. Kept with the process, so every agent meets them; checked in `propose()` and again in `apply()`
+  (Auto and a person's Accept alike; a person's own edit isn't limited). Only changed fields are looked at; a field left
+  out counts as its default; a list's elements are matched by `id`. `config.get` tells the model `aiLimits`. Set in
+  Service -> Config -> AI -> Limits (`AiLimitsModal.jsx`; `GET /ai/instances/:key/limits`, `GET / PUT /ai/limits/:id`,
+  logged as a config command). Not covered: commands, a package's own actions (`dnp`), a new process's config; the step is
+  per change, not per day.
 - **Its time and its readings** (2026-12-28, migration 116; `ai/proposalBasis.ts`): `expires_at` - a command / switch
   `AI_PROPOSAL_COMMAND_TTL_MIN` (15), the rest `AI_PROPOSAL_TTL_MIN` (1440); past it - `expired` (maintenance.ts every
   minute, and at a decision - 409 `expired`). `basis` - the process's state and alarms (always) and the readings the

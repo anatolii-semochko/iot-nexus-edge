@@ -42,6 +42,21 @@ Konto unter Benutzer andere Rollen. Eine Rolle mit allen Rechten
 (Administrator, System service) ist für ihn gesperrt. Die Stufen oben regeln,
 wie er innerhalb dessen handelt, was die Rollen erlauben.
 
+## Grenzen
+
+**Grenzen** in einer Zeile legen fest, wie weit die KI jede Einstellung des
+Prozesses oder seiner Gruppe ändern darf: **von**, **bis**, der größte
+**Schritt** pro Änderung oder **Nicht für die KI** - dann ändert sie nur ein
+Mensch. Das Paket hat eigene Grenzen für alle; diese sind enger und gelten nur
+für die KI, egal welcher Assistent fragt, bei Confirm und bei Auto. Was darüber
+hinausgeht, lehnt das System mit Begründung ab, und der Assistent schlägt etwas
+anderes vor. Für ein Diskusbecken zum Beispiel: Heizung 24 bis 30 °C, höchstens
+1 °C auf einmal; der pH-Wert, bei dem CO2 schließt - nicht für die KI.
+
+Der Schritt begrenzt eine Änderung: Mehrere nacheinander können weiter führen,
+aber nicht über **von** und **bis** hinaus. Die Grenzen gelten für
+Einstellungen, nicht für Befehle (eine Dosis jetzt, ein Schalter).
+
 Ein MCP-Client hat seine Stufen am eigenen Token und seine Rechte aus den Rollen
 seines eigenen Kontos (Verbindungen und MCP).
 

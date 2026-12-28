@@ -1,3 +1,4 @@
+import { limitedProcesses, processLimits, saveProcessLimits } from "../ai/limitsStore.js";
 import type { FastifyInstance } from "fastify";
 
 import { connectionProblem, deleteConnection, listConnections, saveConnection, clientFor, type ConnectionInput } from "../ai/connections.js";
@@ -110,6 +111,29 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
       return await saveInstance(instance, body, request.user.sub);
     } catch (err) {
       if ((err as { code?: string }).code === "23503") return reply.code(400).send({ error: "no such connection" });
+      throw err;
+    }
+  });
+
+  // the AI's own limits of a process's config (ai/limits.ts) - the fields there are, the limits set
+  app.get<{ Params: { key: string } }>("/ai/instances/:key/limits", { preHandler: requireAdmin }, async (request, reply) => {
+    const instance = await getInstance(request.params.key);
+    if (!instance) return reply.code(404).send({ error: "no such instance" });
+    return { processes: await limitedProcesses(instance.processId) };
+  });
+  app.get<{ Params: { id: string } }>("/ai/limits/:id", { preHandler: requireAdmin }, async (request, reply) => {
+    try {
+      return await processLimits(Number(request.params.id) || 0);
+    } catch (err) {
+      if (err instanceof ProcessWriteError) return reply.code(err.statusCode).send({ error: err.message });
+      throw err;
+    }
+  });
+  app.put<{ Params: { id: string }; Body: { limits?: unknown } }>("/ai/limits/:id", { preHandler: requireAdmin }, async (request, reply) => {
+    try {
+      return await saveProcessLimits(Number(request.params.id) || 0, request.body?.limits, request.user.sub);
+    } catch (err) {
+      if (err instanceof ProcessWriteError) return reply.code(err.statusCode).send({ error: err.message });
       throw err;
     }
   });

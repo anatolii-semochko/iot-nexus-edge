@@ -17,6 +17,9 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 - **An AI proposal expires, and is checked again before it is applied** (2026-12-28) - a command waits 15 minutes, a
   setting a day. On Accept the system reads again the readings the proposal stood on, the process's state and its
   alarms: something changed - the card shows what, and the person applies it anyway or rejects it.
+- **Limits for the AI** (2026-12-28) - per process and setting: from, to, the largest step in one change, or not for the
+  AI at all; narrower than the package's range and only for the AI, whichever assistant asks (Service -> Config -> AI ->
+  Limits).
 - **The assistant doesn't stop at a wrong name** - the tools `process.metrics` and `config.get` say what to ask next,
   and give the defaults of a config section nobody has changed yet.
 
