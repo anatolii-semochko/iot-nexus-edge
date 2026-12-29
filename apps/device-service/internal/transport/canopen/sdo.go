@@ -1,4 +1,4 @@
-// Package canopen implements the NexusEdge PhysicalTransport interface for
+// Package canopen implements the Rasbora PhysicalTransport interface for
 // CANopen (CiA 301) devices, as the client (the master): a device's value is
 // an object of its object dictionary (index, subindex), read and written with
 // expedited SDO transfers (up to 4 bytes) on the CAN transport's shared bus

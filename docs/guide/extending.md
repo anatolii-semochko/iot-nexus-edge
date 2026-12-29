@@ -1,6 +1,6 @@
 ---
 title: "Extending"
-description: "Your own devices, nodes and processes - a target project on the Nexus Edge core."
+description: "Your own devices, nodes and processes - a target project on the Rasbora core."
 order: 8
 ---
 

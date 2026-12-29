@@ -15,8 +15,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/canopen"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/can"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/canopen"
 )
 
 // CANopenConfig is a CANopen line: the CAN bus it joins (a hub - tcp://can-hub:7000
@@ -103,6 +103,9 @@ type object struct {
 	readOnly bool
 	// uptime - the node counts it itself: seconds since it joined the bus (`behavior: uptime`)
 	uptime bool
+	// bootID, samples - the node's own too (`behavior: boot-id`, `behavior: samples`), counted with the TPDO
+	// that carries them (canopen.TPDO)
+	bootID, samples bool
 }
 
 func parseObjects(objects map[string]map[string]any) ([]object, error) {
@@ -140,10 +143,11 @@ func parseObjects(objects map[string]map[string]any) ([]object, error) {
 		writable := strings.EqualFold(fmt.Sprintf("%v", o["writable"]), "true")
 		obj := object{role: role, index: uint16(idx), sub: uint8(sub), size: size, readOnly: !writable}
 		if b, ok := o["behavior"]; ok {
-			if fmt.Sprintf("%v", b) != "uptime" || size != 4 {
-				return nil, fmt.Errorf("%s: behavior %v (uptime - on a 4-byte object)", role, b)
+			name := fmt.Sprintf("%v", b)
+			obj.uptime, obj.bootID, obj.samples = name == "uptime", name == "boot-id", name == "samples"
+			if size != 4 || !(obj.uptime || obj.bootID || obj.samples) {
+				return nil, fmt.Errorf("%s: behavior %v (uptime, boot-id or samples - on a 4-byte object)", role, b)
 			}
-			obj.uptime = true
 		}
 		out = append(out, obj)
 	}
@@ -181,7 +185,14 @@ func parseTPDOs(cfgs []TPDOConfig, objects []object, node uint8) ([]canopen.TPDO
 			if !ok {
 				return nil, fmt.Errorf("TPDO %d maps %q - no such object", c.Number, role)
 			}
-			p.Map = append(p.Map, canopen.MapEntry{Index: o.index, Sub: o.sub, Size: o.size})
+			entry := canopen.MapEntry{Index: o.index, Sub: o.sub, Size: o.size}
+			p.Map = append(p.Map, entry)
+			if o.bootID {
+				p.Boot = &entry
+			}
+			if o.samples {
+				p.Samples = &entry
+			}
 			size += o.size
 		}
 		if size == 0 || size > 8 {

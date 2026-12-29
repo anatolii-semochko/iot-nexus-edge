@@ -1,4 +1,4 @@
-// Package can implements the NexusEdge PhysicalTransport interface (see
+// Package can implements the Rasbora PhysicalTransport interface (see
 // internal/transport) over classic (not CAN-FD) SocketCAN: open an
 // interface, send/receive raw frames, map device resources to bytes on the
 // bus via device profile attributes. It is Linux-only (see can_linux.go /
@@ -19,7 +19,7 @@ import (
 
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
 )
 
 // Transport is the CAN implementation of transport.PhysicalTransport.
@@ -251,6 +251,22 @@ func (t *Transport) Listens(bus, device string, id uint32) error {
 	}
 	b.counters.served(device)
 	b.counters.servedID(device, id)
+	return nil
+}
+
+// Watch calls `fn` with every received frame of arbitration ID `id` (one watcher
+// per ID; kept across the bus's reopens), on the bus's reader - it must not block.
+func (t *Transport) Watch(bus string, id uint32, fn func(Frame, time.Time)) error {
+	b, err := t.ensureBus(bus)
+	if err != nil {
+		return err
+	}
+	b.counters.mu.Lock()
+	defer b.counters.mu.Unlock()
+	if b.counters.watch == nil {
+		b.counters.watch = map[uint32]func(Frame, time.Time){}
+	}
+	b.counters.watch[id] = fn
 	return nil
 }
 

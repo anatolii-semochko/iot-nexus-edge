@@ -1,9 +1,9 @@
 ---
 title: "Añadir un dispositivo"
-description: "Cómo entra un dispositivo nuevo en Nexus Edge: un tipo de la Biblioteca, un tipo propio del fabricante, el bus, la simulación y la conexión real."
+description: "Cómo entra un dispositivo nuevo en Rasbora: un tipo de la Biblioteca, un tipo propio del fabricante, el bus, la simulación y la conexión real."
 ---
 
-Todos los dispositivos entran en Nexus Edge de la misma manera, sea una sonda de
+Todos los dispositivos entran en Rasbora de la misma manera, sea una sonda de
 pH, una bomba, un contador eléctrico o una bomba de calor entera. El sistema
 tiene que saber **qué es** (su tipo en la Biblioteca) y **dónde está** (su bus y
 su dirección). A partir de ahí el dispositivo tiene un valor en vivo, un
@@ -112,8 +112,8 @@ El dispositivo publica su valor y escucha las órdenes en dos topics; el valor e
 texto simple (`21.5`, `true`):
 
 ```
-<raíz>/<nodo>/<dispositivo>/state   el dispositivo -> Nexus Edge
-<raíz>/<nodo>/<dispositivo>/set     Nexus Edge -> el dispositivo
+<raíz>/<nodo>/<dispositivo>/state   el dispositivo -> Rasbora
+<raíz>/<nodo>/<dispositivo>/set     Rasbora -> el dispositivo
 <raíz>/<nodo>/status                online / offline (Last Will)
 ```
 

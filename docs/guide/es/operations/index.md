@@ -1,6 +1,6 @@
 ---
 title: "Operación"
-description: "Poner en marcha Nexus Edge: requisitos, el primer arranque, los ajustes, el hardware, las copias y las actualizaciones."
+description: "Poner en marcha Rasbora: requisitos, el primer arranque, los ajustes, el hardware, las copias y las actualizaciones."
 order: 9
 ---
 

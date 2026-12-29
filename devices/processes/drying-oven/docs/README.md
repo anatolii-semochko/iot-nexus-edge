@@ -22,7 +22,7 @@ line.
 ## With the oven's own PLC (`oven.control: "plc"`, 2026-12-18)
 
 The oven may have its own controller - the usual split of a plant (ISA-95 levels 1-2 in the PLC, level 2-3 in
-Nexus Edge): the PLC switches the heater by the band and trips it on over-temperature even without Nexus Edge;
+Rasbora): the PLC switches the heater by the band and trips it on over-temperature even without Rasbora;
 the process writes the set point (`oven.devices.setpoint` - a `setpoint` device, AUTO) and reads the heater's
 state (`devices.heater`, read-only then) and the trip (`devices.trip`). The model keeps only the chamber's physics
 (a simulated node: its temperature written over the bus as the probe would). Warnings: the PLC not answering (the

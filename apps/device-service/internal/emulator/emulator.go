@@ -1,7 +1,7 @@
 // Package emulator is the device emulator (cmd/device-emulator, iot
 // PLAN_SIMULATION.md 2026-12-21): devices that stand in for real ones on their
 // real protocol, built from their descriptions - a Library node type's
-// node.yaml - so a master (Nexus Edge, or any other tool) can't tell them from
+// node.yaml - so a master (Rasbora, or any other tool) can't tell them from
 // the real thing. A line is one listener (a Modbus TCP port ...) with the
 // devices behind it. The model of the world gives the devices what they
 // measure over the emulator's own HTTP channel (the field side), and can make

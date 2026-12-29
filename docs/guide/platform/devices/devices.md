@@ -81,7 +81,7 @@ Whether a physical device answers is its standard state in EdgeX - **UP** or
 - **A node that repeats a heartbeat** (a CANopen node's 700h + node-ID, the
   platform's own nodes' heartbeat frame): silent longer than its consumer
   time - its devices DOWN, its next frame - UP. A CANopen node that booted
-  again (boot-up, pre-operational) is started again - Nexus Edge is the bus's
+  again (boot-up, pre-operational) is started again - Rasbora is the bus's
   NMT master.
 - **A network node on MQTT**: its Last Will - `offline` on its status topic,
   published by the broker when the node vanishes - its devices DOWN; `online`
@@ -89,5 +89,5 @@ Whether a physical device answers is its standard state in EdgeX - **UP** or
 
 A DOWN device has no value meanwhile (the list shows "-") and its last error
 says why. Its node's status follows (Nodes), and so does what a SCADA reads
-from Nexus Edge - each interface in its own standard (Communication,
+from Rasbora - each interface in its own standard (Communication,
 Interfaces).

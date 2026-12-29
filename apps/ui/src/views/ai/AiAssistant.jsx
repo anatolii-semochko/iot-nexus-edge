@@ -12,7 +12,7 @@ import { formatSmartDateTime } from '../../utils/format'
 import { t } from 'src/i18n'
 
 /**
- * AI Assistant - the messenger (Nexus Edge AI Assistant, stage 5; nexus-edge-aquarium
+ * AI Assistant - the messenger (Rasbora AI Assistant, stage 5; nexus-edge-aquarium
  * AGENTS_TO_DO.md 2026-10-16/17; reworked 2026-10-24). Left - your conversations; right - the open
  * one (`components/ai/AiConversation` - the start by tiles, the turns, the composer). Scheduled runs
  * (the calendar) are in everyone's list, marked; an admin may continue one; a shared one (the star -

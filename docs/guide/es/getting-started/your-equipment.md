@@ -1,9 +1,9 @@
 ---
 title: "Su equipo"
-description: "Cómo una máquina, un sensor o una instalación entera entra en Nexus Edge: de su tipo en la Biblioteca al hardware real."
+description: "Cómo una máquina, un sensor o una instalación entera entra en Rasbora: de su tipo en la Biblioteca al hardware real."
 ---
 
-Nexus Edge no pide sustituir lo que ya funciona. Una prensa, un compresor, una
+Rasbora no pide sustituir lo que ya funciona. Una prensa, un compresor, una
 bomba de calor o un acuario siguen como están; a su alrededor llegan los
 sensores y los actuadores con los que el sistema los ve y los maneja, y un nodo
 que habla por ellos. El camino es el mismo para una máquina que para una

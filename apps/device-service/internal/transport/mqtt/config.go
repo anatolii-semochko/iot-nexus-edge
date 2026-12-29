@@ -85,7 +85,7 @@ func serviceConfigFromEnv() (serviceConfig, error) {
 //	  node: "ai-camera-01"      # required - the node's own topic segment
 //	  device: "image-caster"    # optional - defaults to the EdgeX device name
 //
-// Every NexusEdge device is atomic (exactly one resource, one value), so
+// Every Rasbora device is atomic (exactly one resource, one value), so
 // topics are per device, not per resource: see topics.go.
 type deviceConfig struct {
 	Node   string

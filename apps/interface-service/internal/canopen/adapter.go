@@ -8,15 +8,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/adapter"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/api"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/values"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/adapter"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/api"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/values"
 )
 
 // Kind is the process kind whose config is a CANopen node.
 const Kind = "canopen-device"
 
-// API is what the adapter needs of the Nexus Edge API.
+// API is what the adapter needs of the Rasbora API.
 type API interface {
 	Processes(ctx context.Context, kind string) ([]api.Process, error)
 	Commander

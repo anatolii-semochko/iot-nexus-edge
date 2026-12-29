@@ -4,7 +4,7 @@ description: "What works the same on every page - tables, filters, long lists, p
 order: 1
 ---
 
-Every page of Nexus Edge is built from the same parts. What is written here
+Every page of Rasbora is built from the same parts. What is written here
 holds everywhere, so the other pages describe only what is their own.
 
 ## Tables and filters

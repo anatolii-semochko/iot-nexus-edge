@@ -4,11 +4,12 @@
 // heartbeatTimeoutMs), where the device-service watches it and sets the OperatingState. Run at start:
 // EdgeX never updates an existing device's protocols from its yaml, so a node installed before (the
 // demo's, a project's on its Pi) gets it here - only what is missing, what an installer set stays.
+// The TPDO of a CANopen node's sample numbers (bus.samples) the same way (samplesPdo).
 
 import { pool } from "./db.js";
 import { getEdgeXDeviceProtocols, updateEdgeXDeviceProtocols } from "./edgex.js";
 import { logger } from "./logger.js";
-import { withNodeHeartbeat } from "./nodeHeartbeat.js";
+import { withNodeHeartbeat, withNodeSamples } from "./nodeHeartbeat.js";
 import { nodeTypeOf } from "./registry.js";
 
 type Heartbeat = { canId?: string | number; timeoutMs?: number };
@@ -18,20 +19,21 @@ export async function reconcileNodeHeartbeats(): Promise<void> {
     `SELECT n.type, n.bus_config, d.edgex_device_name FROM nodes n JOIN devices d ON d.node_id = n.id
      WHERE d.backend = 'physical' AND d.edgex_device_name IS NOT NULL`,
   );
-  const typeHeartbeat = new Map<string, Heartbeat | undefined>();
+  const typeBus = new Map<string, { heartbeat?: Heartbeat; samples?: { tpdo?: number } } | undefined>();
   let updated = 0;
   for (const row of rows) {
-    if (!typeHeartbeat.has(row.type)) {
+    if (!typeBus.has(row.type)) {
       const nodeType = await nodeTypeOf(row.type).catch(() => null);
-      typeHeartbeat.set(row.type, nodeType?.bus?.heartbeat);
+      typeBus.set(row.type, nodeType?.bus);
     }
-    const heartbeat = row.bus_config?.heartbeat ?? typeHeartbeat.get(row.type);
-    if (!heartbeat?.timeoutMs) continue;
+    const heartbeat = row.bus_config?.heartbeat ?? typeBus.get(row.type)?.heartbeat;
+    const samples = typeBus.get(row.type)?.samples;
+    if (!heartbeat?.timeoutMs && !samples?.tpdo) continue;
     try {
       const protocols = await getEdgeXDeviceProtocols(row.edgex_device_name);
       const transport = protocols?.transport;
       if (!protocols || !transport || (transport.type !== "can" && transport.type !== "canopen")) continue;
-      const next = withNodeHeartbeat(transport, heartbeat)!;
+      const next = withNodeSamples(withNodeHeartbeat(transport, heartbeat), samples)!;
       // nothing missing - left alone (key order aside; an update would make the device-service reload it)
       if (Object.keys(next).every((k) => String(next[k]) === String(transport[k]))) continue;
       await updateEdgeXDeviceProtocols(row.edgex_device_name, { ...protocols, transport: next });

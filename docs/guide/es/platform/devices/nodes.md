@@ -51,3 +51,16 @@ La alarma de un nodo vigilado la lanza Heartbeating Control (Procesos):
 **Algunos dispositivos caídos** y **Todos los dispositivos caídos**, cada uno
 apagado o con un nivel de mensaje, sin tiempo propio. El mensaje dice cuántos
 dispositivos del nodo no responden.
+
+## Qué se perdió durante un corte
+
+Algunos nodos numeran sus muestras (`bus.samples` en su tipo). Al desplegar la
+fila de uno de ellos se ve:
+
+- **Muestras perdidas en 24 h** - el nodo las tomó, pero nunca llegaron;
+- **Reinicios en 24 h** - el nodo arrancó de nuevo, no solo perdió la conexión;
+- los últimos cortes: desde cuándo, hasta cuándo y cuántas muestras se
+  perdieron.
+
+El sistema cuenta las muestras perdidas, pero no las recupera: el nodo no las
+guarda. No se puede saber cuántas tomó justo antes de reiniciarse.

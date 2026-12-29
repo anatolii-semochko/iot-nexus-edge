@@ -1,6 +1,6 @@
 // A target project's own roots (B2 - iot AGENTS_TO_DO.md 2026-10-17): its
 // plugins, its migrations - one directory or several (a project built on
-// another project's packages: the Nexus Edge Demo on the aquarium's).
+// another project's packages: the Rasbora Demo on the aquarium's).
 // An env value is a comma-separated list of "label=path" or "path"; the
 // order is the order of loading (a dependency first). The first root's
 // label defaults to `firstLabel` (compatible with the single-root days -

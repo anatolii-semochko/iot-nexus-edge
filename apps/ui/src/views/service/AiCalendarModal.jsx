@@ -26,9 +26,9 @@ import { formatSmartDateTime } from '../../utils/format'
 import { t } from 'src/i18n'
 
 /**
- * An instance's calendar (Nexus Edge AI Assistant, stage 7 - api
+ * An instance's calendar (Rasbora AI Assistant, stage 7 - api
  * ai/calendar.ts): its scheduled runs - each on / off, the work type (of
- * those its DNP / Nexus Edge declares in `scheduledTypes`), the repeat
+ * those its DNP / Rasbora declares in `scheduledTypes`), the repeat
  * (day / week + weekday / month + day / year + month and day / every N
  * hours from the time to the day's end - 2026-10-25; a day past a
  * shorter month's end - its last day), the local time. A run is a

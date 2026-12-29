@@ -1,4 +1,4 @@
-module github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service
+module github.com/anatolii-semochko/rasbora/apps/interface-service
 
 go 1.25.0
 

@@ -1,6 +1,6 @@
 ---
 title: "Betrieb"
-description: "Nexus Edge betreiben - Voraussetzungen, der erste Start, die Einstellungen, die Hardware, Sicherungen und Updates."
+description: "Rasbora betreiben - Voraussetzungen, der erste Start, die Einstellungen, die Hardware, Sicherungen und Updates."
 order: 9
 ---
 

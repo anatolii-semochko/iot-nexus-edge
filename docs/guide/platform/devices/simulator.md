@@ -17,12 +17,12 @@ A simulation has two parts, as in hardware-in-the-loop testing:
 
 - **The model of the world** - the simulation processes: what the plant does
   (the oven heats, the shop draws power, a meter counts).
-- **The devices** - where the model's values meet Nexus Edge. Two kinds:
-  - **Virtual devices** - a value without a protocol, kept by Nexus Edge
+- **The devices** - where the model's values meet Rasbora. Two kinds:
+  - **Virtual devices** - a value without a protocol, kept by Rasbora
     itself: quick for a large demo or a computed value.
   - **Emulated devices** - the **device emulator** plays the real ones on
     their real protocol (Modbus TCP and RTU, CANopen, MQTT), built from their
-    descriptions in the Library. Nexus Edge reads and writes them as on a real
+    descriptions in the Library. Rasbora reads and writes them as on a real
     installation, so a simulated and a real installation differ by the line's
     address, not by the software path - and a tool such as Wireshark or a
     Modbus client sees ordinary frames.
@@ -36,5 +36,5 @@ installation reacts. A node is simulated when the model reaches it (Nodes).
 The emulator's lines are its configuration (the deployment's): each a
 listener - a Modbus TCP port, an RS-485 line over TCP or a serial port, a CAN
 bus, an MQTT broker - with the devices behind it by their address and their
-Library type. A bus record whose **Emulator** names the line ties it to Nexus
-Edge.
+Library type. A bus record whose **Emulator** names the line ties it to Rasbora
+.

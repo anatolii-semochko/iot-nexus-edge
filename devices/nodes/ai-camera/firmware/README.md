@@ -14,7 +14,7 @@ verified on hardware; update this file after the first real run.
 ## Layout
 
 - `src/config.h` - every constant: pins, MQTT contract (topic root and
-  device names - must match NexusEdge), timings, buffers, display limits.
+  device names - must match Rasbora), timings, buffers, display limits.
   Per-installation settings are not here - see Provisioning.
 - `src/main.cpp` - the state machine (Ready / Processing / Result /
   Error), shutter handling, result handling.
@@ -35,16 +35,16 @@ verified on hardware; update this file after the first real run.
 The portal (access point `NexusCam-XXXX`) opens on first boot, when the
 saved WiFi can't be reached, when the broker address / node id are
 missing, or when the shutter is held for 3 s at power-up. It asks for
-WiFi, the NexusEdge address (the device broker host; port default 1883 -
+WiFi, the Rasbora address (the device broker host; port default 1883 -
 use the stack's `DEVICE_MQTT_HOST_PORT`, e.g. 1983 for aquarium) and the
 node id (`ai-camera-01`). Settings are stored in NVS.
 
 ## Result handling
 
-A result is accepted only while the camera is Processing. NexusEdge gives
+A result is accepted only while the camera is Processing. Rasbora gives
 the frame its id after receiving it, so the camera can't match `imageId`
 itself - instead the timeouts are ordered so the answer always arrives
-first: the AI request is capped at 25 s on NexusEdge
+first: the AI request is capped at 25 s on Rasbora
 (`AI_REQUEST_TIMEOUT_MS`), the camera waits 30 s (`RESULT_TIMEOUT_MS`). A
 result arriving outside Processing is ignored.
 

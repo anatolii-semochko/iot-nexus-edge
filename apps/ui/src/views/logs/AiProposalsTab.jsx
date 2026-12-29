@@ -8,7 +8,7 @@ import ProposalCard from '../ai/ProposalCard'
 import { t } from 'src/i18n'
 
 /**
- * Logs -> AI Proposals (Nexus Edge AI Assistant, stage 6 - api
+ * Logs -> AI Proposals (Rasbora AI Assistant, stage 6 - api
  * ai/proposals.ts): every change an agent proposed - the built-in
  * assistant's (its conversation) and an MCP client's - newest first, by
  * status. A pending one is decided here as in the messenger: Accept
@@ -16,7 +16,7 @@ import { t } from 'src/i18n'
  */
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100]
-const STATUSES = ['pending', 'applied', 'rejected', 'failed']
+const STATUSES = ['pending', 'applied', 'rejected', 'failed', 'expired']
 
 const AiProposalsTab = () => {
   const [status, setStatus] = useState('')

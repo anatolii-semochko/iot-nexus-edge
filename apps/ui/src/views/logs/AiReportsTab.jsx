@@ -16,8 +16,8 @@ import { NARROW_ONLY, SmartDateTime, WIDE_ONLY, cx } from '../../components/tabl
 import { t } from 'src/i18n'
 
 /**
- * Logs -> AI Reports (Nexus Edge AI Assistant, stage 4): what the assistant
- * reported to the Nexus Edge developers (an instance with Report on - a
+ * Logs -> AI Reports (Rasbora AI Assistant, stage 4): what the assistant
+ * reported to the Rasbora developers (an instance with Report on - a
  * defect, a gap, an improvement of the platform itself), newest first; a row
  * opens the report. Stored only - sending them anywhere comes later.
  */

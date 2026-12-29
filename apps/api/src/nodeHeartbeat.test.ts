@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { withNodeHeartbeat } from "./nodeHeartbeat.js";
+import { withNodeHeartbeat, withNodeSamples } from "./nodeHeartbeat.js";
 
 describe("withNodeHeartbeat", () => {
   it("gives a CAN node's devices its heartbeat frame and consumer time", () => {
@@ -28,5 +28,14 @@ describe("withNodeHeartbeat", () => {
       heartbeatCanId: "1",
     });
     expect(withNodeHeartbeat({ type: "mqtt" }, undefined)).toEqual({ type: "mqtt" });
+  });
+});
+
+describe("withNodeSamples", () => {
+  it("names the TPDO on a CANopen node's devices only, the installer's own kept", () => {
+    expect(withNodeSamples({ type: "canopen", nodeId: "5" }, { tpdo: 3 })).toEqual({ type: "canopen", nodeId: "5", samplesPdo: "3" });
+    expect(withNodeSamples({ type: "canopen", samplesPdo: "4" }, { tpdo: 3 })).toEqual({ type: "canopen", samplesPdo: "4" });
+    expect(withNodeSamples({ type: "can" }, { tpdo: 3 })).toEqual({ type: "can" });
+    expect(withNodeSamples({ type: "canopen" }, undefined)).toEqual({ type: "canopen" });
   });
 });

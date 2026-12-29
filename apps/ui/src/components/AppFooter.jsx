@@ -13,7 +13,7 @@ const AppFooter = () => {
       {/* a phone - the installation's copyright only (the two texts wrapped on two lines) */}
       <div className="ms-auto d-none d-sm-block">
         {/* the installation's name on the left (PROJECT_NAME), the product's on the right */}
-        <span>{t('Powered by {{product}}', { product: 'Nexus Edge' })}</span>
+        <span>{t('Powered by {{product}}', { product: 'Rasbora' })}</span>
       </div>
     </CFooter>
   )

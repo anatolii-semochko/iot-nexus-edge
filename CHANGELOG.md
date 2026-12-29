@@ -1,7 +1,30 @@
 # Changelog
 
-The notable changes of Nexus Edge, newest first. The dated decisions behind
+The notable changes of Rasbora (Nexus Edge until 2026-12-28), newest first. The dated decisions behind
 them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
+
+## Unreleased
+
+- **A new name: Rasbora** (2026-12-28), formerly Nexus Edge. What people read changed - the interface, the
+  documentation, the assistant, the names in the protocols (the OPC UA namespace `urn:rasbora`: set `OPCUA_NAMESPACE_URI` to keep the earlier one for existing clients). The internal names stay: the `nexus-edge` folders and
+  containers, the `NEXUS_EDGE_*` variables, the `@nexus-edge/*` packages, the EdgeX profiles.
+- **A device that comes back gets its current value at once** (2026-12-28) - in both modes: a value set by hand
+  survives a node's restart, one released while the node was away doesn't linger. A manual value is also repeated every
+  `MANUAL_REASSERT_MS` (60 s); an automatic one is written only while its process runs (`AUTO_VALUE_FRESH_MS`).
+- **A release to AUTO no longer repeats a dose** - a timed output (a dosing pump, a valve) got its last automatic
+  window again; now it is switched off and waits for its process. Types and devices whose write is an action:
+  `writeIsAction` / `releaseValue` in `library.json`.
+- **An AI proposal expires, and is checked again before it is applied** (2026-12-28) - a command waits 15 minutes, a
+  setting a day. On Accept the system reads again the readings the proposal stood on, the process's state and its
+  alarms: something changed - the card shows what, and the person applies it anyway or rejects it.
+- **Limits for the AI** (2026-12-28) - per process and setting: from, to, the largest step in one change, or not for the
+  AI at all; narrower than the package's range and only for the AI, whichever assistant asks (Service -> Config -> AI ->
+  Limits).
+- **Lost samples are counted** (2026-12-29) - a CANopen node may number its samples and name each of its starts; after a
+  lost connection Nodes shows how many samples didn't arrive and whether the node restarted. The weather node
+  (firmware 2.1, not tried on a board yet) and the emulated compressor do; the emulator can now cut a node's cable.
+- **The assistant doesn't stop at a wrong name** - the tools `process.metrics` and `config.get` say what to ask next,
+  and give the defaults of a config section nobody has changed yet.
 
 ## 1.1.0 - the metal shop, the Control Node, the light on CAN, public readiness (2026-12-13)
 

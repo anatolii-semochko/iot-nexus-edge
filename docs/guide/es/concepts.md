@@ -1,6 +1,6 @@
 ---
 title: "Conceptos"
-description: "Nodos, dispositivos, procesos, la biblioteca, la simulación y los mensajes: las piezas de Nexus Edge."
+description: "Nodos, dispositivos, procesos, la biblioteca, la simulación y los mensajes: las piezas de Rasbora."
 order: 3
 ---
 
@@ -21,7 +21,7 @@ dispositivo está **atrasada**.
 ## El bus y la pasarela
 
 Los nodos hablan por un bus físico (hoy CAN, MQTT para nodos de red). Una
-sola pasarela - EdgeX Foundry con el device-service de Nexus Edge - lleva cada
+sola pasarela - EdgeX Foundry con el device-service de Rasbora - lleva cada
 bus al mismo modelo, así que al resto del sistema no le importa por qué cable
 llegó un valor. Un bus nuevo es un paquete de transporte nuevo.
 

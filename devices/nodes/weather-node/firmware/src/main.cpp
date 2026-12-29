@@ -3,7 +3,7 @@
 //
 // Pure sensor station - a CANopen node since firmware 2.0 (CiA 301; iot
 // PLAN_SIMULATION.md): its heartbeat (0x700 + node-ID) is its liveness, its
-// readings go out in TPDO1 / TPDO2 (od.cpp - node.yaml `canopen`); Nexus Edge's
+// readings go out in TPDO1 / TPDO2 (od.cpp - node.yaml `canopen`); Rasbora's
 // device-service is the bus's NMT master and starts it.
 //
 // UNTESTED against real hardware as of writing - see config.h's own
@@ -11,6 +11,7 @@
 
 #include <Arduino.h>
 
+#include "boot_id.h"
 #include "can_bus.h"
 #include "canopen.h"
 #include "config.h"
@@ -22,11 +23,12 @@
 static void onFrame(uint32_t id, const uint8_t *data, uint8_t len) { coReceive(id, data, len); }
 
 void setup() {
+  const uint32_t bootId = bootIdMake();  // first - its noise from the bare ADC
   envSensorInit();
   pressureSensorInit();
   lightSensorInit();
   canBusInit();
-  odInit(CANOPEN_NODE_ID);  // the boot-up message
+  odInit(CANOPEN_NODE_ID, bootId);  // the boot-up message
 }
 
 void loop() {

@@ -2,7 +2,7 @@
 
 STM32F103C8T6 ("Blue Pill") firmware for the "НОДА КОНТРОЛЮ" watchdog
 board (AGENTS_TO_DO.md, 2026-08-09) - see `../docs/wiring.md` for the
-full pin/schematic reference and `../../../AGENTS.md` (nexus-edge, once
+full pin/schematic reference and `../../../AGENTS.md` (Rasbora, once
 documented there) for the platform-side design.
 
 ## Status
@@ -10,7 +10,7 @@ documented there) for the platform-side design.
 **Firmware 2.0, 2026-12-21** - a CANopen node (CiA 301; iot
 PLAN_SIMULATION.md) on the core's compact node library
 (`../../../firmware-lib/canopen-node`, `lib_extra_dirs`): its dictionary
-`src/od.cpp` = `../node.yaml` `canopen` (`test/host/run.sh`), Nexus Edge's
+`src/od.cpp` = `../node.yaml` `canopen` (`test/host/run.sh`), Rasbora's
 pulse an SDO write of 0x2010, the heartbeat CiA 301's. Builds (flash 52 %);
 not flashed yet - the 1.x notes below are the board's history.
 
@@ -19,7 +19,7 @@ not flashed yet - the 1.x notes below are the board's history.
 PWM on PA8 with failsafe (`fan.cpp`), INA226 power monitors
 (`power_monitor.cpp`, #2 detected at start), CAN IDs 0x306-0x30B (see
 `../docs/README.md`), DS18B20 support removed. Tested with the Raspberry
-Pi and Nexus Edge on the bus (2026-11-29): works.
+Pi and Rasbora on the bus (2026-11-29): works.
 
 **Builds and flashes clean on real hardware as of 2026-08-11** (ST-Link
 V2 clone, `st-info --probe` confirms `STM32F1xx_MD`/chipid `0x410` -
@@ -56,7 +56,7 @@ against real CAN hardware, not just theoretically per the source. No
 `sensorUpdate()` only sends on a successful read (`main.cpp:75`).
 
 **LEDs and buzzer verified live on real peripherals as of 2026-08-14**
-(physical CAN loop closed the same day - see nexus-edge's AGENTS.md
+(physical CAN loop closed the same day - see Rasbora's AGENTS.md
 section 50 for the container/CAN-bus side of that) - user-confirmed:
 LEDs behave correctly, "функціонал STM32 працюють супер".
 
@@ -89,8 +89,8 @@ silent) - confirmed live, crackle gone on all three stages.
 - `src/main.cpp` - `setup()`/`loop()`, wires every module together.
 - `src/watchdog.{h,cpp}` - the core autonomous state machine (`launched`,
   the shared "time since last pulse" clock, LED state, buzzer stage,
-  reset-attempt schedule). Has zero dependency on CAN/NexusEdge being
-  reachable - this is the part that must keep working after NexusEdge
+  reset-attempt schedule). Has zero dependency on CAN/Rasbora being
+  reachable - this is the part that must keep working after Rasbora
   itself has crashed.
 - `src/can_bus.{h,cpp}` - thin wrapper around the STM32_CAN library.
 - `src/leds.{h,cpp}`, `src/buzzer.{h,cpp}` - physical output drivers.

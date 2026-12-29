@@ -131,6 +131,23 @@ int main() {
   rx(0x60A, {0x10 | (4 << 1) | 1, 'a', 'b', 'c', 0, 0, 0, 0});
   assert(abortOf(sent[0]) == 0x05030000);
 
+  // a TPDO on the node's own event: not on the timer, once per request, none while not Operational
+  static uint32_t sample = 7;
+  static CoObject one[] = {{0x2008, 0, 4, CO_RO, &sample, nullptr}};
+  static const CoMap sampleMap[] = {{0x2008, 0}};
+  static CoTPDO onEvent[] = {{0x38A, 100, 1, sampleMap, 0, true}};
+  static uint16_t noHeartbeat = 0;
+  coInit(10, one, 1, onEvent, 1, &noHeartbeat, send);
+  sent.clear();
+  coSendTpdo(0);
+  rx(0x000, {0x01, 10});
+  coProcess(10000);
+  assert(sent.empty());
+  coSendTpdo(0);
+  coProcess(10001);
+  coProcess(20000);
+  assert(sent.size() == 1 && sent[0].id == 0x38A && sent[0].data[0] == 7);
+
   std::puts("canopen host test: ok");
   return 0;
 }

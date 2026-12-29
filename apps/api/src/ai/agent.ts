@@ -13,7 +13,7 @@ import { aiAgentPrincipal, cutAccess } from "./agentAccess.js";
 import type { Subject } from "./subjects.js";
 import type { ChatMessage, ChatToolSpec, ToolCall } from "./vision.js";
 
-// The agent (Nexus Edge AI Assistant, stage 4 - nexus-edge-aquarium
+// The agent (Rasbora AI Assistant, stage 4 - nexus-edge-aquarium
 // AGENTS_TO_DO.md 2026-10-17): a conversation about one instance and work
 // type, through the instance's connection.
 // - The system prompt: the packs (prompts.ts) + who / what / when + the
@@ -92,7 +92,7 @@ async function systemPromptOf(instance: Instance, workType: string, subject: Sub
   const manifest = instance.processId === null ? null : await manifestForKind(instance.kind);
   const packs = await systemPromptFor(workType, manifest);
   if (!packs) throw new AgentError(`no prompt for the work type "${workType}"`);
-  let entity = "Entity: the whole Nexus Edge system.";
+  let entity = "Entity: the whole Rasbora system.";
   if (instance.processId !== null) {
     // its group - the processes on its node and the node's children (an aquarium's modules)
     const group = (

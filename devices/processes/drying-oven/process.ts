@@ -76,7 +76,7 @@ interface OvenConfig {
     // "process" (default) - the band here, the heater written; "plc" - the oven's own controller does it
     control?: "process" | "plc";
     // `probe` - the chamber's probe on its own I/O (2026-12-21, iot PLAN_SIMULATION.md stage 4): the model gives
-    // the probe its temperature and the oven's PLC reads it, as on a real oven; `temperature` - what Nexus Edge
+    // the probe its temperature and the oven's PLC reads it, as on a real oven; `temperature` - what Rasbora
     // reads (the PLC's). Without a probe the model's temperature goes to `temperature` itself.
     devices?: { temperature?: number; probe?: number; heater?: number; power?: number; setpoint?: number; trip?: number };
   };

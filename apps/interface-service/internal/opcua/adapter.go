@@ -16,15 +16,15 @@ import (
 	"github.com/gopcua/opcua/server"
 	"github.com/gopcua/opcua/ua"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/adapter"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/api"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/values"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/adapter"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/api"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/values"
 )
 
 // Kind is the process kind whose config is a part of the OPC UA address space.
 const Kind = "opcua-server"
 
-// API is what the adapter needs of the Nexus Edge API.
+// API is what the adapter needs of the Rasbora API.
 type API interface {
 	Processes(ctx context.Context, kind string) ([]api.Process, error)
 	Command(ctx context.Context, actingProcess, deviceID int, value any) error
@@ -77,9 +77,9 @@ func New(a API, cache *values.Cache, log *slog.Logger, o Options) *Adapter {
 	opts := []server.Option{
 		server.EnableSecurity("None", ua.MessageSecurityModeNone),
 		server.EnableAuthMode(ua.UserTokenTypeAnonymous),
-		server.ServerName("Nexus Edge"),
-		server.ManufacturerName("Nexus Edge"),
-		server.ProductName("Nexus Edge interface-service"),
+		server.ServerName("Rasbora"),
+		server.ManufacturerName("Rasbora"),
+		server.ProductName("Rasbora interface-service"),
 		server.EndPoint("0.0.0.0", o.Port), // the first - where it listens
 	}
 	for _, h := range o.Advertise {

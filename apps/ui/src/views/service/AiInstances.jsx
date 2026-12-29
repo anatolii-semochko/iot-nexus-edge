@@ -15,10 +15,11 @@ import {
 } from '@coreui/react'
 import { api } from '../../api/client'
 import AiCalendarModal from './AiCalendarModal'
+import AiLimitsModal from './AiLimitsModal'
 import { t } from 'src/i18n'
 
 /**
- * Service -> Config -> AI -> Instances (Nexus Edge AI Assistant, stage 2):
+ * Service -> Config -> AI -> Instances (Rasbora AI Assistant, stage 2):
  * the whole system first (built in), then the DNP instances whose DNP
  * declares the assistant (its plugin.json `ai`). Each: the connection it
  * uses (empty - the assistant is off for it), its access levels - Read
@@ -26,7 +27,8 @@ import { t } from 'src/i18n'
  * confirm (a person accepts each change) / auto (done by `ai-agent`);
  * Report on / off - and whether its conversations are logged. Saved at
  * once. Calendar - only where the DNP declares scheduled work (stage 7 -
- * AiCalendarModal.jsx).
+ * AiCalendarModal.jsx). Limits - how far the AI may change the settings
+ * (AiLimitsModal.jsx); there while Config is on.
  */
 
 const LEVELS = [
@@ -56,6 +58,7 @@ const AiInstances = ({ connections }) => {
   const [instances, setInstances] = useState(null)
   const [error, setError] = useState(null)
   const [calendarOf, setCalendarOf] = useState(null)
+  const [limitsOf, setLimitsOf] = useState(null)
   useEffect(() => {
     api
       .listAiInstances()
@@ -200,7 +203,19 @@ const AiInstances = ({ connections }) => {
                     aria-label={t('{{name}} - logs', { name: i.name })}
                   />
                 </CTableDataCell>
-                <CTableDataCell className="text-end">
+                <CTableDataCell className="text-end text-nowrap">
+                  {i.access.config !== 'off' && (
+                    <CButton
+                      size="sm"
+                      color="secondary"
+                      variant="outline"
+                      className="me-1"
+                      title={t('How far the AI may change the settings')}
+                      onClick={() => setLimitsOf(i)}
+                    >
+                      {t('Limits')}
+                    </CButton>
+                  )}
                   {i.scheduledTypes.length > 0 && (
                     <CButton
                       size="sm"
@@ -219,6 +234,7 @@ const AiInstances = ({ connections }) => {
         </CTableBody>
       </CTable>
       {calendarOf && <AiCalendarModal instance={calendarOf} onClose={() => setCalendarOf(null)} />}
+      {limitsOf && <AiLimitsModal instance={limitsOf} onClose={() => setLimitsOf(null)} />}
     </>
   )
 }

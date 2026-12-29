@@ -1,7 +1,7 @@
 /**
  * Set point - atomic numeric actuator, independent library Device type (AGENTS.md section 7/30/32; iot
  * AGENTS_TO_DO.md 2026-12-18 - the Modbus plan's stage 4, the demo's oven PLC). The target a controller holds
- * its process at - a PLC's temperature set point, a drive's speed reference: Nexus Edge writes it (AUTO from a
+ * its process at - a PLC's temperature set point, a drive's speed reference: Rasbora writes it (AUTO from a
  * process, MANUAL by a person), the controller does the control itself. One Float32 value; its unit is the
  * device's (capabilities `unit`), its range the controller's (`min` / `max` where a project knows them).
  *

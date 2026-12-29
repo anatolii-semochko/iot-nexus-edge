@@ -16,12 +16,12 @@ COPY devices devices
 # the user guide - the Docs page renders it (docs/guide, one source with the site and the AI)
 COPY docs/guide docs/guide
 # UI branding (extension points design, AGENTS_TO_DO.md 2026-07-29 "Фаза В") -
-# defaults to "NexusEdge" for this repo's own build; a target project's
+# defaults to "Rasbora" for this repo's own build; a target project's
 # own apps/ui/Dockerfile passes its own name as a build arg. Read by
 # both src/projectName.js (import.meta.env) and index.html's
 # %VITE_PROJECT_NAME% placeholder - Vite sources both from this same
 # process.env var at build time.
-ARG VITE_PROJECT_NAME="Nexus Edge"
+ARG VITE_PROJECT_NAME="Rasbora"
 ENV VITE_PROJECT_NAME=$VITE_PROJECT_NAME
 # Deployment environment (AGENTS_TO_DO.md 2026-09-25) - the stack's own
 # NODE_ENV, passed by docker-compose as a build arg and read by

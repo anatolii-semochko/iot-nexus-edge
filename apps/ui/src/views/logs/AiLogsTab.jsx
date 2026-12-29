@@ -18,7 +18,7 @@ import { NarrowFields, SmartDateTime, WIDE_ONLY, cx } from '../../components/tab
 import { t } from 'src/i18n'
 
 /**
- * Logs -> AI (Nexus Edge AI Assistant, stage 4; api ai/agent.ts): every
+ * Logs -> AI (Rasbora AI Assistant, stage 4; api ai/agent.ts): every
  * conversation with the assistant, newest first - the instance, the work
  * type, who, the model, the questions / tool calls / tokens. A row opens
  * its full payload: the system prompt it ran with, each message, each tool

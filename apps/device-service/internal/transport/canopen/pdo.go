@@ -3,9 +3,10 @@ package canopen
 import (
 	"encoding/binary"
 	"fmt"
+	"math/rand/v2"
 	"time"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/can"
 )
 
 // PDOs (CiA 301): a node sends its process data unasked - a TPDO is one CAN
@@ -35,6 +36,11 @@ type TPDO struct {
 	CobID  uint32
 	Event  time.Duration // the event timer - how often it is sent
 	Map    []MapEntry
+	// Boot, Samples - mapped UNSIGNED32 objects the node keeps itself (nil - none):
+	// another random value after every start; the sample number, one more at each
+	// event timer - off the bus too, a node samples whether anybody listens or not
+	Boot    *MapEntry
+	Samples *MapEntry
 }
 
 // AddTPDO declares a TPDO: its communication (0x1800 + n - 1: COB-ID, transmission
@@ -58,6 +64,7 @@ func (s *Server) AddTPDO(p TPDO) error {
 	}
 	s.mu.Lock()
 	s.tpdos = append(s.tpdos, p)
+	s.startCounting(p)
 	s.mu.Unlock()
 	return nil
 }
@@ -75,6 +82,28 @@ func (s *Server) tpdoFrame(p TPDO) (can.Frame, bool) {
 		data = append(data, o.Data...)
 	}
 	return can.Frame{ID: p.CobID, Data: data}, true
+}
+
+// countSample is the TPDO's next sample number.
+func (s *Server) countSample(p TPDO) {
+	if p.Samples == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if o, ok := s.objects[key(p.Samples.Index, p.Samples.Sub)]; ok && len(o.Data) == 4 && s.fault.Mode != FaultSilent {
+		o.Data = binary.LittleEndian.AppendUint32(nil, binary.LittleEndian.Uint32(o.Data)+1)
+	}
+}
+
+// startCounting - the node starts: another boot ID, its samples from the first. Under s.mu.
+func (s *Server) startCounting(p TPDO) {
+	if p.Boot != nil {
+		s.objects[key(p.Boot.Index, p.Boot.Sub)] = &Object{Data: binary.LittleEndian.AppendUint32(nil, rand.Uint32()), ReadOnly: true}
+	}
+	if p.Samples != nil {
+		s.objects[key(p.Samples.Index, p.Samples.Sub)] = &Object{Data: make([]byte, 4), ReadOnly: true}
+	}
 }
 
 // sendTPDOs sends each TPDO every its event timer while the node is
@@ -95,7 +124,8 @@ func (s *Server) sendTPDOs(stop <-chan struct{}) {
 				case <-stop:
 					return
 				case <-t.C:
-					if s.State() != StateOperational || s.CurrentFault().Mode == FaultSilent {
+					s.countSample(p)
+					if s.State() != StateOperational || s.gone() {
 						continue
 					}
 					if f, ok := s.tpdoFrame(p); ok {

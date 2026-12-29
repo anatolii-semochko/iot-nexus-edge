@@ -1,7 +1,7 @@
 # EdgeX Foundry, Palau release (4.0.2), no-security profile.
 #
 # Trimmed to the minimum service set needed as a protocol/hardware
-# abstraction layer for NexusEdge: core-metadata, core-data, core-command,
+# abstraction layer for Rasbora: core-metadata, core-data, core-command,
 # core-keeper (registry/config), plus their required dependencies
 # (core-common-config-bootstrapper, EdgeX's own Postgres instance, and the
 # mosquitto broker core-keeper uses as its internal message bus).
@@ -217,7 +217,7 @@ services:
       WRITABLE_LOGLEVEL: ${EDGEX_LOG_LEVEL:-WARN}
       EDGEX_SECURITY_SECRET_STORE: "false"
       SERVICE_HOST: edgex-core-data
-      # Nexus Edge keeps its own history and reads values live (core-command) or from its cache - EdgeX's
+      # Rasbora keeps its own history and reads values live (core-command) or from its cache - EdgeX's
       # stored events are never read; storing every one cost ~40 % of a core on a small server
       # (iot PERF_PROD_2026-11-05.md). Applied by the bootstrap on a fresh stack only - on a running
       # one: keeper key edgex/v4/core-data/Writable/PersistData = false.

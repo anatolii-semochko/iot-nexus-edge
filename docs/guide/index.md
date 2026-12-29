@@ -1,10 +1,10 @@
 ---
-title: "Nexus Edge"
-description: "What Nexus Edge is, how it is built, and where to start."
+title: "Rasbora"
+description: "What Rasbora is, how it is built, and where to start."
 order: 1
 ---
 
-Nexus Edge runs real equipment on site - energy, heating, aquariums, any
+Rasbora runs real equipment on site - energy, heating, aquariums, any
 automated system - and learns from its own data, with an AI assistant at
 every step. It is one platform with layers that share the same data: the
 devices and their buses, the model of the installation, the processes that
@@ -20,4 +20,4 @@ control, the simulator, the web interface and the AI.
 - **Adding your own devices and processes** - [Extending](extending/).
 - **Installing and running** - [Operations](operations/).
 
-Nexus Edge - the platform, its modules and the ideas behind them - is designed and built by Anatolii Semochko. The core is open under Apache-2.0.
+Rasbora - the platform, its modules and the ideas behind them - is designed and built by Anatolii Semochko. The core is open under Apache-2.0.

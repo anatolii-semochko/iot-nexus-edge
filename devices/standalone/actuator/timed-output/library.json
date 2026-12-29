@@ -1,5 +1,7 @@
 {
   "id": "device-timed-output",
+  "writeIsAction": true,
+  "releaseValue": 0,
   "name": "Timed output",
   "description": "Output that turns itself off - a command is an on-window in milliseconds, the node ends it on its own.",
   "auditAuto": "transition"

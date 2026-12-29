@@ -62,7 +62,7 @@ func build(maps []*Map) *tree {
 	return t
 }
 
-// namespace is the server's "Nexus Edge" namespace (server.NameSpace).
+// namespace is the server's "Rasbora" namespace (server.NameSpace).
 type namespace struct {
 	srv *server.Server
 	uri string
@@ -80,9 +80,9 @@ func (ns *namespace) Node(*ua.NodeID) *server.Node        { return nil }
 func (ns *namespace) Objects() *server.Node {
 	return server.NewNode(ua.NewNumericNodeID(ns.idx, id.ObjectsFolder), map[ua.AttributeID]*ua.DataValue{
 		ua.AttributeIDNodeClass:     server.DataValueFromValue(uint32(ua.NodeClassObject)),
-		ua.AttributeIDBrowseName:    server.DataValueFromValue(&ua.QualifiedName{NamespaceIndex: ns.idx, Name: "NexusEdge"}),
-		ua.AttributeIDDisplayName:   server.DataValueFromValue(attrs.DisplayName("Nexus Edge", "")),
-		ua.AttributeIDDescription:   server.DataValueFromValue(attrs.DisplayName("Nexus Edge - the exported device values", "")),
+		ua.AttributeIDBrowseName:    server.DataValueFromValue(&ua.QualifiedName{NamespaceIndex: ns.idx, Name: "Rasbora"}),
+		ua.AttributeIDDisplayName:   server.DataValueFromValue(attrs.DisplayName("Rasbora", "")),
+		ua.AttributeIDDescription:   server.DataValueFromValue(attrs.DisplayName("Rasbora - the exported device values", "")),
 		ua.AttributeIDEventNotifier: server.DataValueFromValue(int16(0)),
 	}, nil, nil)
 }

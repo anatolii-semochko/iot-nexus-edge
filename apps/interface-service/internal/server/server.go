@@ -18,16 +18,16 @@ import (
 
 	mb "github.com/simonvetter/modbus"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/adapter"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/api"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/exportmap"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/values"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/adapter"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/api"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/exportmap"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/values"
 )
 
 // Kind is the process kind whose config is an export map.
 const Kind = "modbus-server"
 
-// API is what the server needs of the Nexus Edge API (api.Client; a fake in tests).
+// API is what the server needs of the Rasbora API (api.Client; a fake in tests).
 type API interface {
 	Processes(ctx context.Context, kind string) ([]api.Process, error)
 	Command(ctx context.Context, actingProcess, deviceID int, value any) error
@@ -257,7 +257,7 @@ func (s *Server) read(unit uint8, client, table string, addr, quantity uint16) (
 	}
 	if down {
 		// a device behind the tag does not answer (EdgeX DOWN) - Modbus's own word for it: exception 0x0B,
-		// gateway target device failed to respond (Nexus Edge is the gateway to it)
+		// gateway target device failed to respond (Rasbora is the gateway to it)
 		return nil, s.fail(st, false, mb.ErrGWTargetFailedToRespond)
 	}
 	if missing {

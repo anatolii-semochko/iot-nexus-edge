@@ -62,7 +62,7 @@ firmware's `src/od.cpp`, checked against it by `firmware/test/host/run.sh`):
 | 0x180 + node-ID | node -> Raspberry | TPDO1: temperature (REAL32 C), humidity (REAL32 %) - the AHT20, every 2 s |
 | 0x280 + node-ID | node -> Raspberry | TPDO2: pressure (REAL32 hPa) - the BMP280, the raw light (UNSIGNED16) - every 1 s |
 
-PDOs flow in the Operational state only - Nexus Edge's device-service (the
+PDOs flow in the Operational state only - Rasbora's device-service (the
 bus's NMT master) starts the node. The 1.x frames (0x310 - 0x313) are gone.
 
 ## I2C sensors (AHT20 + BMP280, shared bus)

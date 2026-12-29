@@ -6,7 +6,7 @@ explanation.
 
 ## Using it
 
-1. Copy this folder into your target project, e.g. via nexus-edge's
+1. Copy this folder into your target project, e.g. via Rasbora's
    `scripts/add-process-kind.sh example-threshold-monitor <target-project-path> <your-kind-name>`.
 2. Rename the `register("example-threshold-monitor", ...)` call in the
    copied `process.ts` to your own kind name (must match the `kind`
@@ -23,7 +23,7 @@ explanation.
    ```
 5. Restart the orchestrator so it loads the new plugin file
    (`loadProcessPlugins()` only scans `EXTRA_PROCESS_PLUGINS_DIR` once at
-   startup - see nexus-edge's AGENTS.md section 51). The Processes page
+   startup - see Rasbora's AGENTS.md section 51). The Processes page
    flags a row as "pending restart" until then.
 
 ## Config

@@ -1,6 +1,6 @@
 ---
 title: "Communication"
-description: "How the installation talks: the buses and their frames, the platform's own event bus, and Nexus Edge as a Modbus device for a SCADA."
+description: "How the installation talks: the buses and their frames, the platform's own event bus, and Rasbora as a Modbus device for a SCADA."
 order: 3
 ---
 
@@ -49,14 +49,14 @@ device emulator's line) is marked **Emulated**: its devices are not hardware
 but the device emulator, which plays them on the same protocol from their
 descriptions in the Library - a meter's register map, a CANopen node's
 objects, a network node's topics - and answers as they would (an address
-outside the map is refused, a measurement can't be written). Nexus Edge talks
+outside the map is refused, a measurement can't be written). Rasbora talks
 to it exactly as to the real line; only the simulation's values take another
 way - the emulator's own channel, not the bus, as a real meter gets its
 voltage from its terminals, not from the master. Open the row: each address
 (a Modbus unit, a CANopen node, an MQTT node) with its devices and what it
 does - **Answers**, **No answer** (the master times out; a CANopen node is gone
 from the bus, a network node goes offline) or an exception (Modbus 04, 06,
-0B; a CANopen SDO abort). Nexus Edge then sees what a real failure looks like:
+0B; a CANopen SDO abort). Rasbora then sees what a real failure looks like:
 the devices DOWN, the node's status, the timeouts in the frame monitor - and
 it recovers the same way. Changing it needs the right to simulate. A bus
 without an emulator is real: no simulation writes to it.
@@ -92,7 +92,7 @@ talks too much or too little.
 
 ![The Interfaces tab: the Modbus TCP server - its export maps, its clients, the writes from outside with their result](screen:communication-interfaces)
 
-**Interfaces** - Nexus Edge seen from outside: a SCADA, a PLC or a building
+**Interfaces** - Rasbora seen from outside: a SCADA, a PLC or a building
 system reads the installation as an ordinary Modbus TCP device.
 
 - **Export maps** - each **Modbus TCP Server** process (Processes): its unit
@@ -140,7 +140,7 @@ Sparkplug device and the metric.
 ![The Interfaces tab, OPC UA: the server's endpoint, the process's folder, the writes from outside](screen:communication-opcua)
 
 **OPC UA** - the installation as an OPC UA server (`opc.tcp://<host>:4840`):
-each **OPC UA Server** process is a folder under Objects / NexusEdge, its
+each **OPC UA Server** process is a folder under Objects / Rasbora, its
 tags variables in subfolders (a "/" in a name), with their units in the
 description. A client - UaExpert, a SCADA, an MES - browses the tree, reads
 the values and subscribes to them; a change reaches it as the values are
@@ -161,7 +161,7 @@ whose every metric does not answer dies (**DDEATH**) and is born again
 **0606 0000h** (access failed due to a hardware error).
 
 **CANopen** - two ways. Inward, a device can be an object of a CANopen node's
-dictionary (the `canopen` transport): Nexus Edge reads and writes it with SDO
+dictionary (the `canopen` transport): Rasbora reads and writes it with SDO
 - a text longer than 4 bytes (a display's lines) segmented - on the same CAN
 bus as its own nodes, starts the node (NMT), and again after it reboots, and
 watches its heartbeat (700h + node-ID); a value the node sends in a TPDO is
@@ -169,7 +169,7 @@ taken from its last frame (the device's `pdo` and `pdoOffset`), with nothing
 asked on the bus - too old a frame is no value. The platform's own nodes (the
 control node, the weather station, the aquarium's light and its panel) are
 CANopen nodes since their firmware 2.0. Outward,
-each **CANopen Device** process makes Nexus Edge a CANopen node itself: its
+each **CANopen Device** process makes Rasbora a CANopen node itself: its
 tags as objects of the manufacturer area (0x2000-0x5FFF), a TPDO with chosen
 values while operational, its heartbeat - for a PLC or a machine's CANopen
 master, which imports the node's **EDS** file from this tab. A master's write

@@ -1,6 +1,6 @@
 # CANopen Device (process kind)
 
-CORE Library process kind (iot AGENTS_TO_DO.md 2026-12-18): **Nexus Edge as a CANopen node** (CiA 301) on a CAN bus -
+CORE Library process kind (iot AGENTS_TO_DO.md 2026-12-18): **Rasbora as a CANopen node** (CiA 301) on a CAN bus -
 the fourth adapter of the `interface-service` (apps/interface-service, `internal/canopen`), on the same idea as the
 Modbus TCP server, Sparkplug B and OPC UA: a map of tags over the devices, a write from outside = a person's command.
 

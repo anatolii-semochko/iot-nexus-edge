@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
 )
 
 // linkCounters is one CAN interface's traffic, kept across reopens of its
@@ -21,6 +21,8 @@ type linkCounters struct {
 	devices     map[string]struct{}
 	// ids - the devices read or written by each arbitration ID (the frame monitor's names)
 	ids map[uint32]map[string]struct{}
+	// watch - who gets every frame of an arbitration ID (Watch)
+	watch map[uint32]func(Frame, time.Time)
 }
 
 func newLinkCounters() *linkCounters {
@@ -48,6 +50,16 @@ func (c *linkCounters) devicesOf(id uint32) []string {
 		return nil
 	}
 	return transport.SortedKeys(set)
+}
+
+// watched hands a received frame to its ID's watcher.
+func (c *linkCounters) watched(f Frame, at time.Time) {
+	c.mu.Lock()
+	fn := c.watch[f.ID]
+	c.mu.Unlock()
+	if fn != nil {
+		fn(f, at)
+	}
 }
 
 func (c *linkCounters) frameIn(at time.Time) {

@@ -6,10 +6,10 @@
 //                          |                     |
 //                          +--timeout/error--> Error --shutter--> Ready
 //
-// A result is accepted only while Processing. NexusEdge assigns the frame's
+// A result is accepted only while Processing. Rasbora assigns the frame's
 // id after it arrives, so the camera can't match `imageId` itself; instead,
 // timeouts are ordered so a result always arrives before the camera gives
-// up (AI request <= 25 s on NexusEdge, RESULT_TIMEOUT_MS = 30 s here), and a
+// up (AI request <= 25 s on Rasbora, RESULT_TIMEOUT_MS = 30 s here), and a
 // result arriving outside Processing (late, or not asked for) is ignored.
 
 #include <Arduino.h>

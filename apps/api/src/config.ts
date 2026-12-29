@@ -52,6 +52,17 @@ export const config = {
   // Logger, the forbidden-state check) reads its cache - the EdgeX registration is
   // only a background sync, spread over the period. 0 - every time.
   simulatedEdgexSyncMs: Number(process.env.SIMULATED_EDGEX_SYNC_MS ?? 300000),
+  // A person's MANUAL value is written to its device again this often, and as the device comes back
+  // (valueReassert.ts). 0 - only as the person sets it and as the device comes back.
+  manualReassertMs: Number(process.env.MANUAL_REASSERT_MS ?? 60000),
+  // A device is back: its AUTO value is written at once if its process wrote it at most this long ago - longer than the
+  // orchestrator's re-assert period (ORCHESTRATOR_AUTO_REASSERT_MS), or a running process's value counts as old. 0 - not
+  // written, the device waits for the process.
+  autoValueFreshMs: Number(process.env.AUTO_VALUE_FRESH_MS ?? 150000),
+  // The nodes' sample numbers are read from the device-service this often (nodeSamples.ts; 0 - never), their breaks
+  // kept this many days (0 - forever).
+  nodeSamplesPollMs: Number(process.env.NODE_SAMPLES_POLL_MS ?? 10000),
+  nodeSampleGapsRetentionDays: Number(process.env.NODE_SAMPLE_GAPS_RETENTION_DAYS ?? 90),
   postgres: {
     host: required("POSTGRES_HOST"),
     port: Number(process.env.POSTGRES_PORT ?? 5432),
@@ -155,7 +166,7 @@ export const config = {
     mapTilesAttribution:
       process.env.MAP_TILES_ATTRIBUTION ?? "© OpenStreetMap contributors",
     mapTilesUserAgent:
-      process.env.MAP_TILES_USER_AGENT ?? "NexusEdge (IoT platform)",
+      process.env.MAP_TILES_USER_AGENT ?? "Rasbora (IoT platform)",
     mapTilesCacheSize: Number(process.env.MAP_TILES_CACHE_SIZE ?? 500),
   },
   // The nightly maintenance (maintenance.ts): logs older than
@@ -219,6 +230,12 @@ export const config = {
       .map((pair) => pair.split("="))
       .filter(([label, dir]) => label && dir)
       .map(([label, dir]) => ({ label: label.trim(), dir: dir.trim() })),
+    // how long a pending proposal may be accepted, minutes (ai/proposals.ts): a command / a switch - it answers the
+    // present; a setting, an installation, a note
+    proposalCommandTtlMin: Number(process.env.AI_PROPOSAL_COMMAND_TTL_MIN ?? 15),
+    proposalTtlMin: Number(process.env.AI_PROPOSAL_TTL_MIN ?? 1440),
+    // a reading a proposal stands on may move this much, % of its value, when the agent names no tolerance
+    basisTolerancePercent: Number(process.env.AI_BASIS_TOLERANCE_PERCENT ?? 5),
     // a tool answer's size limit, characters (the gateway cuts longer ones)
     toolMaxChars: Number(process.env.AI_TOOL_MAX_CHARS ?? 12000),
     // the agent (ai/agent.ts): model calls in one answer (each may call tools);

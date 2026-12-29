@@ -1,10 +1,12 @@
 import { dueOccurrence } from "./ai/calendarTime.js";
 import { removeOldGuestConversations } from "./access/guestSettings.js";
 import { removeEndedSessions } from "./access/session.js";
+import { expireProposals } from "./ai/proposals.js";
 import { config } from "./config.js";
 import { pool } from "./db.js";
 import { clearLogsOlderThan } from "./logCleanup.js";
 import { logger } from "./logger.js";
+import { removeOldSampleGaps } from "./nodeSamples.js";
 
 // The nightly maintenance (B1.3 - iot AGENTS_TO_DO.md 2026-10-17), checked
 // every minute, each job once a day at its local time (the calendar's rule
@@ -15,7 +17,8 @@ import { logger } from "./logger.js";
 //   GUEST_CLEANUP_AT), and the ended sessions (revoked, or idle past
 //   JWT_TIME_INVALIDATION - access/session.ts);
 // - logs older than LOG_RETENTION_DAYS (at LOG_RETENTION_AT) - every unit
-//   (logCleanup.ts), the active WEM and pending proposals kept.
+//   (logCleanup.ts), the active WEM and pending proposals kept;
+// - the breaks in the nodes' sample numbers past NODE_SAMPLE_GAPS_RETENTION_DAYS (at LOG_RETENTION_AT).
 // The time series' raw samples - a TimescaleDB retention policy
 // (SAMPLES_RETENTION_DAYS), set at start.
 
@@ -39,11 +42,17 @@ const JOBS: Job[] = [
     at: () => (config.logRetentionDays > 0 ? config.logRetentionAt : ""),
     run: () => clearLogsOlderThan(config.logRetentionDays),
   },
+  {
+    key: "maintenance.node-sample-gaps",
+    at: () => (config.nodeSampleGapsRetentionDays > 0 ? config.logRetentionAt : ""),
+    run: removeOldSampleGaps,
+  },
 ];
 
 const HHMM = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
 
 async function tick(): Promise<void> {
+  await expireProposals();
   for (const job of JOBS) {
     const at = job.at();
     if (!at) continue;

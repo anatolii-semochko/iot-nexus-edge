@@ -15,7 +15,7 @@ watchdog board (AGENTS_TO_DO.md).
 - Written every tick by the control-node's own permanent process
   (`apps/orchestrator/src/processes/controlNode.ts`) - the *other*
   heartbeat direction from `../sensor/heartbeat` (that one: node -> is
-  NexusEdge watching; this one: NexusEdge -> is the node watching). The
+  Rasbora watching; this one: Rasbora -> is the node watching). The
   two are entirely independent - confirmed with the user, AGENTS_TO_DO.md
   2026-08-09.
 
@@ -25,8 +25,8 @@ The node's firmware watches this resource's CAN arbitration ID; losing
 it for >2s (3 missed 1Hz writes, counted from the first missed one) is
 what drives the node's own autonomous yellow/red LED and buzzer
 escalation, and eventually its reset-attempt schedule - all of that logic
-lives entirely in firmware, independent of NexusEdge, since the point of
-a watchdog is to keep signaling even after NexusEdge itself has crashed.
+lives entirely in firmware, independent of Rasbora, since the point of
+a watchdog is to keep signaling even after Rasbora itself has crashed.
 See `control-node`'s node docs for the full escalation timeline and the
 CAN frame layout.
 

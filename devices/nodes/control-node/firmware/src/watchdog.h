@@ -1,8 +1,8 @@
 // The core autonomous state machine (AGENTS_TO_DO.md, 2026-08-09) - owns
 // `launched`, the single shared "elapsed since last pulse" clock, and
 // decides the current LED state / buzzer stage / whether a reset attempt
-// is due. Deliberately has NO dependency on can_bus.h or NexusEdge being
-// reachable at all - this must keep working after NexusEdge itself has
+// is due. Deliberately has NO dependency on can_bus.h or Rasbora being
+// reachable at all - this must keep working after Rasbora itself has
 // crashed, that is the entire point of this board (see main.cpp's own
 // header comment).
 #pragma once

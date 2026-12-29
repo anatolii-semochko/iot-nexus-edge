@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/adapter"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/api"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/canbus"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/adapter"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/api"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/canbus"
 )
 
 // The COB-IDs of the predefined connection set and the NMT states (CiA 301).

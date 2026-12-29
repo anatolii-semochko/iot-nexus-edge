@@ -1,10 +1,10 @@
 ---
 title: "Adding a device"
-description: "How a new device joins Nexus Edge: a type from the Library, a manufacturer's own type, the bus, the simulation and the real connection."
+description: "How a new device joins Rasbora: a type from the Library, a manufacturer's own type, the bus, the simulation and the real connection."
 order: 7
 ---
 
-Every device gets into Nexus Edge the same way, whether it is a pH probe, a
+Every device gets into Rasbora the same way, whether it is a pH probe, a
 pump, an electricity meter or a whole heat pump: the system has to know **what
 it is** (its type in the Library) and **where it is** (its bus and address).
 After that the device has a live value, history, limits, a place on the
@@ -114,8 +114,8 @@ The device publishes its value and listens for commands in two topics, the
 value is plain text (`21.5`, `true`):
 
 ```
-<root>/<node>/<device>/state   the device -> Nexus Edge
-<root>/<node>/<device>/set     Nexus Edge -> the device
+<root>/<node>/<device>/state   the device -> Rasbora
+<root>/<node>/<device>/set     Rasbora -> the device
 <root>/<node>/status           online / offline (the Last Will)
 ```
 

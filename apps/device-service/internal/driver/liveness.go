@@ -10,7 +10,7 @@ import (
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
 )
 
 // The liveness watch (PLAN_LIVENESS.md, stages 2-4): a device whose transport
@@ -20,7 +20,7 @@ import (
 // whose node announces itself (transport.PresenceSource - MQTT's Last Will)
 // follows that announcement -
 // EdgeX's own OperatingState, the same one the SDK sets for a device that
-// stops answering requests (AllowedFails). Nothing of NexusEdge's own: the
+// stops answering requests (AllowedFails). Nothing of Rasbora's own: the
 // state lives in core-metadata, its change reaches the API as core-metadata's
 // system event.
 
@@ -43,7 +43,7 @@ func livenessCheckEvery() (time.Duration, error) {
 }
 
 // watchLiveness runs until ctx ends.
-func (d *NexusDriver) watchLiveness(ctx context.Context, every time.Duration) {
+func (d *RasboraDriver) watchLiveness(ctx context.Context, every time.Duration) {
 	since := map[string]time.Time{} // device -> when its watch began (a node gets one timeout to be heard)
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
@@ -68,7 +68,7 @@ func (d *NexusDriver) watchLiveness(ctx context.Context, every time.Duration) {
 }
 
 // checkHeartbeat sets one device's OperatingState from its heartbeat; false - not watched.
-func (d *NexusDriver) checkHeartbeat(dev models.Device, now time.Time, since map[string]time.Time) bool {
+func (d *RasboraDriver) checkHeartbeat(dev models.Device, now time.Time, since map[string]time.Time) bool {
 	// a LOCKED registration is not in use (the API locks the ones no device names) - not watched,
 	// so a bus that isn't there is not knocked on every second
 	if dev.AdminState == models.Locked {

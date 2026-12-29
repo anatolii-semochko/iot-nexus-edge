@@ -12,7 +12,7 @@ import (
 
 // Config is the service's settings.
 type Config struct {
-	// APIURL is the Nexus Edge API's base URL inside the stack (http://api:8080)
+	// APIURL is the Rasbora API's base URL inside the stack (http://api:8080)
 	APIURL string
 	// ServiceToken is SERVICE_API_TOKEN - the API's internal-service credential
 	ServiceToken string
@@ -93,7 +93,7 @@ func FromEnv() (Config, error) {
 	}
 	c.OPCUANamespaceURI = strings.TrimSpace(os.Getenv("OPCUA_NAMESPACE_URI"))
 	if c.OPCUANamespaceURI == "" {
-		c.OPCUANamespaceURI = "urn:nexus-edge"
+		c.OPCUANamespaceURI = "urn:rasbora"
 	}
 	if c.APIURL == "" {
 		return c, fmt.Errorf("INTERFACE_API_URL is required")

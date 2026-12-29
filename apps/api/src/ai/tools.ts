@@ -1,3 +1,4 @@
+import { type AiLimits, defaultsOf, type SchemaNode } from "./limits.js";
 import { dayNoteInput } from "../dayNotes.js";
 import { Ajv, type ErrorObject, type ValidateFunction } from "ajv";
 
@@ -18,9 +19,10 @@ import { docSources, readDoc, searchDocs } from "./docs.js";
 import type { Instance } from "./instances.js";
 import { addDnpAction, type DnpAction } from "./dnpActions.js";
 import { aiManifests } from "./manifests.js";
+import type { BasisInput } from "./proposalBasis.js";
 import { type ProposalAccess, type ProposalOrigin, propose } from "./proposals.js";
 
-// The assistant's resource gateway (Nexus Edge AI Assistant, stage 2 -
+// The assistant's resource gateway (Rasbora AI Assistant, stage 2 -
 // nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-17): the ONLY way an agent
 // sees (and later changes) the system - a registry of tools, each with its
 // contract (name, description, JSON Schema of its input, access level), so
@@ -264,7 +266,7 @@ registerTool({
     const values = Object.fromEntries(keys.map((k) => [k, metrics[k] ?? null]));
     // a key the instance has no metric for - the model guessed it: the keys there are, so it asks again
     const unknown = keys.filter((k) => !(k in metrics));
-    return unknown.length ? { ...values, unknownKeys: unknown, availableKeys: Object.keys(metrics) } : values;
+    return unknown.length ? { ...values, unknownKeys: unknown, availableKeys: Object.keys(metrics), next: "Pick the keys you need from availableKeys and call again." } : values;
   },
 });
 
@@ -431,16 +433,24 @@ registerTool({
   async run(input, ctx) {
     const processId = processOf(input, ctx);
     if (processId === null) throw new ToolError("processId is required for the whole system");
-    const p = (await pool.query("SELECT id, name, kind, config, config_stamps FROM processes WHERE id = $1", [processId])).rows[0];
+    const p = (await pool.query("SELECT id, name, kind, config, config_stamps, ai_limits FROM processes WHERE id = $1", [processId])).rows[0];
     if (!p) throw new ToolError(`no process ${processId}`);
     const want = input.sections as string[] | undefined;
     const pick = (o: Record<string, unknown>) => (want ? Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => want.includes(k))) : o);
     // a section asked for that the config hasn't - said, with the ones it has (its fields - config.schema)
-    const missing = (want ?? []).filter((k) => !(k in (p.config ?? {})));
+    const unset = (want ?? []).filter((k) => !(k in (p.config ?? {})));
+    // never changed here - it runs on the package's defaults: said as such, "missing" made the model stop
+    const fields = ((configSchemaOf(p.kind) as SchemaNode | null)?.properties ?? {}) as Record<string, SchemaNode>;
+    const defaults = Object.fromEntries(unset.filter((k) => fields[k]).map((k) => [k, defaultsOf(fields[k])]));
+    const pickLimits = Object.fromEntries(Object.entries(p.ai_limits as AiLimits).filter(([path]) => !want || want.includes(path.split(/[.[]/)[0])));
+    const missing = unset.filter((k) => !fields[k]);
     return {
       process: { id: p.id, name: p.name, kind: p.kind },
       config: pick(p.config),
       stamps: pick(p.config_stamps),
+      ...(Object.keys(defaults).length ? { defaults, note: "defaults - sections nobody has changed yet: these values are in use" } : {}),
+      // what the AI may set here - narrower than the schema (limits.ts); a change past them is refused
+      ...(Object.keys(pickLimits).length ? { aiLimits: pickLimits } : {}),
       ...(missing.length ? { missing, sections: Object.keys(p.config ?? {}) } : {}),
     };
   },
@@ -521,14 +531,51 @@ registerTool({
 // --- the proposing tools (stage 6) ----------------------------------------------
 
 const REASON = { type: "string", minLength: 3, maxLength: 1000, description: "Why - the evidence, in the user's language; the person deciding reads it." };
+// the readings a change stands on (ai/proposalBasis.ts) - read by the system, now and again on Accept
+const BASIS = {
+  type: "array",
+  maxItems: 10,
+  description:
+    "The readings this change stands on - name every one your reason uses. The system reads them itself now and again when a person accepts: moved past `tolerance` - the person is warned. deviceId (system.overview lists them) or metric (this process's own, a single value).",
+  items: {
+    type: "object",
+    properties: {
+      deviceId: { type: "integer" },
+      metric: { type: "string", maxLength: 100 },
+      tolerance: { type: "number", minimum: 0, description: "how far a number may move with the change still right, in its unit" },
+    },
+    additionalProperties: false,
+  },
+};
+/** The named readings: of devices the caller may see, in its instance's group. */
+async function basisInput(input: Record<string, unknown>, ctx: ToolContext): Promise<BasisInput[]> {
+  const basis = (input.basis as BasisInput[] | undefined) ?? [];
+  const ids = basis.map((b) => b.deviceId).filter((id): id is number => id !== undefined);
+  if (!ids.length) return basis;
+  const [scope, group] = await Promise.all([principalScope(ctx), scopeOf({}, ctx)]);
+  const rows = (
+    await pool.query<{ id: number; node_id: number | null; in_group: boolean }>(
+      `SELECT d.id, d.node_id, ($2::int[] IS NULL OR d.node_id IN (SELECT node_id FROM processes WHERE id = ANY($2::int[]))
+              OR d.node_id IN (SELECT n.id FROM nodes n JOIN processes p ON p.node_id = n.parent_id WHERE p.id = ANY($2::int[]))) AS in_group
+         FROM devices d WHERE d.id = ANY($1::int[])`,
+      [ids, group],
+    )
+  ).rows;
+  for (const id of ids) {
+    const d = rows.find((r) => r.id === id);
+    if (!d || !d.in_group || (scope && (d.node_id === null || !scope.node(d.node_id)))) throw new ToolError(`basis: device ${id} is not one of ${ctx.instance.name}'s`);
+  }
+  return basis;
+}
 // what a proposal returns to the model - and to the person reading the conversation
 const proposalAnswer = (p: Awaited<ReturnType<typeof propose>>) => ({
   proposalId: p.id,
   status: p.status,
   ...(p.status === "pending"
     ? {
+        expiresAt: p.expiresAt,
         note: p.viaMcp
-          ? "Not applied yet - waiting for a person's Accept / Reject in Nexus Edge (Logs -> AI Proposals)."
+          ? "Not applied yet - waiting for a person's Accept / Reject in Rasbora (Logs -> AI Proposals)."
           : "Shown to the user as a card with Accept / Reject - not applied yet; don't repeat the proposal.",
       }
     : {}),
@@ -564,7 +611,7 @@ registerTool({
   name: "config.propose",
   description:
     "Propose a change of a process's config: whole top-level sections (read them with config.get, their fields with config.schema; send each changed section complete). " +
-    "Checked against the kind's schema now; applied at once or shown to the user to accept, per this instance's Config level. Propose only what the user asked for or agreed to.",
+    "Checked against the kind's schema and the AI's own limits (config.get - aiLimits: a field's min / max, its largest step in one change, locked - not yours) now; applied at once or shown to the user to accept, per this instance's Config level. Propose only what the user asked for or agreed to.",
   access: "config",
   input: {
     type: "object",
@@ -572,6 +619,7 @@ registerTool({
       processId: { type: "integer" },
       sections: { type: "object", minProperties: 1, maxProperties: 10, description: "section name -> its complete new value" },
       reason: REASON,
+      basis: BASIS,
     },
     required: ["sections", "reason"],
     additionalProperties: false,
@@ -583,7 +631,8 @@ registerTool({
     if (Object.keys(changed).length === 0) throw new ToolError("nothing changes - the sections already have these values");
     await checked(() => checkProcessConfig(p.id, changed));
     const names = Object.keys(changed);
-    const proposal = await propose(
+    const basis = await basisInput(input, ctx);
+    const proposal = await checked(() => propose(
       {
         access: "config",
         operation: "config",
@@ -595,9 +644,10 @@ registerTool({
           sections: Object.fromEntries(names.map((k) => [k, p.config[k] ?? null])),
           stamps: Object.fromEntries(names.map((k) => [k, p.config_stamps?.[k]?.at ?? null])),
         },
+        basis,
       },
       ctx,
-    );
+    ));
     return proposalAnswer(proposal);
   },
 });
@@ -662,6 +712,7 @@ registerTool({
       action: { type: "string", minLength: 1, maxLength: 100 },
       params: { type: "object", maxProperties: 30 },
       reason: REASON,
+      basis: BASIS,
     },
     required: ["action", "reason"],
     additionalProperties: false,
@@ -671,7 +722,9 @@ registerTool({
     const action = input.action as string;
     const isSwitch = action === "ON" || action === "OFF";
     if (isSwitch && !p.actions.includes(action)) throw new ToolError(`${p.name} can't be switched ${action} (its actions: ${p.actions.join(", ") || "none"})`);
-    const proposal = await propose(
+    const status = (await processRegistry.getStatus(p.id)) ?? null;
+    const basis = await basisInput(input, ctx);
+    const proposal = await checked(() => propose(
       isSwitch
         ? {
             access: "control",
@@ -680,7 +733,8 @@ registerTool({
             summary: `${p.name}: switch ${action}`,
             reason: input.reason as string,
             payload: { action },
-            before: { status: (await processRegistry.getStatus(p.id)) ?? null },
+            before: { status },
+            basis,
           }
         : {
             access: "control",
@@ -690,9 +744,10 @@ registerTool({
             reason: input.reason as string,
             payload: { action, params: (input.params as Record<string, unknown>) ?? {} },
             before: null,
+            basis,
           },
       ctx,
-    );
+    ));
     return proposalAnswer(proposal);
   },
 });
@@ -868,7 +923,7 @@ async function personOf(name: string) {
   return row;
 }
 const wholeSystemOnly = (ctx: ToolContext) => {
-  if (ctx.instance.processId !== null) throw new ToolError("access is the whole system's - ask the Nexus Edge assistant");
+  if (ctx.instance.processId !== null) throw new ToolError("access is the whole system's - ask the Rasbora assistant");
 };
 
 registerTool({

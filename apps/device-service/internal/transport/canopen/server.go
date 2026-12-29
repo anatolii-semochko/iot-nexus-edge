@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/can"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/can"
 )
 
 // NMT states as a heartbeat carries them.
@@ -57,7 +57,8 @@ type segTransfer struct {
 // Fault modes of an emulated node.
 const (
 	FaultNone   = "none"
-	FaultSilent = "silent" // the node is gone: no heartbeat, no answers (power lost, a cut cable)
+	FaultSilent = "silent" // the node lost its power: no heartbeat, no answers; back - it starts anew
+	FaultCut    = "cut"    // its cable is cut: nothing gets through, the node itself runs on
 	FaultAbort  = "abort"  // every SDO answered with the abort code (e.g. 0x06060000 - hardware)
 )
 
@@ -122,13 +123,13 @@ func (s *Server) Field(index uint16, sub uint8, data []byte) error {
 // SetFault sets (or clears - mode none) the node's fault.
 func (s *Server) SetFault(f Fault) error {
 	switch f.Mode {
-	case FaultNone, FaultSilent:
+	case FaultNone, FaultSilent, FaultCut:
 	case FaultAbort:
 		if f.Code == 0 {
 			return fmt.Errorf("an abort needs its code")
 		}
 	default:
-		return fmt.Errorf("fault mode %q: none, silent or abort", f.Mode)
+		return fmt.Errorf("fault mode %q: none, silent, cut or abort", f.Mode)
 	}
 	s.mu.Lock()
 	wasGone := s.fault.Mode == FaultSilent
@@ -137,6 +138,9 @@ func (s *Server) SetFault(f Fault) error {
 	if back {
 		// a node coming back powers up: pre-operational, its boot-up message - the NMT master starts it
 		s.state = StatePreOperational
+		for _, p := range s.tpdos {
+			s.startCounting(p)
+		}
 	}
 	s.mu.Unlock()
 	if back {
@@ -153,6 +157,12 @@ func (s *Server) CurrentFault() Fault {
 		return Fault{Mode: FaultNone}
 	}
 	return s.fault
+}
+
+// gone - nothing of the node reaches the bus, nothing reaches it.
+func (s *Server) gone() bool {
+	m := s.CurrentFault().Mode
+	return m == FaultSilent || m == FaultCut
 }
 
 // Objects is how many objects the node has.
@@ -187,7 +197,7 @@ func (s *Server) Run() error {
 				case <-stop:
 					return
 				case <-t.C:
-					if s.CurrentFault().Mode != FaultSilent {
+					if !s.gone() {
 						_ = s.link.Send(can.Frame{ID: cobHeartbeat + uint32(s.node), Data: []byte{s.State()}})
 					}
 				}
@@ -201,7 +211,7 @@ func (s *Server) Run() error {
 		}
 		switch {
 		case f.ID == cobNMT && len(f.Data) >= 2 && (f.Data[1] == s.node || f.Data[1] == 0):
-			if s.CurrentFault().Mode != FaultSilent {
+			if !s.gone() {
 				s.nmt(f.Data[0])
 			}
 		case f.ID == cobSDORx+uint32(s.node) && len(f.Data) == 8:
@@ -239,7 +249,7 @@ func abort(index uint16, sub uint8, code uint32) []byte {
 func (s *Server) sdo(req []byte) []byte {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.state == StateStopped || s.fault.Mode == FaultSilent {
+	if s.state == StateStopped || s.fault.Mode == FaultSilent || s.fault.Mode == FaultCut {
 		return nil
 	}
 	cs := req[0] >> 5

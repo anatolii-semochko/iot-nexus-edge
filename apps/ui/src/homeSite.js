@@ -14,5 +14,5 @@ export const HOME_URL = base ? base.replace(/\/*$/, '/') : ''
 export const homeUrl = (lang) =>
   HOME_URL && langs.includes(lang) ? `${HOME_URL}${lang}/` : HOME_URL
 
-/** The site's host for a label - "nexus-edge.tech". */
+/** The site's host for a label - "rasbora.org". */
 export const HOME_HOST = HOME_URL ? new URL(HOME_URL).host : ''

@@ -65,7 +65,7 @@ changelog); the Device Registry holds device *instances* (runtime).
 `devices/nodes/<type>/devices/<type>/` for node-attached devices,
 `devices/standalone/<type>/` for standalone ones.
 
-`apps/device-service` implemented: NexusDriver (EdgeX `ProtocolDriver`),
+`apps/device-service` implemented: RasboraDriver (EdgeX `ProtocolDriver`),
 SocketCAN transport (no cgo), the Virtual Node Runtime. Verified live:
 profile/device registration, resource read/write round-tripping through
 the Virtual Node Runtime. The CAN path was written but never exercised

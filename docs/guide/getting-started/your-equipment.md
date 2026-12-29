@@ -1,10 +1,10 @@
 ---
 title: "Your equipment"
-description: "How a machine, a sensor or a whole site comes into Nexus Edge - from its type in the Library to the real hardware."
+description: "How a machine, a sensor or a whole site comes into Rasbora - from its type in the Library to the real hardware."
 order: 3
 ---
 
-Nexus Edge does not ask to replace what already works. A press, a compressor,
+Rasbora does not ask to replace what already works. A press, a compressor,
 a heat pump or an aquarium stays as it is; around it come the sensors and the
 actuators the system needs to see it and act on it, and a node that speaks for
 them. The same path holds for one machine and for a whole site.

@@ -17,13 +17,13 @@ Una simulación tiene dos partes, como en las pruebas hardware in the loop:
 
 - **El modelo del mundo** - los procesos de simulación: lo que hace la planta
   (el horno calienta, el taller consume potencia, un contador cuenta).
-- **Los dispositivos** - donde los valores del modelo se encuentran con Nexus
-  Edge. De dos clases:
+- **Los dispositivos** - donde los valores del modelo se encuentran con Rasbora
+  . De dos clases:
   - **Dispositivos virtuales** - un valor sin protocolo que guarda el propio
-    Nexus Edge: rápido para una demo grande o un valor calculado.
+    Rasbora: rápido para una demo grande o un valor calculado.
   - **Dispositivos emulados** - el **emulador de dispositivos** reproduce los
     reales con su protocolo real (Modbus TCP y RTU, CANopen, MQTT), a partir de
-    sus descripciones en la Biblioteca. Nexus Edge los lee y escribe como en
+    sus descripciones en la Biblioteca. Rasbora los lee y escribe como en
     una instalación real, así que una instalación simulada y una real se
     distinguen por la dirección de la línea, no por el camino en el software -
     y Wireshark o un cliente Modbus ven tramas corrientes.
@@ -39,4 +39,4 @@ Las líneas del emulador son su configuración (la de quien despliega): cada
 una, un receptor - un puerto Modbus TCP, una línea RS-485 por TCP o un puerto
 serie, un bus CAN, un broker MQTT - con los dispositivos detrás según su
 dirección y su tipo de la Biblioteca. Un registro de bus cuyo **Emulador**
-nombra la línea la une a Nexus Edge.
+nombra la línea la une a Rasbora.

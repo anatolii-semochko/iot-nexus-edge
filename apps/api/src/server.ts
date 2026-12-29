@@ -21,6 +21,8 @@ import { runExtraMigrationsOnStart } from "./extraMigrations.js";
 import { syncLibrary } from "./libraryCatalog.js";
 import { startProcessStateBroadcastLoop } from "./processBroadcast.js";
 import { initUnreadCounts } from "./processMessages.js";
+import { startNodeSamples } from "./nodeSamples.js";
+import { startManualReassert } from "./valueReassert.js";
 import { authRoutes } from "./routes/auth.js";
 import { dashboardCardRoutes } from "./routes/dashboardCards.js";
 import { aiRoutes } from "./routes/ai.js";
@@ -164,6 +166,8 @@ export async function startApiServer(): Promise<FastifyInstance> {
   startProcessStateBroadcastLoop();
   // Device pushes (AGENTS.md section 80) - EdgeX bus -> normal reading path.
   startEdgexPushBridge();
+  startManualReassert();
+  startNodeSamples();
   // Change notifications (entityChanges.ts) - Postgres -> nexus.events.
   startEntityChangeListener();
 

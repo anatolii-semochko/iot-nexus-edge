@@ -1,6 +1,6 @@
 ---
 title: "Operations"
-description: "Running Nexus Edge - requirements, the first start, the settings, the hardware, backups and updates."
+description: "Running Rasbora - requirements, the first start, the settings, the hardware, backups and updates."
 order: 9
 ---
 

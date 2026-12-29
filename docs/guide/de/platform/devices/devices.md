@@ -88,12 +88,12 @@ oder **DOWN**. Der Gerätedienst setzt ihn so, wie es sein Bus sagt:
   Heartbeat-Frame der Plattformknoten): Schweigt er länger als die
   Consumer-Zeit, sind seine Geräte DOWN; mit dem nächsten Frame UP. Ein
   CANopen-Knoten, der neu gestartet ist (Boot-up, Pre-Operational), wird
-  wieder gestartet - NMT-Master am Bus ist Nexus Edge.
+  wieder gestartet - NMT-Master am Bus ist Rasbora.
 - **Ein Netzwerkknoten an MQTT**: Sein Last Will - `offline` im Status-Topic,
   vom Broker veröffentlicht, wenn der Knoten verschwindet - setzt seine Geräte
   auf DOWN, `online` auf UP.
 
 Solange ein Gerät DOWN ist, hat es keinen Wert (die Liste zeigt „-“), und sein
 letzter Fehler sagt, warum. Der Status seines Knotens folgt (Knoten), ebenso
-das, was eine SCADA von Nexus Edge liest - jede Schnittstelle in ihrem eigenen
+das, was eine SCADA von Rasbora liest - jede Schnittstelle in ihrem eigenen
 Standard (Kommunikation, Schnittstellen).

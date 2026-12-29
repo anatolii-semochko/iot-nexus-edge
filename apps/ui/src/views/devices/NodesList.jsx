@@ -39,6 +39,7 @@ import RowStatusBadge from '../../components/table/RowStatusBadge'
 import NodeSettingsModal from './NodeSettingsModal'
 import AiButton from '../../components/ai/AiButton'
 import PageTitle from '../../components/PageTitle'
+import NodeSampleGaps from './NodeSampleGaps'
 import { t } from 'src/i18n'
 
 // Registration for usePersistedState (AGENTS_TO_DO.md, 2026-08-01, joined
@@ -60,6 +61,7 @@ const PERSISTED_DEFAULTS = {
 // extra fetch needed.
 const NodeDetailRow = ({ node }) => (
   <div className="pt-0 pb-3 px-2">
+    {node.samples && <NodeSampleGaps node={node} />}
     <pre className="mb-0 small">{JSON.stringify(node, null, 2)}</pre>
   </div>
 )

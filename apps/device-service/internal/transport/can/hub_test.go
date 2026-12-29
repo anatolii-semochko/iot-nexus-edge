@@ -9,7 +9,7 @@ import (
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/clients/logger"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/canhub"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/canhub"
 )
 
 // Two nodes on the software bus: a request from one, the answer from the

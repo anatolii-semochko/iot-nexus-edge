@@ -7,7 +7,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
 )
 
 // FieldRoute gives an emulated device what it measures (transport/field.go;
@@ -23,7 +23,7 @@ type fieldRequest struct {
 	Value  any    `json:"value"`
 }
 
-func (d *NexusDriver) fieldHandler(e echo.Context) error {
+func (d *RasboraDriver) fieldHandler(e echo.Context) error {
 	var req fieldRequest
 	if err := e.Bind(&req); err != nil || req.Device == "" || req.Value == nil {
 		return e.JSON(http.StatusBadRequest, map[string]string{"error": "a body {device, value}"})
@@ -41,7 +41,7 @@ func (d *NexusDriver) fieldHandler(e echo.Context) error {
 	return e.NoContent(http.StatusNoContent)
 }
 
-func (d *NexusDriver) fieldWrite(deviceName string, value any) error {
+func (d *RasboraDriver) fieldWrite(deviceName string, value any) error {
 	dev, err := d.sdk.GetDeviceByName(deviceName)
 	if err != nil {
 		return fmt.Errorf("device %s: %w", deviceName, err)

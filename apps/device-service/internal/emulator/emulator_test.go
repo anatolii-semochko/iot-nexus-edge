@@ -150,7 +150,7 @@ func TestCANopenObjectsFromTheLibrary(t *testing.T) {
 		t.Fatal(err)
 	}
 	parsed, err := parseObjects(objs)
-	if err != nil || len(parsed) != 3 {
+	if err != nil || len(parsed) != 5 {
 		t.Fatalf("objects %v %v", parsed, err)
 	}
 	for _, o := range parsed {
@@ -203,7 +203,7 @@ func TestLightNodeDescription(t *testing.T) {
 // The core's own CANopen nodes' descriptions resolve: their objects and TPDOs.
 func TestCoreNodeDescriptions(t *testing.T) {
 	lib := Library{Dirs: []string{filepath.Join("..", "..", "..", "..", "devices", "nodes")}}
-	for nodeType, tpdoCount := range map[string]int{"weather-node": 2, "control-node": 4, "air-compressor": 0} {
+	for nodeType, tpdoCount := range map[string]int{"weather-node": 3, "control-node": 4, "air-compressor": 1} {
 		d, err := lib.CANopen(nodeType)
 		if err != nil {
 			t.Fatalf("%s: %v", nodeType, err)

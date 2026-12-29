@@ -1,5 +1,5 @@
 // The interface-service (iot AGENTS_TO_DO.md 2026-12-18, the Modbus plan's
-// stage 2): Nexus Edge seen from outside. A separate service from the
+// stage 2): Rasbora seen from outside. A separate service from the
 // device-service on purpose - a failing or overloaded outside interface must
 // not touch the control loop. Four adapters, each on its own processes' maps
 // and one shared cache of the devices' values: the Modbus TCP server
@@ -25,14 +25,14 @@ import (
 
 	mb "github.com/simonvetter/modbus"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/api"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/canbus"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/canopen"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/config"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/opcua"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/server"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/sparkplug"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/values"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/api"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/canbus"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/canopen"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/config"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/opcua"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/server"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/sparkplug"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/values"
 )
 
 func main() {

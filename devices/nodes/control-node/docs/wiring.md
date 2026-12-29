@@ -71,15 +71,15 @@ firmware's `src/od.cpp`, checked against it by `firmware/test/host/run.sh`):
 | COB-ID | Direction | What |
 |---|---|---|
 | 0x000 | Raspberry -> node | NMT: start, stop, pre-operational, reset (the boot-up again) |
-| 0x700 + node-ID | node -> Raspberry | the boot-up at start, then the heartbeat (the NMT state) every 0x1017 ms (1000) - the node -> Nexus Edge liveness |
-| 0x600 / 0x580 + node-ID | Raspberry <-> node | SDO (expedited): **0x2010 - Nexus Edge's pulse** (each write one pulse, the value unused - the watchdog runs on them), 0x2011 - the fan command (0-100 %), every other object read |
+| 0x700 + node-ID | node -> Raspberry | the boot-up at start, then the heartbeat (the NMT state) every 0x1017 ms (1000) - the node -> Rasbora liveness |
+| 0x600 / 0x580 + node-ID | Raspberry <-> node | SDO (expedited): **0x2010 - Rasbora's pulse** (each write one pulse, the value unused - the watchdog runs on them), 0x2011 - the fan command (0-100 %), every other object read |
 | 0x180 + node-ID | node -> Raspberry | TPDO1: the enclosure's temperature, humidity (REAL32; NaN - no humidity sensor), every 2 s |
 | 0x280 + node-ID | node -> Raspberry | TPDO2: the mirrors - LEDs green / yellow / red, buzzer, Mute Beeper, fan duty (UNSIGNED8 %), fan failsafe - every 1 s |
 | 0x380 + node-ID | node -> Raspberry | TPDO3: the Pi's 5 V rail - V, A (REAL32, INA226 #1), every 1 s |
 | 0x480 + node-ID | node -> Raspberry | TPDO4: the Pi's 5 V rail - W, every 1 s |
 
 The CAN bus 24 V (INA226 #2, if fitted) - objects 0x200C - 0x200E over SDO.
-PDOs flow in the Operational state only - Nexus Edge's device-service (the
+PDOs flow in the Operational state only - Rasbora's device-service (the
 bus's NMT master) starts the node. The pulse stays the application's (the
 control-node process writes it every second through the API and the
 device-service - the whole chain alive, not only the service speaking

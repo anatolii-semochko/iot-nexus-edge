@@ -13,8 +13,8 @@ import (
 	"github.com/gopcua/opcua/id"
 	"github.com/gopcua/opcua/ua"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/api"
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/interface-service/internal/values"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/api"
+	"github.com/anatolii-semochko/rasbora/apps/interface-service/internal/values"
 )
 
 type command struct {
@@ -88,7 +88,7 @@ func TestServer(t *testing.T) {
 	}
 	cache := values.New(fake)
 	port := freePort(t)
-	ad := New(fake, cache, slog.New(slog.NewTextHandler(io.Discard, nil)), Options{Port: port, Advertise: []string{"127.0.0.1"}, URI: "urn:nexus-edge:test", RecentWrites: 10, Sampling: time.Second})
+	ad := New(fake, cache, slog.New(slog.NewTextHandler(io.Discard, nil)), Options{Port: port, Advertise: []string{"127.0.0.1"}, URI: "urn:rasbora:test", RecentWrites: 10, Sampling: time.Second})
 	ctx := context.Background()
 	if err := ad.RefreshMaps(ctx); err != nil {
 		t.Fatal(err)
@@ -112,12 +112,12 @@ func TestServer(t *testing.T) {
 	}
 	defer c.Close(cctx)
 
-	ns, err := c.FindNamespace(cctx, "urn:nexus-edge:test")
+	ns, err := c.FindNamespace(cctx, "urn:rasbora:test")
 	if err != nil {
 		t.Fatalf("namespace: %v", err)
 	}
-	// browse: the server's Objects -> Nexus Edge -> the process's folder -> Grid -> Power
-	path := []string{"NexusEdge", "Site", "Grid", "Power"}
+	// browse: the server's Objects -> Rasbora -> the process's folder -> Grid -> Power
+	path := []string{"Rasbora", "Site", "Grid", "Power"}
 	node := c.Node(ua.NewNumericNodeID(0, id.ObjectsFolder))
 	for _, name := range path {
 		refs, err := node.ReferencedNodes(cctx, 0, ua.BrowseDirectionForward, ua.NodeClassAll, true)

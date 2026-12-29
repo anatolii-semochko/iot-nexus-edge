@@ -23,8 +23,8 @@ shutter -> frame -> `image-caster` (MQTT) -> gateway -> Media Store + push
 result -> `result-receiver` -> MQTT -> camera display/LEDs/buzzer.
 
 The camera accepts a result only while it is Processing (the frame's id is
-assigned by NexusEdge, so the camera can't match `imageId` itself); the
-AI request timeout on NexusEdge (25 s) is shorter than the camera's own
+assigned by Rasbora, so the camera can't match `imageId` itself); the
+AI request timeout on Rasbora (25 s) is shorter than the camera's own
 (30 s), so the answer always arrives first - see `../firmware/README.md`.
 
 ## Camera behaviour (firmware, not Devices)
@@ -48,7 +48,7 @@ AI request timeout on NexusEdge (25 s) is shorter than the camera's own
 ## Provisioning
 
 Captive portal (WiFiManager) on first boot / unreachable network / shutter
-held at power-up: SSID and password, NexusEdge (broker) address, node id,
+held at power-up: SSID and password, Rasbora (broker) address, node id,
 stored in NVS. Automatic NE discovery (mDNS) and node credentials come
 later with the platform-wide authorization task.
 

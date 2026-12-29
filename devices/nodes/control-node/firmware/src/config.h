@@ -61,13 +61,13 @@
 #define CAN_BITRATE 500000
 
 // CANopen (CiA 301; iot PLAN_SIMULATION.md stage 6) - the node's objects and
-// TPDOs: od.cpp, as node.yaml `canopen` names them. Nexus Edge's pulse - an SDO
+// TPDOs: od.cpp, as node.yaml `canopen` names them. Rasbora's pulse - an SDO
 // write of 0x2010 (each write one pulse); the fan command - 0x2011. The node-ID
 // (1..127) - one per node on the bus, the installation's (-D CANOPEN_NODE_ID=..).
 #ifndef CANOPEN_NODE_ID
 #define CANOPEN_NODE_ID 1
 #endif
-// The heartbeat producer time (0x1017), ms - Nexus Edge's consumer time is 3x it.
+// The heartbeat producer time (0x1017), ms - Rasbora's consumer time is 3x it.
 #define CANOPEN_HEARTBEAT_MS 1000
 // The identity (0x1018): no CiA vendor-ID assigned; the product code - the node
 // type's ("CTN1"); the revision - the firmware's.
@@ -81,7 +81,7 @@
 // constants).
 // ---------------------------------------------------------------------
 
-// Expected cadence of pulses (SDO writes of 0x2010) from NexusEdge, once/sec -
+// Expected cadence of pulses (SDO writes of 0x2010) from Rasbora, once/sec -
 // matches apps/orchestrator's own TICK_INTERVAL_MS (1000ms) and the
 // System Tick indicator's own pulse rate (nexus-edge AGENTS.md section
 // 36), by design - this firmware's "pulse" *is* that same tick, carried

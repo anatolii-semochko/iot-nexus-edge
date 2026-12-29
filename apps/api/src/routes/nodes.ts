@@ -7,8 +7,12 @@ import { pool } from "../db.js";
 import * as heartbeatControl from "../heartbeatControl.js";
 import type { HeartbeatControlConfig } from "../heartbeatControl.js";
 import { publishNodeEvent } from "../messaging.js";
+import { nodeSamplesOf, sampleGapsOf } from "../nodeSamples.js";
 import { nodeLivenessOf } from "../deviceOperatingStates.js";
 import { emulatedDeviceNames, reachedByModel } from "../emulatedLines.js";
+
+// how many breaks GET /nodes/:id/sample-gaps gives
+const SAMPLE_GAPS_MAX = 20;
 
 interface NodeRow {
   id: number;
@@ -97,7 +101,7 @@ function withHeartbeat(
     heartbeatStopped,
     liveness.level,
   );
-  return { ...node, heartbeatStopped, heartbeatLastSeenAt, heartbeatStale, liveness, can_enable_simulated: reachedByModel(devices, emulated) };
+  return { ...node, heartbeatStopped, heartbeatLastSeenAt, heartbeatStale, liveness, samples: nodeSamplesOf(node.id), can_enable_simulated: reachedByModel(devices, emulated) };
 }
 
 /** Pushes these nodes' rows to the open pages - a device's OperatingState changed (routes/devices.ts). */
@@ -178,6 +182,14 @@ export async function nodeRoutes(app: FastifyInstance): Promise<void> {
 
     const devicesResult = await pool.query("SELECT * FROM devices WHERE node_id = $1 ORDER BY name", [id]);
     return { ...(await withLiveHeartbeat(node)), devices: devicesResult.rows };
+  });
+
+  // The last breaks in the node's sample numbers (nodeSamples.ts), newest first.
+  app.get<{ Params: { id: string } }>("/nodes/:id/sample-gaps", async (request, reply) => {
+    const id = Number(request.params.id);
+    const scope = await scopeFilter(request, "nodes.view");
+    if (!Number.isInteger(id) || (scope && !scope.node(id)) || !(await findNode(String(id)))) return reply.code(404).send({ error: "node not found" });
+    return { gaps: await sampleGapsOf(id, SAMPLE_GAPS_MAX) };
   });
 
   // Node-side counterpart of POST /processes/heartbeat (routes/

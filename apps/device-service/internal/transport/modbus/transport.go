@@ -1,6 +1,6 @@
-// Package modbus implements the NexusEdge PhysicalTransport interface (see
+// Package modbus implements the Rasbora PhysicalTransport interface (see
 // internal/transport) for Modbus TCP and Modbus RTU (RS-485), as a client:
-// NexusEdge polls the devices (meters, inverters, controllers). A device's
+// Rasbora polls the devices (meters, inverters, controllers). A device's
 // link is in its transport properties (config.go), each resource's place in
 // the register map in its profile attributes (mapping.go).
 package modbus
@@ -17,7 +17,7 @@ import (
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
 	mb "github.com/simonvetter/modbus"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
 
 	sdkModels "github.com/edgexfoundry/device-sdk-go/v4/pkg/models"
 )

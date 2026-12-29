@@ -1,9 +1,9 @@
 # Control Node - Raspberry Control Board
 
 STM32 node mounted in the same enclosure as the Raspberry Pi running
-NexusEdge, on the enclosure's own CAN bus. It has two independent jobs:
-watch NexusEdge's own health (autonomously, entirely in firmware), and
-be watched by NexusEdge in turn (through the platform's normal
+Rasbora, on the enclosure's own CAN bus. It has two independent jobs:
+watch Rasbora's own health (autonomously, entirely in firmware), and
+be watched by Rasbora in turn (through the platform's normal
 Heartbeating Control). It also reports enclosure temperature/humidity.
 
 The node lives on the **Raspberry Control Board** - one carrier PCB for the
@@ -19,8 +19,8 @@ builds a full unit or a trimmed one (see "Universal board" below).
 
 | Block | Parts | Job |
 |---|---|---|
-| Raspberry Pi 4 | on 6 mm standoffs, heatsink with a 35 mm PWM fan; GPIO through the GPIO bridge board | runs NexusEdge |
-| Raspberry Control Node | Blue Pill (STM32F103C8) in sockets + WCMCU-230 CAN transceiver + AHT20 | watches the Pi and NexusEdge, drives the LEDs / buzzer / reset / fan, measures the enclosure climate and the power |
+| Raspberry Pi 4 | on 6 mm standoffs, heatsink with a 35 mm PWM fan; GPIO through the GPIO bridge board | runs Rasbora |
+| Raspberry Control Node | Blue Pill (STM32F103C8) in sockets + WCMCU-230 CAN transceiver + AHT20 | watches the Pi and Rasbora, drives the LEDs / buzzer / reset / fan, measures the enclosure climate and the power |
 | Pi CAN interface | MCP2515 (SPI, DIP-18 in a socket, 8 MHz) + WCMCU-230 | the Pi's `can0` on the same bus |
 | Power | 24 V input, fuses, reverse-polarity diode, TVS, XY-3606 step-down to 5.2 V | the Pi, the node, the fan, the buzzer |
 | Power monitoring | INA226 #1 on the Pi's 5 V rail, INA226 #2 on the CAN bus 24 V | voltage, current, power of both |
@@ -66,16 +66,16 @@ below) and not written yet.
 
 | # | What is watched | Who watches, how | What happens | Status |
 |---|---|---|---|---|
-| 1 | NexusEdge itself (the control system) | the node: a **pulse** frame from the orchestrator every second (CAN 0x300) | pulse lost for 2 s - yellow / red LEDs, buzzer escalation after 1 / 2 / 3 min, Pi reset attempts after 5 / 15 / 30 min | works |
-| 2 | The node (firmware and its CAN link) | NexusEdge: the node's **heartbeat** counter (CAN 0x301) through Heartbeating Control | a stale heartbeat raises a warning, then an error (WEM) in NexusEdge | works |
+| 1 | Rasbora itself (the control system) | the node: a **pulse** frame from the orchestrator every second (CAN 0x300) | pulse lost for 2 s - yellow / red LEDs, buzzer escalation after 1 / 2 / 3 min, Pi reset attempts after 5 / 15 / 30 min | works |
+| 2 | The node (firmware and its CAN link) | Rasbora: the node's **heartbeat** counter (CAN 0x301) through Heartbeating Control | a stale heartbeat raises a warning, then an error (WEM) in Rasbora | works |
 | 3 | The Raspberry Pi (hangs, crashes) | the node, as a **hardware watchdog** of the Pi: an S8050 on the Pi's RUN line | up to 3 reset pulses per outage, then gives up (a hardware fault); the AUTO RESET OFF switch cuts the line | works |
-| 4 | Every other node on the bus | NexusEdge: Heartbeating Control over each node's heartbeat | a silent node turns stale - warning / error, same as the control node | works |
-| 5 | Enclosure temperature and humidity | the node: AHT20 (I2C), every second over CAN (0x302); thresholds in NexusEdge | warning / error when out of range (both directions: too hot / cold, too humid / dry) | works |
-| 6 | The Pi host: CPU, RAM, disk, SoC temperature | NexusEdge: Resource Monitor process | warning / error by thresholds | works |
-| 7 | Pi cooling - **double fan control** | the Resource Monitor process (SoC temperature -> fan curve) commands the speed (CAN 0x308); the node drives the fan's PWM (PA8) and reports the real duty (0x309) | the node switches the fan to **100 %** by itself when the pulse is lost or speed commands stop (the process is off / NexusEdge hangs) - active cooling without a living control system | firmware - works; Resource Monitor output - planned |
+| 4 | Every other node on the bus | Rasbora: Heartbeating Control over each node's heartbeat | a silent node turns stale - warning / error, same as the control node | works |
+| 5 | Enclosure temperature and humidity | the node: AHT20 (I2C), every second over CAN (0x302); thresholds in Rasbora | warning / error when out of range (both directions: too hot / cold, too humid / dry) | works |
+| 6 | The Pi host: CPU, RAM, disk, SoC temperature | Rasbora: Resource Monitor process | warning / error by thresholds | works |
+| 7 | Pi cooling - **double fan control** | the Resource Monitor process (SoC temperature -> fan curve) commands the speed (CAN 0x308); the node drives the fan's PWM (PA8) and reports the real duty (0x309) | the node switches the fan to **100 %** by itself when the pulse is lost or speed commands stop (the process is off / Rasbora hangs) - active cooling without a living control system | firmware - works; Resource Monitor output - planned |
 | 8 | Cooling with the node itself down | hardware: the fan's own pull-up on its PWM input | while the Blue Pill is in reset, flashing or unpowered, its PA8 floats and the fan runs at full speed - the node can never stop the fan by failing | works (hardware) |
-| 9 | The Pi's 5 V supply | the node: INA226 #1 (voltage, current, power) | readings to NexusEdge (0x306 / 0x307), INA226 ALERT on PB5 | firmware - works; NexusEdge devices - planned |
-| 10 | The CAN bus 24 V supply (power for the nodes) | the node: INA226 #2, bidirectional (works when the board feeds the bus or is fed from it) | readings to NexusEdge (0x30A / 0x30B), ALERT on PB12 | firmware - works; NexusEdge devices - planned |
+| 9 | The Pi's 5 V supply | the node: INA226 #1 (voltage, current, power) | readings to Rasbora (0x306 / 0x307), INA226 ALERT on PB5 | firmware - works; Rasbora devices - planned |
+| 10 | The CAN bus 24 V supply (power for the nodes) | the node: INA226 #2, bidirectional (works when the board feeds the bus or is fed from it) | readings to Rasbora (0x30A / 0x30B), ALERT on PB12 | firmware - works; Rasbora devices - planned |
 | 11 | Signalling to people | the node: green / yellow / red LEDs and the passive buzzer, each LED also on the external header with its own 330R | follows 1-3; Mute silences the buzzer for the current outage; BUZZER OFF cuts the buzzer's power; a 2 s LED test at start-up | works |
 | 12 | Supply faults | hardware: three fuse sockets (input, bus, 5 V), reverse-polarity Schottky, 36 V TVS, PE bond options | a fault blows its own fuse only: a short on the bus leaves the Pi running | works (hardware) |
 
@@ -85,7 +85,7 @@ The node and the Raspberry Pi watch each other, through two independent
 channels on the same CAN bus:
 
 ```
-   Raspberry Pi (NexusEdge)                       Raspberry Control Node (STM32)
+   Raspberry Pi (Rasbora)                       Raspberry Control Node (STM32)
    ------------------------                       ------------------------------
    orchestrator tick, 1/s   -- pulse  0x300 -->   pulse watchdog (firmware)
                                                     LEDs, buzzer, fan 100 %,
@@ -97,13 +97,13 @@ channels on the same CAN bus:
    process pages            <-- climate, power, LED / buzzer / button mirrors
 ```
 
-- **NexusEdge down, node alive**: the node notices within 2 s, signals,
+- **Rasbora down, node alive**: the node notices within 2 s, signals,
   cools the Pi at full speed and, if the switch allows, resets the Pi.
-- **Node down, NexusEdge alive**: Heartbeating Control marks the node stale
-  and raises the alarm in NexusEdge; the fan keeps cooling by its own
+- **Node down, Rasbora alive**: Heartbeating Control marks the node stale
+  and raises the alarm in Rasbora; the fan keeps cooling by its own
   pull-up.
 - **Both alive, the link broken** (bus fault): both sides see it - the node
-  as a lost pulse, NexusEdge as a stale heartbeat.
+  as a lost pulse, Rasbora as a stale heartbeat.
 - One direction failing says nothing about the other: each keeps its own
   clock.
 
@@ -193,11 +193,11 @@ CAN IDs (block 0x300-0x30F), all little-endian:
 Current and power are NaN while the shunt value is 0 in `config.h`
 (bridged shunt).
 
-## NexusEdge devices (9 total)
+## Rasbora devices (9 total)
 
 | Device | What it is | Notes |
 |---|---|---|
-| LED Green / Yellow / Red | status LEDs | read-only mirrors - NexusEdge never drives them, only displays their firmware-decided state |
+| LED Green / Yellow / Red | status LEDs | read-only mirrors - Rasbora never drives them, only displays their firmware-decided state |
 | Buzzer | passive buzzer | read-only mirror of "currently sounding" |
 | Mute Beeper | momentary button | read-only mirror of "currently held" |
 | Temperature | AHT10/AHT20 (I2C), or a DS18B20 (1-Wire) stand-in during early bring-up | DS18B20 has no humidity output |
@@ -206,22 +206,22 @@ Current and power are NaN while the shunt value is 0 in `config.h`
 | Heartbeat | free-running counter | incremented once/sec by firmware |
 
 All LED/buzzer/reset escalation logic below runs 100% in firmware,
-independent of NexusEdge - the whole point is it keeps signaling even
-after NexusEdge itself has crashed. NexusEdge only ever reads these
+independent of Rasbora - the whole point is it keeps signaling even
+after Rasbora itself has crashed. Rasbora only ever reads these
 back for display, it never commands them.
 
 ## Two independent heartbeat directions
 
-- **Pulse** (NexusEdge -> node) confirms the control system itself is
+- **Pulse** (Rasbora -> node) confirms the control system itself is
   alive. Losing it drives the node's own autonomous escalation below.
-- **Heartbeat** (node -> NexusEdge) confirms the node's own firmware/CAN
+- **Heartbeat** (node -> Rasbora) confirms the node's own firmware/CAN
   link is alive, monitored the same way as any other node - Heartbeating
   Control watching this Device for staleness.
 
 These are deliberately independent of each other - one direction
 failing says nothing about the other.
 
-## Autonomous escalation (firmware-only, not configurable from NexusEdge)
+## Autonomous escalation (firmware-only, not configurable from Rasbora)
 
 Once Pulse has arrived at least once ("launched"), the firmware tracks
 time since the last Pulse:
@@ -281,12 +281,12 @@ humid. Any bound left unset simply isn't enforced on that side.
   enclosure bus.
 - A DS18B20-only bring-up instance has no humidity reading at all - the
   Humidity row simply doesn't appear for it.
-- The reset-enable switch's position is a pure hardware gate - NexusEdge
+- The reset-enable switch's position is a pure hardware gate - Rasbora
   has no visibility into whether it's open or closed.
 - The Raspberry Control Board (rev 0.4) is designed, not manufactured yet;
   the node runs on a hand-wired prototype of the same circuit.
 - Fan control, power monitoring (INA226), the LED start-up test and CAN IDs
-  0x306-0x30B are in the firmware (2026-11-28); NexusEdge does not read the
+  0x306-0x30B are in the firmware (2026-11-28); Rasbora does not read the
   new IDs yet (devices, Resource Monitor fan output - planned).
 - The XY-3606 size and terminal positions come from the seller photo
   (+-1 mm) - to check on the real module before ordering the PCB.

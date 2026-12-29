@@ -39,13 +39,15 @@
 #ifndef CANOPEN_NODE_ID
 #define CANOPEN_NODE_ID 20
 #endif
-// The heartbeat producer time (0x1017), ms - Nexus Edge's consumer time is 3x it.
+// The heartbeat producer time (0x1017), ms - Rasbora's consumer time is 3x it.
 #define CANOPEN_HEARTBEAT_MS 1000
 // The identity (0x1018): no CiA vendor-ID assigned; the product code - the node
 // type's ("WTN1"); the revision - the firmware's.
 #define CANOPEN_VENDOR_ID 0x00000000UL
 #define CANOPEN_PRODUCT_CODE 0x57544E31UL
-#define FIRMWARE_REVISION 0x00020000UL  // 2.0 - CANopen (1.x - the node's own frames 0x310 - 0x313)
+#define FIRMWARE_REVISION 0x00020001UL  // 2.1 - the boot ID, the sample number; 2.0 - CANopen (1.x - the node's own frames 0x310 - 0x313)
+// How many ADC readings make the boot ID (boot_id.cpp), ~20 us each.
+#define BOOT_ID_ADC_READS 256
 
 // ---------------------------------------------------------------------
 // Timing.

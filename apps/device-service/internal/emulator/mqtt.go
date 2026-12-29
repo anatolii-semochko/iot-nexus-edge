@@ -11,7 +11,7 @@ import (
 
 	paho "github.com/eclipse/paho.mqtt.golang"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport/mqtt"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport/mqtt"
 )
 
 // MQTTConfig is an MQTT line: network nodes on the device broker, each its own

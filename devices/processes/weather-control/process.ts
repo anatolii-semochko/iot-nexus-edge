@@ -7,7 +7,7 @@
  * node, its devices and one process - e.g. the aquarium's
  * migrations/002_seed_weather_node.sql).
  *
- * The node's firmware never receives anything from NexusEdge (weather-node
+ * The node's firmware never receives anything from Rasbora (weather-node
  * docs/wiring.md). Each tick this process:
  *  - reads the raw light Device and classifies it against its own
  *    `config.zones` (the Zones settings section, ui/WeatherZonesSection.jsx)

@@ -1,6 +1,6 @@
 # Creating a target project on nexus-edge
 
-Bootstrapping a new project on top of nexus-edge (Core+Base) - see
+Bootstrapping a new project on top of Rasbora (Core+Base) - see
 `../AGENTS_TO_DO.md` (specifically
 `../archive-development/AGENTS_DEV_extensibility-and-target-projects.md`)
 for the extension points design (2026-07-28/29) and the reasoning
@@ -33,7 +33,7 @@ there's nothing left to automate.
   from the target folder's own name - not asked twice) fill in the
   compose project name, container name prefixes, and default Postgres/
   RabbitMQ credentials.
-- `NEXUS_EDGE_VERSION` (nexus-edge's own `package.json` version at
+- `NEXUS_EDGE_VERSION` (Rasbora's own `package.json` version at
   generation time) - `make build`/`up`/`up-all` compare it against
   `NEXUS_EDGE_SOURCE_PATH`'s *current* version and warn (not block) on a
   mismatch. A simple exact-version check, not semver ranges - revisit
@@ -119,7 +119,7 @@ watching it still works fine.
 
 ## 6a. AI Assistant support for a DNP (optional)
 
-A DNP's processes get the Nexus Edge AI Assistant when its plugin
+A DNP's processes get the Rasbora AI Assistant when its plugin
 declares it (AGENTS.md "AI Assistant"):
 
 - `plugins/<name>/plugin.json` - `{"version": "...", "description":
@@ -185,7 +185,7 @@ apply once one exists.
 A project can reuse another target project's packages instead of copying
 them - the demo (`nexus-edge-tech/demo/`) runs on `nexus-edge-aquarium`'s.
 Every extension directory takes a comma-separated list of roots,
-`label=path` or `path`, the dependency first (nexus-edge AGENTS.md
+`label=path` or `path`, the dependency first (Rasbora AGENTS.md
 "Several project roots"):
 
 - mount the dependency's checkout (an env var such as `AQUARIUM_PATH`)

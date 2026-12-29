@@ -8,7 +8,7 @@ import (
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/clients/logger"
 
-	"github.com/anatolii-semochko/iot-nexus-edge/apps/device-service/internal/transport"
+	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/transport"
 )
 
 // cachedFrame pairs a received Frame with the wall-clock time it actually
@@ -150,6 +150,7 @@ func (b *busConn) readLoop(ifaceName string) {
 		at := time.Now()
 		b.store(frame, at)
 		b.counters.frameIn(at)
+		b.counters.watched(frame, at)
 		b.deliver(frame)
 		b.record(frame, "in", at, "")
 	}
