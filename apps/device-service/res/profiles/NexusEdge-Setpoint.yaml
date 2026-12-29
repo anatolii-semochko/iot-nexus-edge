@@ -5,7 +5,7 @@
 # so the two must be kept in sync by hand. Identical content.
 apiVersion: "v2"
 name: "NexusEdge-Setpoint"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "setpoint-01"
 labels:
   - "actuator"

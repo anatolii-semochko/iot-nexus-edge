@@ -1,7 +1,7 @@
 # Copy of devices/standalone/sensor/current/edgex-device-profile.yaml (the
 # source of truth) - kept in sync by hand (AGENTS.md section 7).
 name: "NexusEdge-Current"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "current"
 labels:
   - "sensor"

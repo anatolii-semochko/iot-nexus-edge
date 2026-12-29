@@ -1,5 +1,5 @@
 name: "NexusEdge-Led"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "led"
 labels:
   - "indicator"

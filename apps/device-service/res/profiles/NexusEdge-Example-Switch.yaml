@@ -5,7 +5,7 @@
 # as the fourth device on example-thermal-node-01 per direct instruction.
 apiVersion: "v2"
 name: "NexusEdge-Example-Switch"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "example-virtual-01"
 labels:
   - "example"

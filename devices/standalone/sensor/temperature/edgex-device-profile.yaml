@@ -6,7 +6,7 @@
 # Identical content.
 apiVersion: "v2"
 name: "NexusEdge-Example-Temperature"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "example-virtual-01"
 labels:
   - "example"

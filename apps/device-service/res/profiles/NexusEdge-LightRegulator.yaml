@@ -4,7 +4,7 @@
 # yet - see that folder's docs/README.md).
 apiVersion: "v2"
 name: "NexusEdge-LightRegulator"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "light-regulator-01"
 labels:
   - "sensor"

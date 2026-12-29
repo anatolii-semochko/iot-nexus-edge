@@ -3,7 +3,7 @@
 # apps/device-service/res/profiles/NexusEdge-Frequency.yaml - kept in sync by
 # hand (AGENTS.md section 7). Identical content.
 name: "NexusEdge-Frequency"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "frequency"
 labels:
   - "sensor"

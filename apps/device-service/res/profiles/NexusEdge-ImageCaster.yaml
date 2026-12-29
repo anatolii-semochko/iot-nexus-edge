@@ -1,7 +1,7 @@
 # Loaded copy of devices/standalone/sensor/image-caster/edgex-device-profile.yaml
 # (source of truth) - kept in sync by hand (AGENTS.md section 7).
 name: "NexusEdge-ImageCaster"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "image-caster"
 labels:
   - "sensor"

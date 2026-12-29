@@ -1,6 +1,6 @@
 apiVersion: "v2"
 name: "NexusEdge-Relay"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "relay"
 labels:
   - "actuator"

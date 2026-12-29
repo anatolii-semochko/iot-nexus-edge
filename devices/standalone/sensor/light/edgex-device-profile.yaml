@@ -4,7 +4,7 @@
 # provisioning flow yet that reads this file directly (AGENTS.md section
 # 7), so the two must be kept in sync by hand. Identical content.
 name: "NexusEdge-Light"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "light"
 labels:
   - "sensor"

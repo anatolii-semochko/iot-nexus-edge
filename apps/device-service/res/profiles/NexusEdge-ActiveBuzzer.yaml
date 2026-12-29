@@ -4,7 +4,7 @@
 # that folder's docs/README.md).
 apiVersion: "v2"
 name: "NexusEdge-ActiveBuzzer"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "active-buzzer-01"
 labels:
   - "actuator"

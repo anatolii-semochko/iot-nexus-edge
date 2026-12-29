@@ -6,7 +6,7 @@
 # (nodes.forbidden), not here - EdgeX itself has no notion of that rule.
 apiVersion: "v2"
 name: "NexusEdge-Example-Cooler"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "example-virtual-01"
 labels:
   - "example"

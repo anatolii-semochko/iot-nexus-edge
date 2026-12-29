@@ -4,18 +4,18 @@
 # is no provisioning flow yet that reads this file directly (AGENTS.md
 # section 7), so the two must be kept in sync by hand. Identical content.
 name: "NexusEdge-ResultReceiver"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "result-receiver"
 labels:
   - "indicator"
 description: >
-  Receives one result from NexusEdge - atomic device, one String value
+  Receives one result from Rasbora - atomic device, one String value
   (a JSON document written whole)
 
 deviceResources:
   - name: "Result"
     isHidden: false
-    description: "Latest result written by NexusEdge (JSON string)"
+    description: "Latest result written by Rasbora (JSON string)"
     properties:
       valueType: "String"
       readWrite: "RW"
