@@ -11,6 +11,7 @@
 
 #include <Arduino.h>
 
+#include "boot_id.h"
 #include "can_bus.h"
 #include "canopen.h"
 #include "config.h"
@@ -22,11 +23,12 @@
 static void onFrame(uint32_t id, const uint8_t *data, uint8_t len) { coReceive(id, data, len); }
 
 void setup() {
+  const uint32_t bootId = bootIdMake();  // first - its noise from the bare ADC
   envSensorInit();
   pressureSensorInit();
   lightSensorInit();
   canBusInit();
-  odInit(CANOPEN_NODE_ID);  // the boot-up message
+  odInit(CANOPEN_NODE_ID, bootId);  // the boot-up message
 }
 
 void loop() {

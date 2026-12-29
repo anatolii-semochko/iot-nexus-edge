@@ -101,7 +101,7 @@ export async function busEmulatorRoutes(app: FastifyInstance): Promise<void> {
     },
   );
 
-  // a unit fails or recovers: { unit, mode: none | silent | exception, code }
+  // a unit fails or recovers: { unit, mode: none | silent | exception (a CANopen node: cut, abort), code }
   app.post<{
     Params: { id: string };
     Body: { unit?: unknown; mode?: unknown; code?: unknown };

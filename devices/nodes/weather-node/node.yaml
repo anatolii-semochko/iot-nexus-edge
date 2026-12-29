@@ -22,6 +22,9 @@ bus:
   # the node's devices DOWN in EdgeX (iot PLAN_LIVENESS.md); 3 periods
   heartbeat:
     timeoutMs: 3000
+  # the TPDO with the boot ID and the sample number (AGENTS.md "Sample numbers") - lost samples and restarts are seen
+  samples:
+    tpdo: 3
 # The node's CANopen object dictionary (iot PLAN_SIMULATION.md stage 6,
 # 2026-12-21 - the platform's own nodes on CANopen, CiA 301; firmware 2.0): the
 # communication objects CiA 301's, the readings in the manufacturer-specific
@@ -31,6 +34,8 @@ bus:
 #   0x2002 humidity, %              REAL32     ro /
 #   0x2003 pressure, hPa            REAL32     ro \ TPDO2, 1 s (the BMP280, the photoresistor)
 #   0x2004 light, raw ADC 0-4095    UNSIGNED16 ro /
+#   0x2007 boot ID                  UNSIGNED32 ro \ TPDO3, with every AHT20 sample (2 s): another ID after
+#   0x2008 sample number            UNSIGNED32 ro / each start; 1, 2, 3.. since it - counted off the bus too
 #   (0x2005 wind speed, 0x2006 rain - kept for the anemometer and the rain
 #   plate, not in the firmware yet)
 # The node-ID - the firmware's CANOPEN_NODE_ID (20 by default).
@@ -41,9 +46,12 @@ canopen:
     humidity:    { index: 0x2002, dataType: real32 }
     pressure:    { index: 0x2003, dataType: real32 }
     light:       { index: 0x2004, dataType: uint16 }
+    boot-id:     { index: 0x2007, dataType: uint32, behavior: boot-id }
+    samples:     { index: 0x2008, dataType: uint32, behavior: samples }
   tpdo:
     - { number: 1, eventMs: 2000, map: [temperature, humidity] }
     - { number: 2, eventMs: 1000, map: [pressure, light] }
+    - { number: 3, eventMs: 2000, map: [boot-id, samples] }
 supports:
   - temperature
   - humidity

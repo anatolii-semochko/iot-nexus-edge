@@ -22,6 +22,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/clients/logger"
 	"github.com/edgexfoundry/go-mod-core-contracts/v4/models"
@@ -58,12 +59,15 @@ type RasboraDriver struct {
 
 	// stopLiveness ends the heartbeat watch (liveness.go)
 	stopLiveness context.CancelFunc
+
+	// session names this run of the service (SamplesRoute: the gaps' ids start over with it)
+	session string
 }
 
 // New creates a RasboraDriver. Actual initialization happens in Initialize,
 // once the SDK hands over a DeviceServiceSDK instance.
 func New() *RasboraDriver {
-	return &RasboraDriver{virtual: virtual.NewRuntime()}
+	return &RasboraDriver{virtual: virtual.NewRuntime(), session: strconv.FormatInt(time.Now().UnixNano(), 36)}
 }
 
 // Initialize performs protocol-specific initialization for the device
@@ -140,6 +144,9 @@ func (d *RasboraDriver) Initialize(sdk interfaces.DeviceServiceSDK) error {
 	}
 	if err := sdk.AddCustomRoute(FramesRoute, interfaces.Unauthenticated, d.framesHandler, http.MethodGet); err != nil {
 		return fmt.Errorf("adding %s: %w", FramesRoute, err)
+	}
+	if err := sdk.AddCustomRoute(SamplesRoute, interfaces.Unauthenticated, d.samplesHandler, http.MethodGet); err != nil {
+		return fmt.Errorf("adding %s: %w", SamplesRoute, err)
 	}
 	// An emulated device's field (the simulation's values - field.go), from the API inside the network
 	if err := sdk.AddCustomRoute(FieldRoute, interfaces.Unauthenticated, d.fieldHandler, http.MethodPost); err != nil {
@@ -385,6 +392,20 @@ func (d *RasboraDriver) busesHandler(e echo.Context) error {
 		return links[i].Link < links[j].Link
 	})
 	return e.JSON(http.StatusOK, map[string]any{"links": links})
+}
+
+// SamplesRoute serves the nodes' sample numbers and the breaks in them
+// (transport.NodeSamples), of every transport whose nodes number their samples.
+const SamplesRoute = "/api/v3/nexus/samples"
+
+func (d *RasboraDriver) samplesHandler(e echo.Context) error {
+	nodes := []transport.NodeSamples{}
+	for _, t := range d.transports {
+		if r, ok := t.(transport.SamplesReporter); ok {
+			nodes = append(nodes, r.Samples()...)
+		}
+	}
+	return e.JSON(http.StatusOK, map[string]any{"session": d.session, "nodes": nodes})
 }
 
 // FramesRoute serves the live frame monitor: the records after `after` (a

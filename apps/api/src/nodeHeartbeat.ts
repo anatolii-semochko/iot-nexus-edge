@@ -14,3 +14,12 @@ export function withNodeHeartbeat(
   if (heartbeat.canId !== undefined && out.type === "can" && out.heartbeatCanId === undefined) out.heartbeatCanId = String(heartbeat.canId);
   return out;
 }
+
+/** A CANopen node's devices' transport with the TPDO of its sample numbers (node.yaml bus.samples.tpdo). */
+export function withNodeSamples(
+  transport: Record<string, unknown> | null | undefined,
+  samples: { tpdo?: number } | undefined,
+): Record<string, unknown> | null | undefined {
+  if (!samples?.tpdo || transport?.type !== "canopen") return transport;
+  return { samplesPdo: String(samples.tpdo), ...transport };
+}

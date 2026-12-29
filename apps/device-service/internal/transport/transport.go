@@ -148,3 +148,39 @@ func HeartbeatAlive(now, watchedSince, last time.Time, timeout time.Duration) bo
 type PresenceSource interface {
 	Presence(deviceName string, props models.ProtocolProperties) (alive bool, known bool)
 }
+
+// SampleGap is a break in a node's sample numbers: `missed` samples the node took
+// and nobody received (kind gap - the same boot), or the node's restart (kind
+// restart: `missed` - the new boot's samples before the first one received; how
+// many the old boot took after the last received one can't be known).
+type SampleGap struct {
+	ID     uint64    `json:"id"`
+	Kind   string    `json:"kind"`
+	From   time.Time `json:"from"`
+	To     time.Time `json:"to"`
+	Missed uint32    `json:"missed"`
+}
+
+// SamplePoint is one received sample number: the node's boot, the number, when.
+type SamplePoint struct {
+	BootID uint32    `json:"bootId"`
+	Seq    uint32    `json:"seq"`
+	At     time.Time `json:"at"`
+}
+
+// NodeSamples is what a node's sample numbers say since this service started.
+// First - what its client compares with the last one it kept from before.
+type NodeSamples struct {
+	Transport string      `json:"transport"`
+	Bus       string      `json:"bus"`
+	Node      string      `json:"node"`
+	Devices   []string    `json:"devices"`
+	First     SamplePoint `json:"first"`
+	Last      SamplePoint `json:"last"`
+	Gaps      []SampleGap `json:"gaps"`
+}
+
+// SamplesReporter is implemented by a transport whose nodes number their samples.
+type SamplesReporter interface {
+	Samples() []NodeSamples
+}

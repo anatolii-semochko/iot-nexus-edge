@@ -150,6 +150,7 @@ func (b *busConn) readLoop(ifaceName string) {
 		at := time.Now()
 		b.store(frame, at)
 		b.counters.frameIn(at)
+		b.counters.watched(frame, at)
 		b.deliver(frame)
 		b.record(frame, "in", at, "")
 	}

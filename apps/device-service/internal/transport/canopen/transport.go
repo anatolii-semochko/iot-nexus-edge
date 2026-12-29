@@ -37,6 +37,8 @@ type Bus interface {
 	LastFrame(bus string, id uint32) (can.Frame, time.Time, bool, error)
 	// Listens - `device` takes its value from the frames of `id` (a TPDO)
 	Listens(bus, device string, id uint32) error
+	// Watch - every received frame of `id`, not only the last (a node's sample numbers)
+	Watch(bus string, id uint32, fn func(can.Frame, time.Time)) error
 }
 
 // Transport is the CANopen implementation of transport.PhysicalTransport.
@@ -51,13 +53,14 @@ type Transport struct {
 	buses transport.BusSource
 
 	mu      sync.Mutex
-	started map[string]bool      // bus/node -> the NMT start sent
-	bootups map[string]time.Time // bus/node -> the last boot-up heartbeat handled
+	started map[string]bool         // bus/node -> the NMT start sent
+	bootups map[string]time.Time    // bus/node -> the last boot-up heartbeat handled
+	samples map[string]*sampleTrack // bus/node -> its sample numbers (samples.go)
 }
 
 // New creates the CANopen transport over the CAN transport's buses.
 func New(lc logger.LoggingClient, bus Bus) (*Transport, error) {
-	t := &Transport{lc: lc, bus: bus, timeout: 500 * time.Millisecond, nmtStart: true, pdoAge: fallbackPDOMaxAge, started: map[string]bool{}, bootups: map[string]time.Time{}}
+	t := &Transport{lc: lc, bus: bus, timeout: 500 * time.Millisecond, nmtStart: true, pdoAge: fallbackPDOMaxAge, started: map[string]bool{}, bootups: map[string]time.Time{}, samples: map[string]*sampleTrack{}}
 	if raw := strings.TrimSpace(os.Getenv(envPDOMaxAge)); raw != "" {
 		ms, err := strconv.Atoi(raw)
 		if err != nil || ms <= 0 {
@@ -447,6 +450,11 @@ func (t *Transport) Heartbeat(deviceName string, props models.ProtocolProperties
 	f, at, seen, err := t.bus.LastFrame(p.bus, cobHeartbeat+uint32(p.node))
 	if err == nil && seen && len(f.Data) > 0 && (f.Data[0] == StateBootup || f.Data[0] == StatePreOperational) {
 		t.rebooted(deviceName, p, at)
+	}
+	if err == nil {
+		if serr := t.watchSamples(deviceName, props, p); serr != nil {
+			t.lc.Warnf("device %s: its node's sample numbers: %s", deviceName, serr.Error())
+		}
 	}
 	return at, time.Duration(ms) * time.Millisecond, true, err
 }

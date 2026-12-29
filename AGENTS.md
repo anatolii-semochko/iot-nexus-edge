@@ -10505,6 +10505,26 @@ iot `PLAN_LIVENESS.md`.
   Sparkplug B - the metric `is_null`, a Sparkplug device whose every metric is DOWN - DDEATH, then DBIRTH
   before any DDATA; CANopen node - SDO abort 0x06060000. `OPCUA_ADVERTISE_HOSTS` default localhost,127.0.0.1.
 
+## Sample numbers - what a silence cost (2026-12-29)
+
+A missing reading alone doesn't say whether it was never taken or never arrived. A node may number its samples:
+one TPDO with a **boot ID** (UNSIGNED32, another after every start) and a **sample number** (UNSIGNED32: 1, 2, 3..
+since the start, counted off the bus too). A jump within one boot = samples taken and not received; another boot
+ID = a restart (the uptime can't tell: after a long absence it may be above the last one received). Lost samples
+are counted, not recovered - nodes don't buffer.
+- **node.yaml**: `bus.samples.tpdo` - the TPDO's number (1 - 4), its objects `behavior: boot-id` / `samples` in that
+  order. weather-node (TPDO3, with every AHT20 sample), air-compressor (TPDO1, the demo's). control-node has no
+  free TPDO. `withNodeSamples` puts `samplesPdo` on the devices, `nodeHeartbeatReconcile.ts` - on those installed before.
+- **Firmware**: `canopen.h` `CoTPDO.onEvent` + `coSendTpdo` (sent with the sample, not on a timer);
+  weather-node `boot_id.cpp` - ADC noise (no RNG, no battery, no flash wear). Builds; not tried on a board.
+- **device-service**: `canopen/samples.go` - every frame of that TPDO (`can.Transport.Watch`), the breaks;
+  `GET /api/v3/nexus/samples` {session, nodes}: `session` - this run, the breaks' ids start over with it.
+- **API**: `nodeSamples.ts` (each `NODE_SAMPLES_POLL_MS`), `nodeSampleGaps.ts` (pure): tables `node_sample_state`,
+  `node_sample_gaps` (migration 118, `NODE_SAMPLE_GAPS_RETENTION_DAYS`); the last number kept - so what was missed
+  while the device-service or the API itself was down is counted too. `GET /nodes` `samples` {missed, restarts -
+  24 h, lastAt}, `GET /nodes/:id/sample-gaps`. UI: Nodes - the expanded row.
+- **Emulator**: the fault `cut` (the node runs on, nothing gets through) beside `silent` (power lost - a new boot).
+
 ## Device emulator - one simulation layer (2026-12-21, iot PLAN_SIMULATION.md)
 
 The principle: a model of the world (the simulation processes) gives its values to devices that stand in for the

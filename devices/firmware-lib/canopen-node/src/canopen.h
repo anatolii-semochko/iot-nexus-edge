@@ -42,6 +42,9 @@ struct CoTPDO {
   uint8_t count;
   const CoMap *map;
   unsigned long lastSentAt;
+  // sent only as the node asks (coSendTpdo - a new sample), not on the timer; eventMs then says how often that is
+  bool onEvent = false;
+  bool due = false;
 };
 
 // NMT states as the heartbeat carries them.
@@ -56,4 +59,6 @@ void coInit(uint8_t nodeId, CoObject *objects, uint16_t objectCount, CoTPDO *tpd
 bool coReceive(uint32_t id, const uint8_t *data, uint8_t len);
 // The heartbeat and the TPDOs due - call every loop.
 void coProcess(unsigned long now);
+// An onEvent TPDO (its place in the table) is due - it goes with the next coProcess, in Operational.
+void coSendTpdo(uint8_t index);
 CoNmtState coState();

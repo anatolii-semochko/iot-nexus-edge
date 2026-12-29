@@ -59,6 +59,10 @@ export const config = {
   // orchestrator's re-assert period (ORCHESTRATOR_AUTO_REASSERT_MS), or a running process's value counts as old. 0 - not
   // written, the device waits for the process.
   autoValueFreshMs: Number(process.env.AUTO_VALUE_FRESH_MS ?? 150000),
+  // The nodes' sample numbers are read from the device-service this often (nodeSamples.ts; 0 - never), their breaks
+  // kept this many days (0 - forever).
+  nodeSamplesPollMs: Number(process.env.NODE_SAMPLES_POLL_MS ?? 10000),
+  nodeSampleGapsRetentionDays: Number(process.env.NODE_SAMPLE_GAPS_RETENTION_DAYS ?? 90),
   postgres: {
     host: required("POSTGRES_HOST"),
     port: Number(process.env.POSTGRES_PORT ?? 5432),

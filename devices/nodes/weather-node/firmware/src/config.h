@@ -45,7 +45,9 @@
 // type's ("WTN1"); the revision - the firmware's.
 #define CANOPEN_VENDOR_ID 0x00000000UL
 #define CANOPEN_PRODUCT_CODE 0x57544E31UL
-#define FIRMWARE_REVISION 0x00020000UL  // 2.0 - CANopen (1.x - the node's own frames 0x310 - 0x313)
+#define FIRMWARE_REVISION 0x00020001UL  // 2.1 - the boot ID, the sample number; 2.0 - CANopen (1.x - the node's own frames 0x310 - 0x313)
+// How many ADC readings make the boot ID (boot_id.cpp), ~20 us each.
+#define BOOT_ID_ADC_READS 256
 
 // ---------------------------------------------------------------------
 // Timing.

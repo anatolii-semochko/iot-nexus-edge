@@ -254,6 +254,22 @@ func (t *Transport) Listens(bus, device string, id uint32) error {
 	return nil
 }
 
+// Watch calls `fn` with every received frame of arbitration ID `id` (one watcher
+// per ID; kept across the bus's reopens), on the bus's reader - it must not block.
+func (t *Transport) Watch(bus string, id uint32, fn func(Frame, time.Time)) error {
+	b, err := t.ensureBus(bus)
+	if err != nil {
+		return err
+	}
+	b.counters.mu.Lock()
+	defer b.counters.mu.Unlock()
+	if b.counters.watch == nil {
+		b.counters.watch = map[uint32]func(Frame, time.Time){}
+	}
+	b.counters.watch[id] = fn
+	return nil
+}
+
 // Send puts one frame on the bus (a CANopen NMT command) on behalf of `device`.
 func (t *Transport) Send(bus, device string, f Frame) error {
 	b, err := t.ensureBus(bus)

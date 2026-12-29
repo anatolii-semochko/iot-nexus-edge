@@ -20,6 +20,9 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 - **Limits for the AI** (2026-12-28) - per process and setting: from, to, the largest step in one change, or not for the
   AI at all; narrower than the package's range and only for the AI, whichever assistant asks (Service -> Config -> AI ->
   Limits).
+- **Lost samples are counted** (2026-12-29) - a CANopen node may number its samples and name each of its starts; after a
+  lost connection Nodes shows how many samples didn't arrive and whether the node restarted. The weather node
+  (firmware 2.1, not tried on a board yet) and the emulated compressor do; the emulator can now cut a node's cable.
 - **The assistant doesn't stop at a wrong name** - the tools `process.metrics` and `config.get` say what to ask next,
   and give the defaults of a config section nobody has changed yet.
 

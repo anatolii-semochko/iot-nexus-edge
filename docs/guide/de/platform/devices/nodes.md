@@ -54,3 +54,18 @@ Den Alarm für einen überwachten Knoten löst Heartbeating Control (Prozesse)
 aus: **Einige Geräte nicht erreichbar** und **Alle Geräte nicht erreichbar**
 - jeweils aus oder eine Meldungsstufe, ohne eigene Zeit. Die Meldung nennt,
 wie viele Geräte des Knotens nicht antworten.
+
+## Was bei einer Unterbrechung verloren ging
+
+Manche Knoten nummerieren ihre Messwerte (`bus.samples` im Knotentyp). Klappen
+Sie die Zeile eines solchen Knotens auf, dann sehen Sie:
+
+- **Verlorene Messwerte in 24 h** - der Knoten hat gemessen, aber die Werte
+  kamen nie an;
+- **Neustarts in 24 h** - der Knoten ist neu gestartet und hat nicht nur die
+  Verbindung verloren;
+- die letzten Unterbrechungen: von wann bis wann und wie viele Messwerte fehlen.
+
+Das System zählt verlorene Messwerte, stellt sie aber nicht wieder her: Der
+Knoten speichert sie nicht. Wie viele er kurz vor dem Neustart gemessen hat,
+lässt sich nicht feststellen.

@@ -27,6 +27,13 @@ process: with a forecast location set, it follows the forecast (temperature,
 humidity, pressure, light from the solar radiation, wind, rain) - see
 `devices/processes/weather-control/docs/README.md`.
 
+## Lost samples
+
+Since firmware 2.1 every AHT20 sample has a number, sent with this start's
+boot ID (TPDO3). After a lost connection Nodes shows how many samples didn't
+arrive and whether the node restarted meanwhile. The samples themselves are
+not kept on the node.
+
 ## Light level
 
 `light-level` is not read from hardware - the `weather-control` process

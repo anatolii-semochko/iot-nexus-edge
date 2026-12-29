@@ -15,6 +15,8 @@ variable, a write's handler), its TPDOs (`CoTPDO[]`) and its CAN send function
 (`coInit`), passes every received frame (`coReceive`) and calls `coProcess`
 every loop. The dictionary is the node type's `node.yaml` `canopen` - each
 firmware checks its own against it (its `test/host`).
+A TPDO marked `onEvent` goes when the board asks (`coSendTpdo` - with a new
+sample) instead of on its timer.
 
 - PlatformIO: `lib_extra_dirs` naming `devices/firmware-lib` (the core's
   firmwares), the sibling checkout's for a project's (nexus-edge-aquarium).

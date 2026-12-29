@@ -182,6 +182,11 @@ bool coReceive(uint32_t id, const uint8_t *data, uint8_t len) {
   return false;
 }
 
+void coSendTpdo(uint8_t index) {
+  // a sample taken while the node isn't Operational isn't kept for later - its number tells it was missed
+  if (index < tpdoCount && state == CO_OPERATIONAL) tpdos[index].due = true;
+}
+
 void coProcess(unsigned long now) {
   if (*heartbeatMs > 0 && now - lastHeartbeatAt >= *heartbeatMs) {
     lastHeartbeatAt = now;
@@ -191,7 +196,8 @@ void coProcess(unsigned long now) {
   if (state != CO_OPERATIONAL) return;  // PDOs flow in Operational only
   for (uint8_t t = 0; t < tpdoCount; t++) {
     CoTPDO &p = tpdos[t];
-    if (p.eventMs == 0 || now - p.lastSentAt < p.eventMs) continue;
+    if (p.onEvent ? !p.due : (p.eventMs == 0 || now - p.lastSentAt < p.eventMs)) continue;
+    p.due = false;
     p.lastSentAt = now;
     uint8_t b[8], len = 0;
     for (uint8_t m = 0; m < p.count; m++) {

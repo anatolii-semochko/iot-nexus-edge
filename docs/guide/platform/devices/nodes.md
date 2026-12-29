@@ -48,3 +48,15 @@ Heartbeating Control (Processes) raises the alarm for a node that is watched:
 **Some devices down** and **All devices down** - each off or a message level,
 no time of their own. Its message says how many of the node's devices do not
 answer.
+
+## What a lost connection cost
+
+Some nodes number their samples (their type's `bus.samples`). For such a node
+the expanded row shows:
+
+- **Lost samples in 24 h** - taken by the node, but never received;
+- **Restarts in 24 h** - the node started anew, not only lost its connection;
+- the last breaks: from when to when, and how many samples were lost.
+
+Lost samples are counted, not recovered: the node doesn't keep them. How many a
+node took just before its restart can't be known.

@@ -10,7 +10,7 @@ import { addEdgeXDevice, deleteEdgeXDevice, EdgeXError, getEdgeXDeviceProtocols,
 import { resolveAbsDir } from "./libraryCatalog.js";
 import { forgetDevice } from "./deviceReadErrors.js";
 import { logger } from "./logger.js";
-import { withNodeHeartbeat } from "./nodeHeartbeat.js";
+import { withNodeHeartbeat, withNodeSamples } from "./nodeHeartbeat.js";
 
 // The Device Registry's writes through the API (Rasbora AI Assistant,
 // stage 8 - nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-17): until now a
@@ -45,7 +45,7 @@ interface NodeYaml {
   // object 0x1016), `canId` - the frame it repeats (its own CAN heartbeat; a CANopen node - 0x700+node-ID,
   // none needed). Every device of a physical node gets them in its transport (heartbeatCanId /
   // heartbeatTimeoutMs) - the device-service watches them and sets the EdgeX OperatingState.
-  bus?: { type?: string; heartbeat?: { canId?: string | number; timeoutMs?: number } };
+  bus?: { type?: string; heartbeat?: { canId?: string | number; timeoutMs?: number }; samples?: { tpdo?: number } };
   parents?: string[];
   supports?: string[];
   devices?: { role: string; type: string; name?: string }[];
@@ -278,7 +278,7 @@ export async function createNode(input: NewNode, actorUserId: number, source: st
     )
   ).rows[0].id;
   const deviceIds: number[] = [];
-  const transport = backend === "physical" ? withNodeHeartbeat(input.transport, nodeType.bus?.heartbeat) : input.transport;
+  const transport = backend === "physical" ? withNodeSamples(withNodeHeartbeat(input.transport, nodeType.bus?.heartbeat), nodeType.bus?.samples) : input.transport;
   try {
     for (const d of devices) {
       deviceIds.push(

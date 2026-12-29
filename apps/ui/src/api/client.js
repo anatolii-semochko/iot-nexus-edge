@@ -100,6 +100,7 @@ export async function streamAiMessage(conversationId, text, onEvent) {
 export const api = {
   listNodes: () => request('/nodes'),
   getNode: (id) => request(`/nodes/${id}`),
+  getNodeSampleGaps: (id) => request(`/nodes/${id}/sample-gaps`),
   // A Node is a physical workplace served by exactly one group of Nodes
   // (AGENTS_TO_DO.md, 2026-08-01) - single assignment, from this Node's
   // own per-row Settings popup.

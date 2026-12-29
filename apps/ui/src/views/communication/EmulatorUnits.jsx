@@ -28,6 +28,7 @@ const FAULTS = {
   can: [
     ['none', () => tr('Answers')],
     ['silent', () => tr('Gone from the bus (no heartbeat, no answers)')],
+    ['cut', () => tr('Cable cut (the node runs on, nothing gets through)')],
     [`abort:${0x06060000}`, () => tr('SDO abort 0x06060000 - hardware error')],
     [`abort:${0x08000022}`, () => tr('SDO abort 0x08000022 - not in the present state')],
   ],

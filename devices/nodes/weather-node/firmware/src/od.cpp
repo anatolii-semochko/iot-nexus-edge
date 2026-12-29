@@ -19,6 +19,8 @@ static float temperatureC;  // 0x2001
 static float humidity;      // 0x2002
 static float pressureHpa;   // 0x2003
 static uint16_t light;      // 0x2004
+static uint32_t bootId;     // 0x2007 - another one after every start
+static uint32_t samples;    // 0x2008 - the AHT20 samples since the start
 
 static bool acceptAny(const CoObject *, const uint8_t *) { return true; }
 
@@ -36,14 +38,19 @@ static CoObject objects[] = {
     {0x2002, 0, 4, CO_RO, &humidity, nullptr},
     {0x2003, 0, 4, CO_RO, &pressureHpa, nullptr},
     {0x2004, 0, 2, CO_RO, &light, nullptr},
+    {0x2007, 0, 4, CO_RO, &bootId, nullptr},
+    {0x2008, 0, 4, CO_RO, &samples, nullptr},
 };
 
 // the TPDOs (node.yaml canopen.tpdo): COB-IDs of the pre-defined connection set + the node-ID
 static const CoMap tpdo1[] = {{0x2001, 0}, {0x2002, 0}};
 static const CoMap tpdo2[] = {{0x2003, 0}, {0x2004, 0}};
+static const CoMap tpdo3[] = {{0x2007, 0}, {0x2008, 0}};
+static const uint8_t SAMPLES_TPDO = 2;  // its place below
 static CoTPDO tpdos[] = {
     {0x180, ENV_READ_INTERVAL_MS, 2, tpdo1, 0},
     {0x280, LIGHT_READ_INTERVAL_MS, 2, tpdo2, 0},
+    {0x380, ENV_READ_INTERVAL_MS, 2, tpdo3, 0, true},
 };
 
 // the chip's unique id (96 bits at 0x1FFFF7E8 on an STM32F103), folded into the serial number
@@ -52,7 +59,8 @@ static uint32_t chipSerial() {
   return uid[0] ^ uid[1] ^ uid[2];
 }
 
-void odInit(uint8_t nodeId) {
+void odInit(uint8_t nodeId, uint32_t boot) {
+  bootId = boot;
   serialNumber = chipSerial();
   for (uint8_t t = 0; t < sizeof(tpdos) / sizeof(tpdos[0]); t++) tpdos[t].cobId += nodeId;
   coInit(nodeId, objects, sizeof(objects) / sizeof(objects[0]), tpdos, sizeof(tpdos) / sizeof(tpdos[0]), &heartbeatMs,
@@ -62,6 +70,8 @@ void odInit(uint8_t nodeId) {
 void odSetEnv(float t, float h) {
   temperatureC = t;
   humidity = h;
+  samples++;
+  coSendTpdo(SAMPLES_TPDO);
 }
 
 void odSetPressure(float p) { pressureHpa = p; }
