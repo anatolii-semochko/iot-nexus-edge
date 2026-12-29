@@ -25,6 +25,14 @@
     "waitMs": 3000
   },
   {
+    "name": "energy-ledger-month",
+    "path": "/dashboard?at=Energy/Energy%20Ledger",
+    "waitMs": 3000,
+    "guest": "admin",
+    "steps": [{ "click": "Month" }, { "wait": 2500 }, { "click": "‹" }, { "wait": 1500 }, { "click": "‹" }, { "wait": 1500 }, { "click": "‹" }, { "wait": 2500 }],
+    "js": "window.scrollTo(0, 290)"
+  },
+  {
     "name": "heating-overview",
     "path": "/dashboard/17",
     "js": "window.scrollTo(0, 560)"

@@ -8217,6 +8217,17 @@ Migration 064 (nexus-edge-aquarium AGENTS_TO_DO.md tech debt 6):
   `sendProcessCommand`. `/logs/commands?action=` takes several, comma-
   separated.
 
+## EdgeX's first start on a small computer (2026-12-29)
+
+- `ALL_SERVICES_SERVICE_REQUESTTIMEOUT` (`.env` `EDGEX_REQUEST_TIMEOUT`,
+  300s) in every `docker-compose.edgex.yml`: with EdgeX's 5s the
+  device-service's one request with all its devices timed out on a
+  Raspberry Pi 4, the service exited and registered them again - duplicate
+  devices in core-metadata and, from their late events, a crash of
+  device-sdk-go 4.0.2 (an event before its profile cache exists). Goes into
+  core-keeper on a fresh stack only; a running one - PUT
+  `edgex/v4/core-common-config-bootstrapper/all-services/Service/RequestTimeout`.
+
 ## DNP API and project migrations (2026-10-16)
 
 - `extraMigrations.ts`: a target project's own migrations
@@ -8224,7 +8235,9 @@ Migration 064 (nexus-edge-aquarium AGENTS_TO_DO.md tech debt 6):
   applied ONCE with psql (in the api image - a file may use \gset / \if)
   and recorded in `extra_migrations` (name, sha256); a recorded file
   changed since - "changed", never re-run. Applied at every api start
-  (after `listen`) - they come with a deployment (the 2026-10-16 setting
+  before it answers (2026-12-29; was after `listen` - on a Raspberry Pi a
+  fresh database took 63 s and the processes ran on half-configured devices
+  meanwhile; a failed migration is logged, the api starts anyway) - they come with a deployment (the 2026-10-16 setting
   `dnp.migrations.apply` and the Service -> Database -> Migrations card were
   removed 2026-10-17, migration 067; what an AI agent installs goes through
   its Install level). Replaces the one-off `migrate-extra` container.

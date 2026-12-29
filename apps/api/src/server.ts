@@ -197,19 +197,25 @@ export async function startApiServer(): Promise<FastifyInstance> {
     app.log.error({ err }, "AI calendar recovery failed");
   }
 
+  // The project's own migrations (extraMigrations.ts) - after the core's (run before this process started), with the api
+  // plugins loaded (they hear of it via onProjectMigrationsApplied) and BEFORE the api answers: on a slow computer a fresh
+  // database takes a minute, and processes that start meanwhile read and command half-configured devices. A failure is
+  // logged, the api starts anyway - the person repairs it from the panel (POST /dnp/migrations/apply).
+  await app.ready();
+  try {
+    await runExtraMigrationsOnStart();
+  } catch (err) {
+    app.log.error({ err }, "project migrations on start failed");
+  }
+
   await app.listen({ port: config.port, host: config.host });
 
   // the nightly jobs: the guests' conversations and the ended sessions, the logs' retention, the samples' policy (maintenance.ts)
   startMaintenance();
 
-  // The project's own migrations (extraMigrations.ts) - after the core's
-  // (run before this process started) and with the api up - so the api
-  // plugins are already loaded; they hear of it via onProjectMigrationsApplied.
-  // then a physical node's heartbeat onto its devices in EdgeX - the nodes installed before, a
+  // a physical node's heartbeat onto its devices in EdgeX - the nodes installed before, a
   // migration's bus_config.heartbeat included (PLAN_LIVENESS.md)
-  void runExtraMigrationsOnStart()
-    .catch((err) => app.log.error({ err }, "project migrations on start failed"))
-    .then(() => reconcileNodeHeartbeats())
+  void reconcileNodeHeartbeats()
     .catch((err: unknown) => app.log.warn({ err }, "node heartbeat reconcile failed"))
     .then(() => reconcileEdgeXAdminStates())
     .catch((err: unknown) => app.log.warn({ err }, "EdgeX admin state reconcile failed"));
