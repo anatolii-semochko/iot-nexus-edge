@@ -9103,7 +9103,8 @@ package documents itself in its `docs/README.md`; here - what exists:
   tariff zones or the day-ahead market + surcharge - a dynamic tariff), the
   sale price (fixed or market), today's account, supply quality and
   import / export limits as WEM, time series `grid.*`; day-ahead prices
-  from Energy-Charts (aWATTar fallback) stored in `energy_prices`
+  from Energy-Charts (aWATTar fallback - hourly, never over stored quarters;
+  `withoutOverlaps()` cuts what overlapped before 2026-12-29) stored in `energy_prices`
   (migration 079); routes `/energy-grid/:processId/prices[...]`, AI
   `energy.prices`; panel with today's / tomorrow's price chart, settings,
   Dashboard component `energyGrid.panel`.

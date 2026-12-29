@@ -71,6 +71,19 @@ export function localMinute(ms: number, timeZone: string): number {
 }
 
 /**
+ * The stored market slots without overlaps, in time order: a slot ends where the next one starts. An hourly
+ * slot (the fallback source) may stand at the start of an hour whose other quarters are 15-minute ones - its
+ * full length would count that hour twice.
+ */
+export function withoutOverlaps<T extends { t: number; minutes: number }>(slots: T[]): T[] {
+  const sorted = [...slots].sort((a, b) => a.t - b.t);
+  return sorted.map((s, i) => {
+    const next = sorted[i + 1];
+    return next && s.t + s.minutes * 60_000 > next.t ? { ...s, minutes: (next.t - s.t) / 60_000 } : s;
+  });
+}
+
+/**
  * The prices of the slots: `spot` - the market slots ({ t, minutes,
  * eurMwh }) covering the period; without them (no market data) the slots
  * are the tariff's, `stepMinutes` long, from `from` to `to`.
