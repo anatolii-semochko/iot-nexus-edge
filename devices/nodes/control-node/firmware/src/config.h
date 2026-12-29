@@ -198,7 +198,7 @@
 
 // Rate limit for the LED/buzzer/button *mirror* frames (CAN_ID_LEDS/
 // CAN_ID_BUZZER/CAN_ID_BUTTON) - these are read-only state broadcasts for
-// NexusEdge-side visibility, not part of any control loop, so there is no
+// Rasbora-side visibility, not part of any control loop, so there is no
 // reason to send them every loop() iteration (which would run far faster
 // than anything actually needs and needlessly load the shared bus).
 // Shares HEARTBEAT_TX_INTERVAL_MS's own cadence rather than a separate

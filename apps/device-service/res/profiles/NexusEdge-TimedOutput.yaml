@@ -1,6 +1,6 @@
 apiVersion: "v2"
 name: "NexusEdge-TimedOutput"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "timed-output"
 labels:
   - "actuator"

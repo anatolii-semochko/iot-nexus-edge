@@ -1,7 +1,7 @@
 # Loaded copy of devices/standalone/sensor/heartbeat/edgex-device-profile.yaml
 # (source of truth) - kept in sync by hand (AGENTS.md section 7).
 name: "NexusEdge-Heartbeat"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "heartbeat"
 labels:
   - "sensor"

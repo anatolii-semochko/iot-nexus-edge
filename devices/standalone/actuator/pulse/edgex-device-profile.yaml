@@ -4,7 +4,7 @@
 # provisioning flow yet that reads this file directly (AGENTS.md section
 # 7), so the two must be kept in sync by hand. Identical content.
 name: "NexusEdge-Pulse"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "pulse"
 labels:
   - "actuator"
@@ -14,7 +14,7 @@ description: >
 deviceResources:
   - name: "Pulse"
     isHidden: false
-    description: "Written true every tick - proves NexusEdge is alive"
+    description: "Written true every tick - proves Rasbora is alive"
     properties:
       valueType: "Bool"
       readWrite: "RW"

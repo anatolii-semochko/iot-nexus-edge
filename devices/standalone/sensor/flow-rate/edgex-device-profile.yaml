@@ -3,7 +3,7 @@
 # apps/device-service/res/profiles/NexusEdge-FlowRate.yaml - kept in sync by
 # hand (AGENTS.md section 7). Identical content.
 name: "NexusEdge-FlowRate"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "flow-rate"
 labels:
   - "sensor"

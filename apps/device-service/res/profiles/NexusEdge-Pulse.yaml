@@ -1,7 +1,7 @@
 # Loaded copy of devices/standalone/actuator/pulse/edgex-device-profile.yaml
 # (source of truth) - kept in sync by hand (AGENTS.md section 7).
 name: "NexusEdge-Pulse"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "pulse"
 labels:
   - "actuator"
@@ -11,7 +11,7 @@ description: >
 deviceResources:
   - name: "Pulse"
     isHidden: false
-    description: "Written true every tick - proves NexusEdge is alive"
+    description: "Written true every tick - proves Rasbora is alive"
     properties:
       valueType: "Bool"
       readWrite: "RW"

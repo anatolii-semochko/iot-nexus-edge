@@ -1,7 +1,7 @@
 # Loaded copy of devices/standalone/sensor/pressure/edgex-device-profile.yaml
 # (source of truth) - kept in sync by hand (AGENTS.md section 7).
 name: "NexusEdge-Pressure"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "pressure"
 labels:
   - "sensor"

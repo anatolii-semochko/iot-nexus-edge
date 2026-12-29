@@ -5,7 +5,7 @@
 # 7), so the two must be kept in sync by hand. Identical content.
 apiVersion: "v2"
 name: "NexusEdge-LightRegulator"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "light-regulator-01"
 labels:
   - "sensor"

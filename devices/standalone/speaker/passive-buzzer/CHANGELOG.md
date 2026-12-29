@@ -7,5 +7,5 @@
   oscillator) - see contract.schema.ts's own header for why this is a
   separate type rather than a flag on active-buzzer. Same single `Buzzer`
   (`Bool`) shape, same `NexusEdge-ActiveBuzzer` EdgeX profile reused
-  unchanged (this is a NexusEdge-side taxonomy/icon distinction, not an
+  unchanged (this is a Rasbora-side taxonomy/icon distinction, not an
   EdgeX/CAN contract change).

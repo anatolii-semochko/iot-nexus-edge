@@ -1,7 +1,7 @@
 # Loaded copy of devices/standalone/input/button/edgex-device-profile.yaml
 # (source of truth) - kept in sync by hand (AGENTS.md section 7).
 name: "NexusEdge-Button"
-manufacturer: "NexusEdge"
+manufacturer: "Rasbora"
 model: "button"
 labels:
   - "input"
