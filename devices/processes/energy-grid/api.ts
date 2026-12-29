@@ -18,7 +18,7 @@
  *   GET  /energy-grid/:processId/prices/now          the current slot
  *   POST /energy-grid/:processId/prices/refresh      fetch the market now
  */
-import { priceSlots, type PurchaseConfig, type SaleConfig } from "./pricing.ts";
+import { priceSlots, withoutOverlaps, type PurchaseConfig, type SaleConfig } from "./pricing.ts";
 
 const SCAN_MS = 60_000;
 const DEFAULT_REFRESH_MINUTES = 60;
@@ -171,6 +171,13 @@ export default async function energyGridApi(app: any, ctx: any): Promise<void> {
             `INSERT INTO energy_prices (zone, t, minutes, price_eur_mwh, source)
              SELECT $1, to_timestamp((s->>'t')::double precision / 1000), (s->>'minutes')::int, (s->>'eurMwh')::double precision, $2
              FROM jsonb_array_elements($3::jsonb) s
+             -- an hourly slot (the fallback source) never over the quarters stored for its hour
+             WHERE NOT EXISTS (
+               SELECT 1 FROM energy_prices e
+               WHERE e.zone = $1 AND e.minutes < (s->>'minutes')::int
+                 AND e.t >= to_timestamp((s->>'t')::double precision / 1000)
+                 AND e.t < to_timestamp((s->>'t')::double precision / 1000) + make_interval(mins => (s->>'minutes')::int)
+             )
              ON CONFLICT (zone, t) DO UPDATE SET minutes = EXCLUDED.minutes, price_eur_mwh = EXCLUDED.price_eur_mwh, source = EXCLUDED.source`,
             [zone, source, JSON.stringify(slots)],
           );
@@ -247,7 +254,7 @@ export default async function energyGridApi(app: any, ctx: any): Promise<void> {
     const a = from ?? start.getTime();
     const b = to ?? a + 2 * DAY_MS;
     const zone = config.market?.biddingZone ?? null;
-    const spot = zone
+    const stored = zone
       ? (
           await pool.query(
             `SELECT extract(epoch FROM t) * 1000 AS t, minutes, price_eur_mwh FROM energy_prices
@@ -256,6 +263,7 @@ export default async function energyGridApi(app: any, ctx: any): Promise<void> {
           )
         ).rows.map((r: { t: string; minutes: number; price_eur_mwh: number }) => ({ t: Number(r.t), minutes: r.minutes, eurMwh: r.price_eur_mwh }))
       : [];
+    const spot = withoutOverlaps(stored);
     const fetch = zone ? (await pool.query("SELECT * FROM energy_price_fetches WHERE zone = $1", [zone])).rows[0] : null;
     // the market's slots where there are any, the tariff's hours after them (tomorrow before ~13:00)
     const lastSpotEnd = spot.length ? spot[spot.length - 1].t + spot[spot.length - 1].minutes * 60_000 : a;
