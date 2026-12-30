@@ -25,6 +25,8 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 - **Lost samples are counted** (2026-12-29) - a CANopen node may number its samples and name each of its starts; after a
   lost connection Nodes shows how many samples didn't arrive and whether the node restarted. The weather node
   (firmware 2.1, not tried on a board yet) and the emulated compressor do; the emulator can now cut a node's cable.
+- **The version in `package.json` follows the releases** (2026-12-30) - it had stayed 0.1.0 through 1.0.0 and 1.1.0, so a
+  project's `make check-version` never warned. Set `NEXUS_EDGE_VERSION` in the project's `.env` to the version you run.
 - **The assistant doesn't stop at a wrong name** - the tools `process.metrics` and `config.get` say what to ask next,
   and give the defaults of a config section nobody has changed yet.
 
