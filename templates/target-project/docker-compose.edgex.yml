@@ -84,6 +84,28 @@ services:
     networks:
       - __SLUG__-network
 
+  # EdgeX's records under the names of before 2026-12-30 (NexusEdge-* profiles, device-nexus-edge) renamed in its
+  # database before its services read them (Rasbora's apps/api/edgex/rasbora-names.sql) - runs once per `up` and ends;
+  # nothing to rename - nothing done.
+  edgex-names:
+    logging: *logging
+    container_name: __SLUG__-edgex-names
+    build:
+      context: ${RASBORA_SOURCE_PATH:-${NEXUS_EDGE_SOURCE_PATH}}
+      dockerfile: apps/api/Dockerfile
+    restart: "no"
+    depends_on:
+      edgex-postgres:
+        condition: service_started
+    environment:
+      PGHOST: edgex-postgres
+      PGUSER: postgres
+      PGPASSWORD: ${EDGEX_DB_PASSWORD:-postgres}
+      PGDATABASE: edgex_db
+    command: ["sh", "-c", "until pg_isready -q; do sleep 1; done; psql -q -f edgex/rasbora-names.sql"]
+    networks:
+      - __SLUG__-network
+
   edgex-core-common-config-bootstrapper:
     logging: *logging
     container_name: __SLUG__-edgex-core-common-config-bootstrapper
@@ -127,7 +149,12 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "2002:2001"
+    # recreated by an update that renames EdgeX's records - these services keep them in memory
+    labels:
+      rasbora.edgex-names: "1"
     depends_on:
+      edgex-names:
+        condition: service_completed_successfully
       edgex-postgres:
         condition: service_started
         required: true
@@ -162,7 +189,11 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "2002:2001"
+    labels:
+      rasbora.edgex-names: "1"
     depends_on:
+      edgex-names:
+        condition: service_completed_successfully
       edgex-core-keeper:
         condition: service_started
         required: true
@@ -201,7 +232,11 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "2002:2001"
+    labels:
+      rasbora.edgex-names: "1"
     depends_on:
+      edgex-names:
+        condition: service_completed_successfully
       edgex-core-common-config-bootstrapper:
         condition: service_started
         required: true
@@ -235,7 +270,11 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "2002:2001"
+    labels:
+      rasbora.edgex-names: "1"
     depends_on:
+      edgex-names:
+        condition: service_completed_successfully
       edgex-core-common-config-bootstrapper:
         condition: service_started
         required: true

@@ -10,7 +10,7 @@
 # apps/api's seed migration), not standalone.
 deviceList:
   - name: "example-temperature-01"
-    profileName: "NexusEdge-Example-Temperature"
+    profileName: "Rasbora-Example-Temperature"
     description: "Example simulated temperature sensor (Virtual Node Runtime smoke test)"
     labels:
       - "example"
@@ -25,7 +25,7 @@ deviceList:
         sourceName: "Temperature"
 
   - name: "example-heater-01"
-    profileName: "NexusEdge-Example-Heater"
+    profileName: "Rasbora-Example-Heater"
     description: "Example heater relay - must never be on at the same time as example-cooler-01"
     labels:
       - "example"
@@ -36,7 +36,7 @@ deviceList:
         "initial.Heater": false
 
   - name: "example-cooler-01"
-    profileName: "NexusEdge-Example-Cooler"
+    profileName: "Rasbora-Example-Cooler"
     description: "Example cooler relay - must never be on at the same time as example-heater-01"
     labels:
       - "example"
@@ -47,7 +47,7 @@ deviceList:
         "initial.Cooler": false
 
   - name: "example-switch-01"
-    profileName: "NexusEdge-Example-Switch"
+    profileName: "Rasbora-Example-Switch"
     description: "Example actuated boolean state - not driven by any process"
     labels:
       - "example"

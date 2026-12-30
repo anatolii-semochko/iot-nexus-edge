@@ -85,9 +85,8 @@ export const config = {
     coreDataUrl: `http://${required("EDGEX_CORE_DATA_HOST")}:${process.env.EDGEX_CORE_DATA_PORT ?? 59880}`,
     coreCommandUrl: `http://${required("EDGEX_CORE_COMMAND_HOST")}:${process.env.EDGEX_CORE_COMMAND_PORT ?? 59882}`,
     // the device-service's name in EdgeX (apps/device-service) - the service a
-    // device registered through the API (registry.ts) is bound to
-    deviceServiceName:
-      process.env.EDGEX_DEVICE_SERVICE_NAME ?? "device-nexus-edge",
+    // device registered through the API (registry.ts) is bound to; the same constant as its cmd/main.go
+    deviceServiceName: "device-rasbora",
     // the device-service's own HTTP address (its bus links' traffic -
     // routes/buses.ts); unset - the Buses page says it is not available
     deviceServiceUrl: process.env.EDGEX_DEVICE_SERVICE_HOST

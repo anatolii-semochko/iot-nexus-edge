@@ -4,7 +4,7 @@
 # types exist; this one is real and stays.
 deviceList:
   - name: "light-regulator-01"
-    profileName: "NexusEdge-LightRegulator"
+    profileName: "Rasbora-LightRegulator"
     description: "Universal 0-100 linear regulator (virtual light dimmer dial)"
     labels:
       - "sensor"

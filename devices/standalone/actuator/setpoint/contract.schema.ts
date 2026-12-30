@@ -6,7 +6,7 @@
  * device's (capabilities `unit`), its range the controller's (`min` / `max` where a project knows them).
  *
  * The source of truth its EdgeX profile (edgex-device-profile.yaml; the loaded copy
- * apps/device-service/res/profiles/NexusEdge-Setpoint.yaml) is meant to agree with - kept in sync by hand, as
+ * apps/device-service/res/profiles/Rasbora-Setpoint.yaml) is meant to agree with - kept in sync by hand, as
  * every device type's (AGENTS.md section 7).
  */
 export const setpointContract = {

@@ -1,8 +1,8 @@
 # Source of truth for this device type's EdgeX-facing shape. The copy
 # actually loaded by apps/device-service lives at apps/device-service/res/profiles/
-# NexusEdge-ActiveBuzzer.yaml - kept in sync by hand (AGENTS.md section 7). Identical content.
+# Rasbora-ActiveBuzzer.yaml - kept in sync by hand (AGENTS.md section 7). Identical content.
 apiVersion: "v2"
-name: "NexusEdge-ActiveBuzzer"
+name: "Rasbora-ActiveBuzzer"
 manufacturer: "Rasbora"
 model: "active-buzzer-01"
 labels:

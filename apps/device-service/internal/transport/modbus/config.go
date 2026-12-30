@@ -79,7 +79,7 @@ const (
 //	  rawType: float32     # attributes, overriding the profile's
 //
 // The place keys serve the same purpose as CAN's device-level canId: every
-// Rasbora device is atomic on one shared profile (NexusEdge-Power, ...),
+// Rasbora device is atomic on one shared profile (Rasbora-Power, ...),
 // and its node's register map (node.yaml `modbus.registers`) says where each
 // device's value lives on this particular meter or inverter.
 type deviceConfig struct {

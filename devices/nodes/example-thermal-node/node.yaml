@@ -5,7 +5,7 @@
 #
 # Smoke-test / demo node, not a real target-project node type - four
 # atomic devices that used to be incorrectly bundled as "resources" of one
-# EdgeX device (apps/device-service's old NexusEdge-Example-Virtual
+# EdgeX device (apps/device-service's old Rasbora-Example-Virtual
 # profile) before the 2026-07-28 correction (AGENTS.md section 30). See
 # that section for the full story of what was wrong and why.
 nodeType: example-thermal-node

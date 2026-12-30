@@ -238,11 +238,11 @@ today is deliberately generic, since no real device type exists yet under
   `AddDevice`. Found by actually restarting the service against an
   already-provisioned device, not by inspection - worth remembering when
   adding anything else that's set up "on add."
-- `res/profiles/NexusEdge-Example-{Temperature,Heater,Cooler,Switch}.yaml`
+- `res/profiles/Rasbora-Example-{Temperature,Heater,Cooler,Switch}.yaml`
   and `res/devices/example-devices.yaml` are a smoke-test fixture, not a
   real device type — remove them once real device types are provisioned
   the intended way (via the Device Registry, not a static file baked into
-  the service). (Split from one bundled `NexusEdge-Example-Virtual.yaml`
+  the service). (Split from one bundled `Rasbora-Example-Virtual.yaml`
   into these four single-value profiles by the 2026-07-28 Device/Node
   correction, section 30.)
 
@@ -2521,7 +2521,7 @@ config-storage only until now). A single active buzzer - built-in tone
 generator, driven purely 0/1 - modeled as a real device type under
 `devices/standalone/speaker/active-buzzer/` (same layout as `light-regulator`,
 section 7): `contract.schema.ts`, `edgex-device-profile.yaml` (mirrored
-into `apps/device-service/res/profiles/NexusEdge-ActiveBuzzer.yaml` +
+into `apps/device-service/res/profiles/Rasbora-ActiveBuzzer.yaml` +
 `res/devices/active-buzzer-devices.yaml`, seeded into Postgres by
 `apps/api/migrations/..._seed-active-buzzer-device.ts` - device `active-
 buzzer-01`, single non-`readOnly` `Buzzer` resource, ordinary AUTO/MANUAL
@@ -3050,9 +3050,9 @@ every write, same as before.
 ### What changed, by layer
 
 - **`apps/device-service` (Go, EdgeX profiles)** - the bundled
-  `NexusEdge-Example-Virtual.yaml` profile (one EdgeX device, four
+  `Rasbora-Example-Virtual.yaml` profile (one EdgeX device, four
   deviceResources: Temperature/Heater/Cooler/Switch) split into four
-  single-resource profiles (`NexusEdge-Example-{Temperature,Heater,
+  single-resource profiles (`Rasbora-Example-{Temperature,Heater,
   Cooler,Switch}.yaml`) and four separate `deviceList` entries in
   `res/devices/example-devices.yaml`, each with its own
   `protocols.backend.mode`. The 10s Temperature autoEvent moved to the
@@ -5136,7 +5136,7 @@ deliberately not the other seven (LEDs/buzzer/sensor/button), whose own
 physical wiring/bench-testing hasn't happened yet. Each device now
 carries `protocols.transport: {type: can, bus: can0}`; the CAN
 arbitration ID itself (`canId: "0x300"`/`"0x301"`) was added to the
-`NexusEdge-Pulse`/`NexusEdge-Heartbeat` **profiles**
+`Rasbora-Pulse`/`Rasbora-Heartbeat` **profiles**
 (`devices/standalone/actuator/pulse/`,
 `devices/standalone/sensor/heartbeat/`, plus their baked
 `apps/device-service/res/profiles/` copies) - confirmed by reading
@@ -5146,15 +5146,15 @@ resource attributes (`req.Attributes`, populated by device-sdk-go from
 `DeviceResource.Attributes`), not from anything per-device-instance.
 This is a real, load-bearing limitation worth flagging: **a profile
 shared by multiple device instances can only ever have one CAN mapping
-for all of them.** `NexusEdge-Pulse`/`NexusEdge-Heartbeat` are safe
+for all of them.** `Rasbora-Pulse`/`Rasbora-Heartbeat` are safe
 today (control-node is the only device using either profile anywhere in
-the package), but `NexusEdge-Led` is not - it's shared by all three of
+the package), but `Rasbora-Led` is not - it's shared by all three of
 control-node's own LEDs (green/yellow/red), which the real firmware
 distinguishes only by `byteOffset` within one shared CAN ID (`0x303`).
 Going physical for the LEDs as currently modeled would make all three
 resolve to the same mapping. Not fixed now (LEDs are still virtual) -
 whoever does that migration will need either per-instance profiles
-(`NexusEdge-Led-Green`/`-Yellow`/`-Red`) or a code change letting
+(`Rasbora-Led-Green`/`-Yellow`/`-Red`) or a code change letting
 `protocols.transport` on the device instance override/supplement the
 profile's attributes. The `control-node-devices.yaml` file's own
 original comment claiming `canId`/`byteOffset` belonged on the
@@ -5164,17 +5164,17 @@ code existed) was simply wrong and has been corrected in place.
 **Gotcha found live: editing a profile/device YAML on disk does nothing
 to an already-seeded EdgeX instance.** device-sdk-go's own bootstrap
 only creates a profile/device if the name doesn't already exist yet -
-restarting `device-service` after editing `NexusEdge-Pulse.yaml` logged
-`"Device Profile NexusEdge-Pulse exists, using the existing one"` and
+restarting `device-service` after editing `Rasbora-Pulse.yaml` logged
+`"Device Profile Rasbora-Pulse exists, using the existing one"` and
 genuinely left the live profile (verified via `GET
-/api/v3/deviceprofile/name/NexusEdge-Pulse` against core-metadata,
+/api/v3/deviceprofile/name/Rasbora-Pulse` against core-metadata,
 `127.0.0.1:59982` on this dev host) with no `canId` attribute at all.
 Same story for the device's own `protocols` block. Fixed by pushing the
 change directly against core-metadata's own API instead of relying on
 device-service's own seed-on-boot path:
 
 ```
-curl -X PUT -F "file=@apps/device-service/res/profiles/NexusEdge-Pulse.yaml" \
+curl -X PUT -F "file=@apps/device-service/res/profiles/Rasbora-Pulse.yaml" \
   http://127.0.0.1:59982/api/v3/deviceprofile/uploadfile
 
 curl -X PATCH http://127.0.0.1:59982/api/v3/device -H "Content-Type: application/json" \
@@ -5434,7 +5434,7 @@ nexus-edge-aquarium) was reassigned from `active-buzzer` to
 for the already-seeded row, same two-step gotcha as section 50/51) once
 this was noticed - `firmware/src/buzzer.cpp` genuinely drives it via
 `tone()`/`noTone()`, confirmed when section 51's crackle bug was fixed.
-The underlying EdgeX profile/canId (`NexusEdge-ActiveBuzzer`, `0x304`)
+The underlying EdgeX profile/canId (`Rasbora-ActiveBuzzer`, `0x304`)
 was deliberately left unchanged - this is a Rasbora-side taxonomy
 correction, not a CAN contract change. `apps/ui/src/builtinDeviceTypes.js`
 registers its own `ui/control`/`ui/simulator` pair (visually identical
@@ -7614,7 +7614,7 @@ logged and pushes nothing (last good value kept). One message per image
 (section 79's 4 MB broker packet limit), no chunking protocol.
 
 **Library**: new `devices/standalone/sensor/image-caster` (profile
-`NexusEdge-ImageCaster`, resource `Image`, String, `mqttPayload: media`,
+`Rasbora-ImageCaster`, resource `Image`, String, `mqttPayload: media`,
 loaded copy in `apps/device-service/res/profiles/`). Device rows use
 `capabilities: { edgexResource: "Image", readOnly: true, media: true }` -
 the new `capabilities.media` flag tells the UI it's a media device.
@@ -8602,7 +8602,7 @@ Install proposals).
   `contract.schema.ts` (imported as a DNP's api.ts is; a sensor's profile
   is RW for its simulation). On a node: the node type must `support` it,
   the role free. Registered in EdgeX core-metadata first (`edgex.ts
-  addEdgeXDevice`, bound to `EDGEX_DEVICE_SERVICE_NAME` - the
+  addEdgeXDevice`, bound to `device-rasbora` - the
   device-service takes it through AddDevice, no restart), then the row; a
   failed row removes the registration. EdgeX name `<node type>-<node
   id>-<role or name>` (standalone - `standalone-...`). Virtual by default;
@@ -10279,7 +10279,7 @@ client and server, the server side meant for the coming simulator and the northb
   (int16 ... float64), `wordOrder` (big - the high word first / little), `scale`, `offset` (value = raw * scale +
   offset), `scaleFactorRegister` (SunSpec: an int16 power of ten the device reports beside the value; read-only).
   They come from the profile's attributes, and the device's own transport properties override them - every
-  Rasbora device is atomic on a shared profile (NexusEdge-Power ...), so the place on a particular meter is the
+  Rasbora device is atomic on a shared profile (Rasbora-Power ...), so the place on a particular meter is the
   device's, as CAN's device-level `canId`.
 - **A node type's register map** - node.yaml `modbus.registers`, by device role (grid-meter: Janitza's 19000 float
   block, sources in the file). The place keys a physical device of that role takes.
@@ -10440,7 +10440,7 @@ the control loop.
 - **Stage 4 - a PLC under Rasbora** (2026-12-18): the `drying-oven` process's `oven.control: "plc"` - the oven's
   own controller switches the heater (the band) and trips it (over-temperature), the process writes the set point
   and reads the heater and the trip (`model.ts ovenTick(..., heating)` - an outside controller's heater instead of
-  the band); new Library device type `setpoint` (devices/standalone/actuator/setpoint, profile NexusEdge-Setpoint -
+  the band); new Library device type `setpoint` (devices/standalone/actuator/setpoint, profile Rasbora-Setpoint -
   Float32 RW); the drying-oven node type supports `setpoint` / `switch` and names the reference PLC program's
   register map (`modbus.registers`: temperature holding 1024, setpoint 1025 - int16 x 0.1; heater coil 0, trip
   coil 1). The demo runs it on OpenPLC Runtime v3 (nexus-edge-tech `demo/openplc/`, `oven_control.st`). OpenPLC's

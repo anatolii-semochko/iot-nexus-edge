@@ -1,10 +1,10 @@
 # Source of truth for this device type's EdgeX-facing shape. The copy
 # actually loaded by apps/device-service lives at
-# apps/device-service/res/profiles/NexusEdge-Setpoint.yaml - there is no
+# apps/device-service/res/profiles/Rasbora-Setpoint.yaml - there is no
 # provisioning flow yet that reads this file directly (AGENTS.md section 7),
 # so the two must be kept in sync by hand. Identical content.
 apiVersion: "v2"
-name: "NexusEdge-Setpoint"
+name: "Rasbora-Setpoint"
 manufacturer: "Rasbora"
 model: "setpoint-01"
 labels:
