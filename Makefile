@@ -1,4 +1,4 @@
-.PHONY: up down up-all down-all build logs ps restart edgex-up edgex-down sh new-project add-process-kind
+.PHONY: rename-stack up down up-all down-all build logs ps restart edgex-up edgex-down sh new-project add-process-kind
 
 COMPOSE       := docker compose -f docker-compose.yml
 COMPOSE_FULL  := docker compose -f docker-compose.yml -f docker-compose.edgex.yml
@@ -16,21 +16,25 @@ add-process-kind:
 	@sh scripts/add-process-kind.sh "$(KIND)" "$(TARGET)" "$(NEW_KIND)"
 
 ## Platform services only (postgres, redis, rabbitmq, orchestrator, api, ui)
-up:
+up: rename-stack
 	$(COMPOSE) up -d --build
 
 down:
 	$(COMPOSE) down
 
+## A stack started before 2026-12-30 ran as "nexus-edge": its data is moved to the new name once, before the start
+rename-stack:
+	@./scripts/rename-stack.sh nexus-edge rasbora
+
 ## Platform + EdgeX Foundry stack
-up-all:
+up-all: rename-stack
 	$(COMPOSE_FULL) up -d --build
 
 down-all:
 	$(COMPOSE_FULL) down
 
 ## EdgeX Foundry stack only
-edgex-up:
+edgex-up: rename-stack
 	docker compose -f docker-compose.edgex.yml up -d
 
 edgex-down:

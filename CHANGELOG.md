@@ -6,8 +6,12 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 ## Unreleased
 
 - **A new name: Rasbora** (2026-12-28), formerly Nexus Edge. What people read changed - the interface, the
-  documentation, the assistant, the names in the protocols (the OPC UA namespace `urn:rasbora`: set `OPCUA_NAMESPACE_URI` to keep the earlier one for existing clients). The containers and the images
-  keep the earlier name for now.
+  documentation, the assistant, the names in the protocols (the OPC UA namespace `urn:rasbora`: set `OPCUA_NAMESPACE_URI` to keep the earlier one for existing clients). The folders of the
+  repositories keep the earlier name for now.
+- **Containers, volumes, images** (2026-12-30) - the compose projects are `rasbora`, `rasbora-<project>` (were `nexus-edge...`), the ready images
+  `ghcr.io/<owner>/rasbora-*`. Docker names a stack's volumes after its project, so `make up` / `make up-all` first run
+  `scripts/rename-stack.sh <old> <new>`: the old stack is stopped, its volumes are copied and compared, the old ones stay
+  as the way back. Starting with `docker compose` by hand - run the script first, or the stack starts empty.
 - **The EdgeX profiles and the device-service** (2026-12-30) - `NexusEdge-*` are `Rasbora-*`, `device-nexus-edge` is `device-rasbora`. The compose
   service `edgex-names` renames them in EdgeX's own database before its services start; the devices keep their ids and
   states. In a project built on Rasbora: rename the profiles in its `extra-res/` (and `profileName:` in its devices), take the

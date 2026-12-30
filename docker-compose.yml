@@ -1,4 +1,4 @@
-name: nexus-edge
+name: rasbora
 
 # Container logs (json-file) are capped per service: max-size per file, max-file
 # files kept (.env DOCKER_LOG_MAX_SIZE / DOCKER_LOG_MAX_FILE). Unbounded, the
@@ -19,7 +19,7 @@ services:
     # volume works as it is.
     image: timescale/timescaledb:2.17.2-pg16
     command: ["postgres", "-c", "shared_preload_libraries=timescaledb"]
-    container_name: nexus-edge-postgres
+    container_name: rasbora-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -30,12 +30,12 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   redis:
     logging: *logging
     image: redis:7-alpine
-    container_name: nexus-edge-redis
+    container_name: rasbora-redis
     restart: unless-stopped
     ports:
       # Distinct from REDIS_PORT (redis's own container-internal listen
@@ -48,12 +48,12 @@ services:
     volumes:
       - redis-data:/data
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   rabbitmq:
     logging: *logging
     image: rabbitmq:4-management-alpine
-    container_name: nexus-edge-rabbitmq
+    container_name: rasbora-rabbitmq
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
@@ -67,14 +67,14 @@ services:
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   orchestrator:
     logging: *logging
     build:
       context: .
       dockerfile: apps/orchestrator/Dockerfile
-    container_name: nexus-edge-orchestrator
+    container_name: rasbora-orchestrator
     restart: unless-stopped
     env_file: .env
     environment:
@@ -93,14 +93,14 @@ services:
     ports:
       - "${ORCHESTRATOR_PORT}:${ORCHESTRATOR_PORT}"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   api:
     logging: *logging
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    container_name: nexus-edge-api
+    container_name: rasbora-api
     restart: unless-stopped
     # Service->Commands (AGENTS_TO_DO.md, 2026-08-30) - Docker's own
     # default AppArmor profile ("docker-default") blocks a container from
@@ -161,14 +161,14 @@ services:
       # connect-time check reports the commands unavailable).
       - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   messaging-gateway:
     logging: *logging
     build:
       context: .
       dockerfile: apps/messaging-gateway/Dockerfile
-    container_name: nexus-edge-messaging-gateway
+    container_name: rasbora-messaging-gateway
     restart: unless-stopped
     env_file: .env
     depends_on:
@@ -177,7 +177,7 @@ services:
     ports:
       - "${MESSAGING_GATEWAY_PORT}:${MESSAGING_GATEWAY_PORT}"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   # The interface-service (apps/interface-service): Rasbora as a device for
   # someone else's SCADA / PLC - the modbus-server processes' export maps over
@@ -188,7 +188,7 @@ services:
     build:
       context: .
       dockerfile: apps/interface-service/Dockerfile
-    container_name: nexus-edge-interface-service
+    container_name: rasbora-interface-service
     restart: unless-stopped
     environment:
       INTERFACE_API_URL: http://api:${API_PORT}
@@ -221,7 +221,7 @@ services:
       - "${MODBUS_SERVER_BIND:-127.0.0.1}:${MODBUS_SERVER_HOST_PORT:-5020}:502"
       - "${OPCUA_SERVER_BIND:-127.0.0.1}:${OPCUA_SERVER_HOST_PORT:-4840}:4840"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   ui:
     logging: *logging
@@ -232,7 +232,7 @@ services:
         VITE_NODE_ENV: ${NODE_ENV:-production}
         VITE_SIMULATION_BADGE: ${SIMULATION_BADGE:-}
         VITE_DEFAULT_THEME: ${DEFAULT_THEME:-auto}
-    container_name: nexus-edge-ui
+    container_name: rasbora-ui
     restart: unless-stopped
     env_file: .env
     depends_on:
@@ -241,10 +241,10 @@ services:
     ports:
       - "${UI_PORT}:80"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
 networks:
-  nexus-edge-network: {}
+  rasbora-network: {}
 
 volumes:
   postgres-data:
