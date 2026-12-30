@@ -14,6 +14,12 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
   assistant is the instance `rasbora` (was `nexus-edge`; migration 119 moves its settings, conversations and tokens - the
   tokens stay valid). The session cookie is `rasbora_session`: everyone signs in once again. The filters and the theme kept
   in the browser are moved over.
+- **The assistant sees a large site whole** (2026-12-30) - its overview named every node first and was cut before the processes on a
+  site of 150 nodes: "everything is unknown", and a node's id taken for a process's. Now - the processes, what needs attention, the
+  nodes counted by type and the ones that stopped answering. It finds a rule that is a setting on its default value, and
+  says plainly what no package covers.
+- **A node with a buzzer can be added again** (2026-12-30) - the type `active-buzzer` had no EdgeX profile in the Library, so
+  registering such a node (an aquarium's, for example) failed; a test now checks every type a core node declares.
 - **Energy prices never overlap** (2026-12-29) - the fallback source's hourly prices were written over stored quarters, and the
   plan counted those hours twice. They are no longer written over finer ones; the days already stored are cut on reading.
 - **A device that comes back gets its current value at once** (2026-12-28) - in both modes: a value set by hand

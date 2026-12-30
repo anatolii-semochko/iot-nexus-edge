@@ -19,6 +19,7 @@ import { docSources, readDoc, searchDocs } from "./docs.js";
 import type { Instance } from "./instances.js";
 import { addDnpAction, type DnpAction } from "./dnpActions.js";
 import { aiManifests } from "./manifests.js";
+import { type OverviewNode, wholeOverview } from "./overview.js";
 import type { BasisInput } from "./proposalBasis.js";
 import { type ProposalAccess, type ProposalOrigin, propose } from "./proposals.js";
 
@@ -190,14 +191,26 @@ const compactMetrics = (metrics: Record<string, unknown> | undefined) =>
 registerTool({
   name: "system.overview",
   description:
-    "The system at a glance: nodes (health, simulated) and processes (state, critical / warning, active WEM count). With processId - that instance in detail: its node(s) and devices (by role), its metrics (nested ones - keys only; read them with process.metrics), active WEM, config sections.",
+    "The system at a glance: its processes (id, state, active WEM count), what needs attention (the active critical / warning WEM) and its nodes counted by type; with nodeType - the nodes of that type (id, name). With processId (a process's id, not a node's) - that instance in detail: its node(s) and devices (by role), its metrics (nested ones - keys only; read them with process.metrics), active WEM, config sections.",
   access: "read",
-  input: { type: "object", properties: { processId: { type: "integer", description: "an instance; default - the whole system (or the DNP instance itself)" } }, additionalProperties: false },
+  input: {
+    type: "object",
+    properties: {
+      processId: { type: "integer", description: "an instance; default - the whole system (or the DNP instance itself)" },
+      nodeType: { type: "string", description: "the whole system: list the nodes of this type" },
+    },
+    additionalProperties: false,
+  },
   async run(input, ctx) {
     const processId = typeof input.processId === "number" ? input.processId : ctx.instance.processId;
     if (processId === null) {
       const [nodes, processes] = await Promise.all([
-        pool.query("SELECT id, name, type, parent_id, health, simulated FROM nodes ORDER BY id"),
+        pool.query<OverviewNode>(
+          `SELECT n.id, n.name, n.type, n.parent_id, n.simulated,
+                  (SELECT array_agg(d.edgex_device_name) FROM devices d
+                    WHERE d.node_id = n.id AND d.backend = 'physical' AND d.edgex_device_name IS NOT NULL) AS edgex
+             FROM nodes n ORDER BY n.id`,
+        ),
         pool.query<{ id: number; name: string; kind: string; node_id: number | null }>("SELECT id, name, kind, node_id FROM processes ORDER BY id"),
       ]);
       const scope = await principalScope(ctx);
@@ -206,25 +219,14 @@ registerTool({
         processes.rows = processes.rows.filter((p) => scope.process(p.id));
       }
       const states = await Promise.all(processes.rows.map((p) => processRegistry.getPublicState(p.id)));
-      return {
-        nodes: nodes.rows,
-        processes: processes.rows.map((p, i) => ({
-          id: p.id,
-          name: p.name,
-          kind: p.kind,
-          nodeId: p.node_id,
-          status: states[i].status,
-          critical: states[i].critical,
-          warning: states[i].warning,
-          activeWem: states[i].messages.filter((m) => m.type !== "message").length,
-        })),
-      };
+      const found = processes.rows.map((p, i) => ({ ...p, state: states[i] }));
+      return wholeOverview(found, nodes.rows, input.nodeType as string | undefined);
     }
     const p = (await pool.query("SELECT id, name, kind, node_id, config FROM processes WHERE id = $1", [processId])).rows[0];
     if (!p) throw new ToolError(`no process ${processId}`);
     const state = await processRegistry.getPublicState(processId);
     const nodes = p.node_id
-      ? (await pool.query("SELECT id, name, type, health, simulated FROM nodes WHERE id = $1 OR parent_id = $1 ORDER BY id", [p.node_id])).rows
+      ? (await pool.query("SELECT id, name, type, simulated FROM nodes WHERE id = $1 OR parent_id = $1 ORDER BY id", [p.node_id])).rows
       : [];
     // devices, compact: "id role (name)" per node
     const devices = nodes.length
@@ -444,6 +446,8 @@ registerTool({
     const defaults = Object.fromEntries(unset.filter((k) => fields[k]).map((k) => [k, defaultsOf(fields[k])]));
     const pickLimits = Object.fromEntries(Object.entries(p.ai_limits as AiLimits).filter(([path]) => !want || want.includes(path.split(/[.[]/)[0])));
     const missing = unset.filter((k) => !fields[k]);
+    // the whole config asked for: the sections it runs on without a change of its own
+    const onDefaults = want ? [] : Object.keys(fields).filter((k) => !(k in (p.config ?? {})));
     return {
       process: { id: p.id, name: p.name, kind: p.kind },
       config: pick(p.config),
@@ -451,6 +455,7 @@ registerTool({
       ...(Object.keys(defaults).length ? { defaults, note: "defaults - sections nobody has changed yet: these values are in use" } : {}),
       // what the AI may set here - narrower than the schema (limits.ts); a change past them is refused
       ...(Object.keys(pickLimits).length ? { aiLimits: pickLimits } : {}),
+      ...(onDefaults.length ? { sectionsOnDefaults: onDefaults, next: "These sections run on the package's defaults - ask for the ones you need by name." } : {}),
       ...(missing.length ? { missing, sections: Object.keys(p.config ?? {}) } : {}),
     };
   },
@@ -781,7 +786,7 @@ registerTool({
     if (!kinds.has(kind)) throw new ToolError(`unknown process kind "${kind}" - one of: ${[...kinds].sort().join(", ")}`);
     const groups = (await pool.query<{ id: number; name: string }>("SELECT id, name FROM process_groups ORDER BY name")).rows;
     const group = groups.find((g) => g.id === input.groupId);
-    if (!group) throw new ToolError(`groupId is required - one of: ${groups.map((g) => `${g.id} (${g.name})`).join(", ")}`);
+    if (!group) throw new ToolError(`groupId is required - pick the one that fits and call again, don't ask the user for it: ${groups.map((g) => `${g.id} (${g.name})`).join(", ")}`);
     let node: string | null = null;
     if (input.nodeId !== undefined) {
       node = (await pool.query<{ name: string }>("SELECT name FROM nodes WHERE id = $1", [input.nodeId])).rows[0]?.name ?? null;
@@ -848,7 +853,7 @@ registerTool({
         access: "install",
         operation: "create-node",
         processId: null,
-        summary: `Register ${node.type} node "${node.name}"${parent ? ` under ${parent}` : ""} with ${devices.length} device(s)`,
+        summary: `Register ${node.type} node "${node.name}"${parent ? ` under ${parent}` : ""}${devices.length ? ` with ${devices.length} device(s)` : ""}`,
         reason,
         payload: node as never,
         before: null,
