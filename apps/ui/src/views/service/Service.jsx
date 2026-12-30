@@ -236,7 +236,7 @@ const PlaceholderTab = ({ label }) => (
 const PERSISTED_DEFAULTS = { activeTab: TABS[0].key }
 
 const Service = () => {
-  const [pageState, setPageState] = usePersistedState('nexusedge.servicePage', PERSISTED_DEFAULTS)
+  const [pageState, setPageState] = usePersistedState('rasbora.servicePage', PERSISTED_DEFAULTS)
   const access = useSelector((state) => state.access)
   const tabs = TABS.filter((t) => canAny(access, t.permissions))
   const activeTab = tabs.some((t) => t.key === pageState.activeTab)

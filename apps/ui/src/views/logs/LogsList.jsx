@@ -98,7 +98,7 @@ const LogsList = () => {
   // to remount with a blank value - same reasoning as ProcessesList.jsx's
   // identical field.
   const [searchResetToken, setSearchResetToken] = useState(0)
-  const [pageState, setPageState] = usePersistedState('nexusedge.logsPage', PERSISTED_DEFAULTS)
+  const [pageState, setPageState] = usePersistedState('rasbora.logsPage', PERSISTED_DEFAULTS)
   const can = useCan()
   const tabs = TAB_DEFS.filter((tab) => !tab.permission || can(tab.permission))
   // a kept tab this person may no longer open - the first one

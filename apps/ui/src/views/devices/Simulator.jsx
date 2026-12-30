@@ -18,7 +18,7 @@ import PageTitle from '../../components/PageTitle'
 import { t as tr } from 'src/i18n'
 
 // Registration for usePersistedState - separate key from
-// 'nexusedge.processesPage' (ProcessesList.jsx), own independent filter/
+// 'rasbora.processesPage' (ProcessesList.jsx), own independent filter/
 // pagination/expand state.
 const PERSISTED_DEFAULTS = {
   search: '',
@@ -47,7 +47,7 @@ const Simulator = () => {
   const [tabGroups, setTabGroups] = useState([])
   const [messageGroups, setMessageGroups] = useState([])
   const [error, setError] = useState(null)
-  const [pageState, setPageState] = usePersistedState('nexusedge.simulatorPage', PERSISTED_DEFAULTS)
+  const [pageState, setPageState] = usePersistedState('rasbora.simulatorPage', PERSISTED_DEFAULTS)
   const { search, groupFilter, statusFilter, pageSize, expandedIds } = pageState
   const setExpandedIds = (ids) => setPageState({ expandedIds: ids })
   const [searchResetToken, setSearchResetToken] = useState(0)

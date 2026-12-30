@@ -1,4 +1,4 @@
-# nexus-edge
+# Rasbora
 
 Read `AGENTS.md` (living technical reference — architecture, per-feature
 design, section-numbered) and `../AGENTS_TO_DO.md` (shared roadmap/

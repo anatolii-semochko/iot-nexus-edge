@@ -576,7 +576,7 @@ export default function registerHeatingControl(register: any, { apiClient, logge
       write(d.power, x.fanW / 1000);
       write(d.fanSpeed, x.fanRpm);
     }
-    // the readings go out while the switches below are set (each request a round trip - nexus-edge
+    // the readings go out while the switches below are set (each request a round trip - Rasbora
     // iot PERF_PROD_2026-11-05.md); awaited before the step's reports
     const writing = writes.length ? apiClient.simulateDevices(writes) : Promise.resolve();
 

@@ -555,7 +555,7 @@ const Dashboard = () => {
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   // the viewer's own fit of an opened avatar (its card's "Viewer can switch the fit"): {cardId: view}
-  const [viewed, setViewed] = usePersistedState('nexusedge.dashboard', { fit: {} })
+  const [viewed, setViewed] = usePersistedState('rasbora.dashboard', { fit: {} })
   const [cards, setCards] = useState(null)
   const [processes, setProcesses] = useState([])
   const [error, setError] = useState(null)

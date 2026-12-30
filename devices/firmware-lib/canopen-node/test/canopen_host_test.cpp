@@ -1,6 +1,6 @@
 // The CANopen layer (src/canopen.cpp) on the host, without the board: the
 // frames it sends for the bus's requests, as CiA 301 and the device emulator's
-// node (nexus-edge internal/transport/canopen server.go) answer them.
+// node (Rasbora internal/transport/canopen server.go) answer them.
 //   test/run.sh (from the library directory)
 #include <cassert>
 #include <cstdio>

@@ -13,7 +13,7 @@
 set -e
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
-NEXUS_EDGE_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
+RASBORA_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
 
 SOURCE_KIND="$1"
 TARGET_PROJECT_PATH="$2"
@@ -25,9 +25,9 @@ if [ -z "$SOURCE_KIND" ] || [ -z "$TARGET_PROJECT_PATH" ]; then
   exit 1
 fi
 
-SOURCE_DIR="$NEXUS_EDGE_DIR/devices/processes/$SOURCE_KIND"
+SOURCE_DIR="$RASBORA_DIR/devices/processes/$SOURCE_KIND"
 if [ ! -f "$SOURCE_DIR/process.ts" ]; then
-  echo "add-process-kind: no devices/processes/$SOURCE_KIND/process.ts found in this nexus-edge checkout." >&2
+  echo "add-process-kind: no devices/processes/$SOURCE_KIND/process.ts found in this Rasbora checkout." >&2
   exit 1
 fi
 

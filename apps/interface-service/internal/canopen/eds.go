@@ -15,7 +15,7 @@ func EDS(c *Config, vendorID uint32, now time.Time) string {
 	w := func(format string, a ...any) { fmt.Fprintf(&b, format+"\r\n", a...) }
 	date := now.Format("01-02-2006")
 	w("[FileInfo]")
-	w("FileName=nexus-edge-node-%d.eds", c.NodeID)
+	w("FileName=rasbora-node-%d.eds", c.NodeID)
 	w("FileVersion=1")
 	w("FileRevision=0")
 	w("EDSVersion=4.0")

@@ -1,4 +1,4 @@
-// Registers every process kind bundled with nexus-edge itself into
+// Registers every process kind bundled with Rasbora itself into
 // processTypeRegistry - imported once for its side effect (index.jsx),
 // before anything reads the registry. See processTypeRegistry.js.
 import TemperatureProcessPanel from './views/processes/TemperatureProcessPanel'

@@ -4,7 +4,7 @@
  * orchestrator knows the kind.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- registry types live in nexus-edge's own orchestrator package, not importable here
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- registry types live in Rasbora's own orchestrator package, not importable here
 export default function registerCanopenDevice(register: any): void {
   register("canopen-device", async () => {});
 }

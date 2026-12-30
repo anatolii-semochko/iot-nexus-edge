@@ -85,7 +85,7 @@ bool mqttPublishFrame(const uint8_t *data, size_t length) {
   if (!client || !connected) return false;
   // Blocks until the frame is written out; QoS 1 keeps it in the outbox
   // until the broker acknowledges. Not retained: a retained frame would be
-  // re-sent to Rasbora on every reconnect (nexus-edge AGENTS.md section 81).
+  // re-sent to Rasbora on every reconnect (Rasbora AGENTS.md section 81).
   return esp_mqtt_client_publish(client, imageTopic.c_str(), reinterpret_cast<const char *>(data),
                                  static_cast<int>(length), 1, 0) >= 0;
 }

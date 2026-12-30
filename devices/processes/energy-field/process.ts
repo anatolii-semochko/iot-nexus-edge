@@ -392,7 +392,7 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
     // the site's balance on the grid meter (the energy-grid process integrates its registers)
     write(gridPowerId, d.gridKw);
     // the readings and the switches go together, the switches all at once - not one request after
-    // another (each is a round trip; nexus-edge iot PERF_PROD_2026-11-05.md)
+    // another (each is a round trip; Rasbora iot PERF_PROD_2026-11-05.md)
     const writing = writes.length ? apiClient.simulateDevices(writes) : Promise.resolve();
 
     // the switches follow the config (AUTO)

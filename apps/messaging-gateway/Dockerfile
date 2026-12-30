@@ -5,17 +5,17 @@ RUN corepack enable
 FROM base AS deps
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
 COPY apps/messaging-gateway/package.json apps/messaging-gateway/package.json
-RUN pnpm install --frozen-lockfile --filter @nexus-edge/messaging-gateway...
+RUN pnpm install --frozen-lockfile --filter @rasbora/messaging-gateway...
 
 FROM deps AS build
 COPY tsconfig.base.json ./
 COPY apps/messaging-gateway apps/messaging-gateway
-RUN pnpm --filter @nexus-edge/messaging-gateway build
+RUN pnpm --filter @rasbora/messaging-gateway build
 
 FROM base AS prod-deps
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
 COPY apps/messaging-gateway/package.json apps/messaging-gateway/package.json
-RUN pnpm install --frozen-lockfile --prod --filter @nexus-edge/messaging-gateway...
+RUN pnpm install --frozen-lockfile --prod --filter @rasbora/messaging-gateway...
 
 FROM base AS runtime
 ENV NODE_ENV=production

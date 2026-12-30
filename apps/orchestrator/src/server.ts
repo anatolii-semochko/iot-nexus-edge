@@ -181,7 +181,7 @@ async function tickBody(): Promise<void> {
 
 /**
  * Registers the built-in process kinds, starts the tick loop and the
- * (health-check only) HTTP server - the "nexus-edge as a dependency"
+ * (health-check only) HTTP server - the "Rasbora as a dependency"
  * entrypoint (extension points design, AGENTS_TO_DO.md 2026-07-28). A target
  * project's own process calls processRegistry.register() for its own
  * kinds, then calls this, instead of running this app's own index.ts.

@@ -1,5 +1,5 @@
 {
-  "name": "@nexus-edge/messaging-gateway",
+  "name": "@rasbora/messaging-gateway",
   "version": "1.1.0",
   "private": true,
   "type": "module",

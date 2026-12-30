@@ -2,7 +2,7 @@ import { pool } from "../db.js";
 import { aiManifests, NE_WORK_TYPES, type AiManifest, type WorkType } from "./manifests.js";
 
 // The assistant's instances (migrations/1690000000068; Service -> Config ->
-// AI): "nexus-edge" - the whole system, built in, always first; then each
+// AI): "rasbora" - the whole system, built in, always first; then each
 // process whose kind a DNP's AI manifest covers ("process:<id>"). Each -
 // its connection (null - the assistant is off for it), its access levels,
 // whether its conversations are logged. A missing row - DEFAULT_ACCESS,
@@ -20,12 +20,12 @@ export interface Access {
 export const DEFAULT_ACCESS: Access = { read: true, config: "confirm", control: "confirm", install: "confirm", report: false };
 const LEVELS: Level[] = ["off", "confirm", "auto"];
 
-export const NEXUS_EDGE_KEY = "nexus-edge";
+export const RASBORA_KEY = "rasbora";
 
 export interface Instance {
   key: string;
   name: string;
-  kind: string; // "nexus-edge" or the process kind
+  kind: string; // "rasbora" or the process kind
   processId: number | null;
   plugin: string | null; // the DNP (its plugin directory)
   workTypes: WorkType[];
@@ -44,10 +44,10 @@ interface SettingsRow {
   updated_at: Date;
 }
 
-const merged = (row: SettingsRow | undefined, nexusEdge: boolean) => {
+const merged = (row: SettingsRow | undefined, wholeSystem: boolean) => {
   const access = { ...DEFAULT_ACCESS, ...(row?.access ?? {}) };
   // installing DNPs / nodes / devices is the whole system's
-  if (!nexusEdge) access.install = "off";
+  if (!wholeSystem) access.install = "off";
   return { connectionId: row?.connection_id ?? null, access, logs: row?.logs ?? true, updatedAt: row?.updated_at.toISOString() ?? null };
 };
 
@@ -63,14 +63,14 @@ export async function listInstances(): Promise<Instance[]> {
   const manifestOf = (kind: string): AiManifest => manifests.find((m) => m.kinds.includes(kind))!;
   return [
     {
-      key: NEXUS_EDGE_KEY,
+      key: RASBORA_KEY,
       name: "Rasbora AI Assistant",
-      kind: NEXUS_EDGE_KEY,
+      kind: RASBORA_KEY,
       processId: null,
       plugin: null,
       workTypes: NE_WORK_TYPES,
       scheduledTypes: ["status-analysis", "wem-analysis", "analysis-proposals"],
-      ...merged(byKey.get(NEXUS_EDGE_KEY), true),
+      ...merged(byKey.get(RASBORA_KEY), true),
     },
     ...processes.rows.map((p) => {
       const m = manifestOf(p.kind);

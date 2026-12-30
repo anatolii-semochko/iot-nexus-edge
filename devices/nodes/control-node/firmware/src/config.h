@@ -83,7 +83,7 @@
 
 // Expected cadence of pulses (SDO writes of 0x2010) from Rasbora, once/sec -
 // matches apps/orchestrator's own TICK_INTERVAL_MS (1000ms) and the
-// System Tick indicator's own pulse rate (nexus-edge AGENTS.md section
+// System Tick indicator's own pulse rate (Rasbora AGENTS.md section
 // 36), by design - this firmware's "pulse" *is* that same tick, carried
 // over CAN.
 #define PULSE_EXPECTED_INTERVAL_MS 1000

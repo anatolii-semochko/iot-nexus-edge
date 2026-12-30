@@ -1,4 +1,4 @@
-# nexus-edge-canopen-node
+# rasbora-canopen-node
 
 A compact CANopen node (CiA 301) for the platform's own boards (iot
 PLAN_SIMULATION.md stage 6, 2026-12-21): the NMT state machine with its

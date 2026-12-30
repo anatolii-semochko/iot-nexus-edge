@@ -7,17 +7,17 @@ RUN corepack enable
 FROM base AS deps
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
 COPY apps/api/package.json apps/api/package.json
-RUN pnpm install --frozen-lockfile --filter @nexus-edge/api...
+RUN pnpm install --frozen-lockfile --filter @rasbora/api...
 
 FROM deps AS build
 COPY tsconfig.base.json ./
 COPY apps/api apps/api
-RUN pnpm --filter @nexus-edge/api build
+RUN pnpm --filter @rasbora/api build
 
 FROM base AS prod-deps
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
 COPY apps/api/package.json apps/api/package.json
-RUN pnpm install --frozen-lockfile --prod --filter @nexus-edge/api...
+RUN pnpm install --frozen-lockfile --prod --filter @rasbora/api...
 
 FROM base AS runtime
 ENV NODE_ENV=production

@@ -6,13 +6,13 @@
 # Makefile target is the documented entrypoint).
 #
 # Deliberately NOT a generator invoked from anywhere - always run from
-# inside this nexus-edge checkout, since NEXUS_EDGE_SOURCE_PATH is
+# inside this Rasbora checkout, since RASBORA_SOURCE_PATH is
 # computed from this script's own location.
 set -e
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
-NEXUS_EDGE_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
-TEMPLATE_DIR="$NEXUS_EDGE_DIR/templates/target-project"
+RASBORA_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
+TEMPLATE_DIR="$RASBORA_DIR/templates/target-project"
 
 printf 'Project display name (shown in the UI next to the logo): '
 read -r PROJECT_NAME
@@ -21,7 +21,7 @@ if [ -z "$PROJECT_NAME" ]; then
   exit 1
 fi
 
-printf 'Target folder path (absolute or relative - not required to be a sibling of nexus-edge): '
+printf 'Target folder path (absolute or relative - not required to be a sibling of Rasbora): '
 read -r TARGET_PATH_RAW
 if [ -z "$TARGET_PATH_RAW" ]; then
   echo "A target folder path is required." >&2
@@ -33,15 +33,15 @@ if [ -e "$TARGET_PATH_RAW" ]; then
   exit 1
 fi
 
-# Refuse a target path nested inside this nexus-edge checkout itself -
-# a target project depends on nexus-edge from the outside
-# (NEXUS_EDGE_SOURCE_PATH), it must not end up living inside it.
+# Refuse a target path nested inside this Rasbora checkout itself -
+# a target project depends on Rasbora from the outside
+# (RASBORA_SOURCE_PATH), it must not end up living inside it.
 # realpath -m resolves the would-be absolute path without requiring it
 # to exist yet, so this runs before anything is created.
 TARGET_ABS=$(realpath -m "$TARGET_PATH_RAW")
 case "$TARGET_ABS/" in
-  "$NEXUS_EDGE_DIR/"*)
-    echo "$TARGET_PATH_RAW resolves to $TARGET_ABS, which is inside this nexus-edge checkout ($NEXUS_EDGE_DIR) - pick a path outside it." >&2
+  "$RASBORA_DIR/"*)
+    echo "$TARGET_PATH_RAW resolves to $TARGET_ABS, which is inside this Rasbora checkout ($RASBORA_DIR) - pick a path outside it." >&2
     exit 1
     ;;
 esac
@@ -61,9 +61,9 @@ if [ -z "$SLUG" ]; then
   exit 1
 fi
 
-NEXUS_EDGE_VERSION=$(grep -m1 '"version"' "$NEXUS_EDGE_DIR/package.json" | sed -E 's/.*"version": *"([^"]+)".*/\1/')
-NEXUS_EDGE_SOURCE_PATH=$(realpath --relative-to="$TARGET_DIR" "$NEXUS_EDGE_DIR" 2>/dev/null || echo "$NEXUS_EDGE_DIR")
-# A *local filesystem path* (NEXUS_EDGE_SOURCE_PATH above) only makes
+RASBORA_VERSION=$(grep -m1 '"version"' "$RASBORA_DIR/package.json" | sed -E 's/.*"version": *"([^"]+)".*/\1/')
+RASBORA_SOURCE_PATH=$(realpath --relative-to="$TARGET_DIR" "$RASBORA_DIR" 2>/dev/null || echo "$RASBORA_DIR")
+# A *local filesystem path* (RASBORA_SOURCE_PATH above) only makes
 # sense in a docker-compose build context or in .env, on the machine
 # that generated this project - it is meaningless (and actively
 # misleading) as a link target in README.md, since a target project
@@ -75,13 +75,13 @@ NEXUS_EDGE_SOURCE_PATH=$(realpath --relative-to="$TARGET_DIR" "$NEXUS_EDGE_DIR" 
 # needs a real, stable, cross-repo URL instead - derived from this
 # checkout's own `origin` remote (falls back to the known public URL if
 # there is no remote, e.g. a from-scratch tarball checkout).
-NEXUS_EDGE_REPO_URL=$(git -C "$NEXUS_EDGE_DIR" remote get-url origin 2>/dev/null | sed -E 's#^git@([^:]+):#https://\1/#; s#\.git$##')
-if [ -z "$NEXUS_EDGE_REPO_URL" ]; then
-  NEXUS_EDGE_REPO_URL="https://github.com/anatolii-semochko/rasbora"
+RASBORA_REPO_URL=$(git -C "$RASBORA_DIR" remote get-url origin 2>/dev/null | sed -E 's#^git@([^:]+):#https://\1/#; s#\.git$##')
+if [ -z "$RASBORA_REPO_URL" ]; then
+  RASBORA_REPO_URL="https://github.com/anatolii-semochko/rasbora"
 fi
 
 echo "Generating '$PROJECT_NAME' (slug: $SLUG) at $TARGET_DIR ..."
-echo "  nexus-edge source: $NEXUS_EDGE_SOURCE_PATH (version $NEXUS_EDGE_VERSION)"
+echo "  Rasbora source: $RASBORA_SOURCE_PATH (version $RASBORA_VERSION)"
 
 # cp -R rather than a manifest of individual files - templates/target-project/
 # IS the manifest; adding a file there should not also require editing
@@ -94,9 +94,9 @@ cp -R "$TEMPLATE_DIR/." "$TARGET_DIR/"
 find "$TARGET_DIR" -type f -print0 | xargs -0 sed -i \
   -e "s|__PROJECT_NAME__|$PROJECT_NAME|g" \
   -e "s|__SLUG__|$SLUG|g" \
-  -e "s|__NEXUS_EDGE_SOURCE_PATH__|$NEXUS_EDGE_SOURCE_PATH|g" \
-  -e "s|__NEXUS_EDGE_REPO_URL__|$NEXUS_EDGE_REPO_URL|g" \
-  -e "s|__NEXUS_EDGE_VERSION__|$NEXUS_EDGE_VERSION|g"
+  -e "s|__RASBORA_SOURCE_PATH__|$RASBORA_SOURCE_PATH|g" \
+  -e "s|__RASBORA_REPO_URL__|$RASBORA_REPO_URL|g" \
+  -e "s|__RASBORA_VERSION__|$RASBORA_VERSION|g"
 
 cp "$TARGET_DIR/.env.example" "$TARGET_DIR/.env"
 # .env additionally gets project-specific credentials .env.example
@@ -122,7 +122,7 @@ if [ ! -d "$TARGET_DIR/.git" ]; then
   git -C "$TARGET_DIR" init -q
 fi
 git -C "$TARGET_DIR" add -A
-if ! git -C "$TARGET_DIR" commit -q -m "Initial commit from nexus-edge make new-project ($NEXUS_EDGE_VERSION)"; then
+if ! git -C "$TARGET_DIR" commit -q -m "Initial commit from Rasbora make new-project ($RASBORA_VERSION)"; then
   echo "WARNING: initial commit failed (likely no git user.name/user.email configured) - files are staged, commit manually: git -C $TARGET_PATH_RAW commit -m 'Initial commit'" >&2
 fi
 
@@ -138,7 +138,7 @@ Done. Next steps:
   make up-all                 # build + start everything, including EdgeX
 
 Then follow docs/CREATING_A_TARGET_PROJECT.md sections 5-7 (in this
-nexus-edge checkout) to add your first DNP/command/UI plugin.
+Rasbora checkout) to add your first DNP/command/UI plugin.
 EOF
 
 if [ -t 1 ]; then

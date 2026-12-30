@@ -9,7 +9,7 @@
 // sites still only runs its side effects once.
 //
 // plugins/ is empty in this repo (reserved, AGENTS.md section 2/4) -
-// zero matches here, so this is a no-op for nexus-edge's own build.
+// zero matches here, so this is a no-op for Rasbora's own build.
 import.meta.glob('plugins/*/ui/register.js', { eager: true })
 
 // CORE Library process kinds with their own UI (devices/processes/*/ui/

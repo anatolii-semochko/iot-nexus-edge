@@ -1,4 +1,4 @@
-# @nexus-edge/ui
+# @rasbora/ui
 
 Local React interface for the Rasbora platform.
 

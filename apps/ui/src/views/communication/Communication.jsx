@@ -27,7 +27,7 @@ const PERSISTED_DEFAULTS = { activeTab: TABS[0].key }
 const Communication = () => {
   const [params, setParams] = useSearchParams()
   const [pageState, setPageState] = usePersistedState(
-    'nexusedge.communicationPage',
+    'rasbora.communicationPage',
     PERSISTED_DEFAULTS,
   )
   const requested = params.get('tab')

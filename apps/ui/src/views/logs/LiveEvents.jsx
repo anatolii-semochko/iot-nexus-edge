@@ -132,10 +132,7 @@ const showValue = (value) => {
 const LiveEvents = () => {
   const [rows, setRows] = useState([])
   const [matched, setMatched] = useState([])
-  const [pageState, setPageState] = usePersistedState(
-    'nexusedge.liveEventsPage',
-    PERSISTED_DEFAULTS,
-  )
+  const [pageState, setPageState] = usePersistedState('rasbora.liveEventsPage', PERSISTED_DEFAULTS)
   const { domainFilter, entityFilter, modeFilter, sourceFilter, search, limit } = pageState
   const setDomainFilter = (value) => setPageState({ domainFilter: value })
   const setEntityFilter = (value) => setPageState({ entityFilter: value })

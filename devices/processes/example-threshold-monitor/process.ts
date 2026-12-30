@@ -3,7 +3,7 @@ import { wem } from "../../lib/wem.ts";
  * "example-threshold-monitor" - STARTER TEMPLATE, not a real process kind
  * (AGENTS_TO_DO.md, 2026-08-14 process management/Library catalog
  * discussion). Copy this whole folder into your target project's own
- * `plugins/<your-kind>/` (see nexus-edge's `scripts/add-process-kind.sh`),
+ * `plugins/<your-kind>/` (see Rasbora's `scripts/add-process-kind.sh`),
  * rename the folder and the `register("example-threshold-monitor", ...)`
  * call below to your own kind name, then adapt the body - this is the
  * minimal shape a real process plugin needs, not a business capability
@@ -18,14 +18,14 @@ import { wem } from "../../lib/wem.ts";
  * resourceMonitor.ts and control-node's own process.ts both already use,
  * just reduced to one generic device instead of several fixed ones.
  *
- * Zero imports from nexus-edge's own packages on purpose (see
+ * Zero imports from Rasbora's own packages on purpose (see
  * apps/orchestrator/src/processPlugins.ts's own header comment for why -
  * a bind-mounted external file can't reliably resolve
- * "@nexus-edge/orchestrator" via normal Node module resolution) -
+ * "@rasbora/orchestrator" via normal Node module resolution) -
  * `apiClient`/`logger` arrive as plain function arguments instead.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- registry/apiClient/logger types live in nexus-edge's own orchestrator package, not importable here (see file header).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- registry/apiClient/logger types live in Rasbora's own orchestrator package, not importable here (see file header).
 export default function registerExampleThresholdMonitor(register: any, { apiClient, logger }: any): void {
   register("example-threshold-monitor", async (process: any) => {
     // Config shape (processes.config, set via POST /processes or PATCH

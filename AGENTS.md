@@ -1048,7 +1048,7 @@ the "Access control" section wins.
 - `POST /auth/login` verifies `bcryptjs` against `users.password_hash`,
   signs a JWT (`{sub, username, roles}`, `@fastify/jwt`, `JWT_EXPIRES_IN`
   env, default `12h`) and sets it as an httpOnly, `SameSite=Strict` cookie
-  (`nexus_edge_session`) — never readable from JS, so `apps/ui` never
+  (`rasbora_session`) — never readable from JS, so `apps/ui` never
   handles the token directly, only the `user` object the login/`/auth/me`
   response bodies return.
 - No separate refresh token / Redis-backed session store — a expired
@@ -1946,9 +1946,9 @@ locally in `ProcessesTable` from whichever of `search`/`groupFilter`/
 and `onResetFilters` is supplied per tab key by `ProcessesList.jsx`'s
 `handleResetFilters(tabKey)`.
 
-Persisted per-tab (`usePersistedState('nexusedge.processesPage', ...)` -
+Persisted per-tab (`usePersistedState('rasbora.processesPage', ...)` -
 a *new*, independent registration, not a repurposing of the older
-`'nexusedge.processes'` key from section 17, which is left alone/generic
+`'rasbora.processes'` key from section 17, which is left alone/generic
 for whichever future page wants its own): `perTab[tabKey] = { search,
 pageSize, groupFilter, typeFilter }`. `expandedIds` is the one thing kept
 global rather than per-tab - the same process/detail-panel regardless of
@@ -3159,7 +3159,7 @@ special-casing "official" vs "private" anywhere below.
   TypeScript stripping). A file's default export is `(register, {
   apiClient, logger }) => void` - deliberately receiving its dependencies
   as plain function arguments rather than importing them from
-  `@nexus-edge/orchestrator`, the same reason `apiPlugins.ts`'s Fastify
+  `@rasbora/orchestrator`, the same reason `apiPlugins.ts`'s Fastify
   plugins receive `app` as an argument: it sidesteps Node module
   resolution ever needing to find that package from an arbitrary mounted
   file path. `register(kind, runner)` forwards straight into
@@ -3295,8 +3295,8 @@ special-casing "official" vs "private" anywhere below.
 - **`make new-project`** (`Makefile`, `scripts/new-project.sh`,
   `templates/target-project/`) - generates a new target project from
   the template (placeholders filled in: display name, a slug derived
-  from the target folder's own name, `NEXUS_EDGE_SOURCE_PATH` computed
-  relative to wherever it's generated, `NEXUS_EDGE_VERSION` from this
+  from the target folder's own name, `RASBORA_SOURCE_PATH` computed
+  relative to wherever it's generated, `RASBORA_VERSION` from this
   repo's own `package.json`). Automates `docs/
   CREATING_A_TARGET_PROJECT.md` sections 1-4 (directory/git, both
   compose files, `.env`) - sections 5-7 (the extension points
@@ -4095,7 +4095,7 @@ already described:
 - **Flat variant** (no tabs) - `NodesList.jsx`, `DevicesList.jsx`,
   `UsersList.jsx`, `LiveEvents.jsx`. Each gets its own `PERSISTED_
   DEFAULTS` (flat `{ filterA, filterB, ..., pageSize }`) and cookie name
-  (`nexusedge.nodesPage`, `.devicesPage`, `.usersPage`,
+  (`rasbora.nodesPage`, `.devicesPage`, `.usersPage`,
   `.liveEventsPage`) - AGENTS.md's own section 17 flat example was
   historical/unused until now; these are its first real instances.
   `search` stays wired through a local, unpersisted `searchResetToken`
@@ -4326,13 +4326,13 @@ clean, `eslint`/`tsc --noEmit` clean on both `apps/api` and
 new shape and passing. Test config reset back to the original all-`off`
 baseline afterward.
 
-## 43. Target-project README: fix nexus-edge link broken on GitHub (local path reused as a public URL)
+## 43. Target-project README: fix Rasbora link broken on GitHub (local path reused as a public URL)
 
-`templates/target-project/README.md`'s "built on nexus-edge" link and
+`templates/target-project/README.md`'s "built on Rasbora" link and
 its `docs/CREATING_A_TARGET_PROJECT.md` reference both reused
-`NEXUS_EDGE_SOURCE_PATH` - a genuine local filesystem path
+`RASBORA_SOURCE_PATH` - a genuine local filesystem path
 (`scripts/new-project.sh`: `realpath --relative-to="$TARGET_DIR"
-"$NEXUS_EDGE_DIR"`, correctly needed for `.env`'s docker-compose build
+"$RASBORA_DIR"`, correctly needed for `.env`'s docker-compose build
 context and the Makefile's version-drift check). Reused as a markdown
 link target it breaks on GitHub in a non-obvious way: a target project
 lives in its own separate repo, so a relative link like `../nexus-edge`
@@ -4344,11 +4344,11 @@ a different one. User caught this by the resulting broken URL showing
 up in the rendered README.
 
 Fixed by introducing a second, separate placeholder,
-`NEXUS_EDGE_REPO_URL` - a real cross-repo URL, derived from this
+`RASBORA_REPO_URL` - a real cross-repo URL, derived from this
 checkout's own `origin` remote (`git remote get-url origin`, SSH form
 rewritten to `https://`, `.git` suffix stripped; falls back to the
 known public URL if there is no `origin`, e.g. a from-scratch tarball
-checkout) - substituted alongside `NEXUS_EDGE_SOURCE_PATH`, which is
+checkout) - substituted alongside `RASBORA_SOURCE_PATH`, which is
 untouched everywhere else (docker-compose, `.env.example`, Makefile
 version check - all still need the real local path). The doc-link line
 now shows both: a `github.com/.../blob/main/...` link that works from
@@ -4357,7 +4357,7 @@ that generated the project.
 
 Same fix applied by hand to the two already-generated target projects
 (`nexus-edge-aquarium/README.md`, `nexus-edge-smart-house/README.md`) -
-their `NEXUS_EDGE_SOURCE_PATH`-derived `../nexus-edge` links replaced
+their `RASBORA_SOURCE_PATH`-derived `../nexus-edge` links replaced
 with the same `https://github.com/anatolii-semochko/rasbora`
 URL; regenerating them via `make new-project` wasn't an option (would
 discard real project state).
@@ -4603,7 +4603,7 @@ than duplicate that logic per plugin, `processPlugins.ts`'s injected
 context object (`apps/orchestrator/src/processPlugins.ts:48-54`) grew
 from `{apiClient, logger}` to include all three, passed as plain
 function arguments into every plugin's default export alongside
-`register` - still zero imports from `@nexus-edge/orchestrator` itself,
+`register` - still zero imports from `@rasbora/orchestrator` itself,
 for the same reason as before (confirmed again: a `package.json`
 `exports` entry would not resolve at runtime for a plugin file mounted
 outside the pnpm workspace's `node_modules` graph). A target project
@@ -4787,7 +4787,7 @@ I2C hardware peripheral vs. DHT's fragile software-bit-bang timing) is
 one physical chip reporting both temperature and humidity, but this
 library's Device is atomic (section 30/32) - `sensor/temperature`
 (reused as-is, its "Example" EdgeX profile branding is cosmetic, not
-shown in nexus-edge's own UI) plus a new `sensor/humidity`, not a
+shown in Rasbora's own UI) plus a new `sensor/humidity`, not a
 compound device. A DS18B20 (1-Wire, temperature-only) is a temporary
 bring-up stand-in before AHT10/AHT20 physically arrives - same
 `sensor/temperature` device type, just a different firmware driver
@@ -4877,7 +4877,7 @@ do.
 
 Verified live (the software/backend half only - no physical board
 exists yet): full `nexus-edge-aquarium` stack (`make up-all`, alongside
-nexus-edge's own already-running stack, container names/host ports
+Rasbora's own already-running stack, container names/host ports
 checked for collisions first per this package's own `../CLAUDE.md`
 convention). Migration applied idempotently (`node/9 devices/process`
 inserted, re-run-safe via `ON CONFLICT (edgex_device_name)` - not
@@ -5388,7 +5388,7 @@ steady per-second tick traffic hitting this same `apps/api` process
 `messages`/heartbeat calls from 4+ CORE processes alone) was enough to
 starve that queue under real load - a standalone script with no other
 threadpool contention never saw it. Fixed with `UV_THREADPOOL_SIZE: 64`
-on the `api` service (nexus-edge's own `docker-compose.yml`, the
+on the `api` service (Rasbora's own `docker-compose.yml`, the
 `templates/target-project/` template, and nexus-edge-aquarium's already
 existing compose file - all three, confirmed live only in the first).
 Not unique to this one route - any future outbound `fetch()`-by-hostname
@@ -6160,7 +6160,7 @@ Three modes since 2026-11-10: `SIMULATION_BADGE` = `hide` / `show`
 system's, the default) / `light` / `dark` (the `VITE_DEFAULT_THEME` build
 arg, `appEnv.js` `DEFAULT_THEME`; the demo site - `dark`). It applies until
 the person picks a theme in a theme menu - that choice is kept in its own key
-(`src/theme.js` `nexusedge.theme.chosen`; CoreUI's key alone cannot tell a
+(`src/theme.js` `rasbora.theme.chosen`; CoreUI's key alone cannot tell a
 choice from the system's preference - its hook writes it on every start) and
 wins; `?theme=` wins over both. `index.html` applies it before the first
 paint (no flash of the other theme).
@@ -7079,7 +7079,7 @@ API route, same pattern `routes/users.ts` already established) is a
 new tabbed page (`apps/ui/src/views/service/Service.jsx`) - Config
 (placeholder, "буде розширюватися"), Database (section 76 below),
 Commands (section 75 below). The page remembers its own last-open tab
-(`usePersistedState`, cookie `nexusedge.servicePage`) - falls back to
+(`usePersistedState`, cookie `rasbora.servicePage`) - falls back to
 the first tab in the list on a fresh visit or if the saved key no
 longer matches any tab, rather than hardcoding a default.
 
@@ -7336,7 +7336,7 @@ point noise) - scoped to this one caller only.
 
 Live-verified in `nexus-edge-aquarium` (both this repo's own api/ui
 images are built FROM this source tree via each sibling project's own
-`additional_contexts: nexus-edge`, so a rebuild there exercises this
+`additional_contexts: rasbora`, so a rebuild there exercises this
 fix directly): the Devices list's own aquarium light-power-target rows
 already showed full un-rounded precision (`2.6729559748427194`,
 confirming that display path was never the problem); the expand row's
@@ -7380,7 +7380,7 @@ plain block/table layout (where a plain `overflow: auto` wrapper's own
 `min-width: 0` doesn't propagate through a table ancestor).
 
 Live-verified in `nexus-edge-aquarium` (rebuilt `ui`, which bundles
-this file via its own `additional_contexts: nexus-edge`): injected a
+this file via its own `additional_contexts: rasbora`): injected a
 temporary `body { max-width: 1000px }` constraint via devtools console
 before and after the fix, on the Month Profiles tab specifically (its
 own widest table at the time) - before, `document.body.scrollWidth`
@@ -8359,12 +8359,12 @@ chronology (AI Assistant).
   tools and call them at once on the user's request / agreement, sources),
   `knowledge.md` (docs first, a DNP's own before the platform's),
   `report.md` (the developer report), `scheduled.md` (the calendar's
-  request), `nexus-edge/<type>.md`, `dnp/<type>.md`; a DNP overrides / adds
+  request), `rasbora/<type>.md`, `dnp/<type>.md`; a DNP overrides / adds
   in `<plugin>/prompts/<type>.md`. `ai/prompts.ts` assembles base +
   knowledge + the type's (cached). Short - every token is paid per request;
   improved whenever a test shows a gap.
 - Instances (`ai_instances`, migration 068; `ai/instances.ts`):
-  "nexus-edge" (built in, first) and "process:<id>" for each process a
+  "rasbora" (built in, first) and "process:<id>" for each process a
   manifest covers - connection (null - the assistant is off), access
   {read, config / control / install: off | confirm | auto, report}
   (install - the whole system only), logs (the full payload kept or not). A
@@ -9351,7 +9351,7 @@ scroll gestures, 390 px): the energy scene 488 -> 10 paints (layout 242 ->
 5), the Heating level 502 -> 13, Aquariums 510 -> 19.
 
 ## The application shell (2026-11-09)
-Scroll restoration (2026-11-11, `hooks/useScrollRestoration.js`, used by `DefaultLayout.jsx`): the shell scrolls an element, so the browser's own restoration never applies - a new page (PUSH) starts at the top, Back / Forward (POP) returns to the history entry's place, a REPLACE keeps the place. Device-independent by three rules: a scroll event is written to the entry current when it fires (the key switches in a `useLayoutEffect`, before the browser dispatches the scroll its own clamping causes when the old page goes - that clamped value never overwrites the old entry); the place is re-applied as the content grows (a `ResizeObserver` on the scroller's content, up to 10 s), not on a timer; only a real scroll stops it (`wheel`, `touchmove`, `keydown` - not a tap or the back swipe's touch). Places per history entry and address (`<location.key> <pathname><search>` - an entry the router didn't make, a raw `location.hash` change, has the shared key `default`) in sessionStorage `nexusedge.scroll` (the last 60). Packages navigate through `src/navigation.js` `useAppNavigate()` (the router's own - a new entry with its key), never by writing `location.hash` (the demo navigator did - Back from a card it opened landed at the Dashboard's top).
+Scroll restoration (2026-11-11, `hooks/useScrollRestoration.js`, used by `DefaultLayout.jsx`): the shell scrolls an element, so the browser's own restoration never applies - a new page (PUSH) starts at the top, Back / Forward (POP) returns to the history entry's place, a REPLACE keeps the place. Device-independent by three rules: a scroll event is written to the entry current when it fires (the key switches in a `useLayoutEffect`, before the browser dispatches the scroll its own clamping causes when the old page goes - that clamped value never overwrites the old entry); the place is re-applied as the content grows (a `ResizeObserver` on the scroller's content, up to 10 s), not on a timer; only a real scroll stops it (`wheel`, `touchmove`, `keydown` - not a tap or the back swipe's touch). Places per history entry and address (`<location.key> <pathname><search>` - an entry the router didn't make, a raw `location.hash` change, has the shared key `default`) in sessionStorage `rasbora.scroll` (the last 60). Packages navigate through `src/navigation.js` `useAppNavigate()` (the router's own - a new entry with its key), never by writing `location.hash` (the demo navigator did - Back from a card it opened landed at the Dashboard's top).
 
 `layout/DefaultLayout.jsx`: the wrapper is the window's height (`100dvh`),
 the header an ordinary block at its top, under it the one scrolling area
@@ -9441,7 +9441,7 @@ window's size.
   default; with `user_fit` ("Viewer can switch the fit", migration 100) the
   opened avatar's page shows two buttons right of the breadcrumb (the width
   / the height) and keeps each viewer's choice per card
-  (`usePersistedState('nexusedge.dashboard', {fit})`). Only there - the
+  (`usePersistedState('rasbora.dashboard', {fit})`). Only there - the
   levels with folders and avatars are laid out by the width (the user,
   2026-10-29); whether a component suits the height is the admin's choice.
 - The Dashboard's breadcrumb - `fw-semibold`, its links `link-primary

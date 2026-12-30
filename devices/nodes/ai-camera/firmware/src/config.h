@@ -23,7 +23,7 @@
 #define PIN_BUZZER 3    // U0RXD reused as output - serial log stays on TX (GPIO1)
 
 // ---------------------------------------------------------------------
-// MQTT contract with Rasbora (nexus-edge AGENTS.md sections 79/81) -
+// MQTT contract with Rasbora (Rasbora AGENTS.md sections 79/81) -
 // must match the device-service's DEVICE_MQTT_TOPIC_ROOT and the device
 // instances' `transport.device` names.
 // ---------------------------------------------------------------------

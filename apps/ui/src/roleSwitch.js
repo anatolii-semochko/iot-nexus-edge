@@ -4,7 +4,7 @@
 // Only right after a switch: the mark is read once at the start and dropped - any other "no access"
 // (a link, a bookmark) stays as it is.
 
-const KEY = 'nexusedge.roleSwitched'
+const KEY = 'rasbora.roleSwitched'
 
 /** Marks the reload that follows a switch. */
 export const markRoleSwitch = () => {

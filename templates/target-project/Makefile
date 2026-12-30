@@ -3,7 +3,7 @@
 COMPOSE       := docker compose -f docker-compose.yml
 COMPOSE_FULL  := docker compose -f docker-compose.yml -f docker-compose.edgex.yml
 
-# Version check (Фаза В extension points design, nexus-edge AGENTS_TO_DO.md
+# Version check (Фаза В extension points design, Rasbora AGENTS_TO_DO.md
 # 2026-07-29) - simple exact-version comparison, warns and continues
 # rather than blocking. Deliberately not a semver-range compatibility
 # check - premature without more than one real target project to learn
@@ -16,12 +16,12 @@ COMPOSE_FULL  := docker compose -f docker-compose.yml -f docker-compose.edgex.ym
 # just warned, for any project with a multi-word display name).
 check-version:
 	@if [ -f .env ]; then \
-	  NEXUS_EDGE_SOURCE_PATH=$$(grep -m1 '^NEXUS_EDGE_SOURCE_PATH=' .env | cut -d= -f2-); \
-	  NEXUS_EDGE_VERSION=$$(grep -m1 '^NEXUS_EDGE_VERSION=' .env | cut -d= -f2-); \
-	  if [ -n "$$NEXUS_EDGE_SOURCE_PATH" ] && [ -f "$$NEXUS_EDGE_SOURCE_PATH/package.json" ]; then \
-	    CURRENT=$$(grep -m1 '"version"' "$$NEXUS_EDGE_SOURCE_PATH/package.json" | sed -E 's/.*"version": *"([^"]+)".*/\1/'); \
-	    if [ -n "$$CURRENT" ] && [ "$$CURRENT" != "$$NEXUS_EDGE_VERSION" ]; then \
-	      echo "WARNING: nexus-edge at $$NEXUS_EDGE_SOURCE_PATH is version $$CURRENT, this project was generated/last updated against $$NEXUS_EDGE_VERSION - review nexus-edge's changes before building."; \
+	  RASBORA_SOURCE_PATH=$$(grep -m1 '^RASBORA_SOURCE_PATH=' .env | cut -d= -f2-); \
+	  RASBORA_VERSION=$$(grep -m1 '^RASBORA_VERSION=' .env | cut -d= -f2-); \
+	  if [ -n "$$RASBORA_SOURCE_PATH" ] && [ -f "$$RASBORA_SOURCE_PATH/package.json" ]; then \
+	    CURRENT=$$(grep -m1 '"version"' "$$RASBORA_SOURCE_PATH/package.json" | sed -E 's/.*"version": *"([^"]+)".*/\1/'); \
+	    if [ -n "$$CURRENT" ] && [ "$$CURRENT" != "$$RASBORA_VERSION" ]; then \
+	      echo "WARNING: Rasbora at $$RASBORA_SOURCE_PATH is version $$CURRENT, this project was generated/last updated against $$RASBORA_VERSION - review Rasbora's changes before building."; \
 	    fi; \
 	  fi; \
 	fi

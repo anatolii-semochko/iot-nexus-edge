@@ -8,7 +8,7 @@
 # `realpath --relative-to`, GNU-only).
 #
 # Two modes:
-#   --assign  used once by nexus-edge's own scripts/new-project.sh right
+#   --assign  used once by Rasbora's own scripts/new-project.sh right
 #             after .env is generated - probes each port, and if taken,
 #             walks forward to the next free one and rewrites .env in
 #             place. Best-effort: a port free at generation time can

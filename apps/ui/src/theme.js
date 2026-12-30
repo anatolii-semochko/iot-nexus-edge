@@ -3,7 +3,7 @@
 // the theme in force in its own key and writes it on every start, so its key alone cannot tell a choice from the
 // system's preference. index.html applies the same before the first paint (no flash of the other theme).
 export const THEME_KEY = 'coreui-free-react-admin-template-theme'
-export const THEME_CHOSEN_KEY = 'nexusedge.theme.chosen'
+export const THEME_CHOSEN_KEY = 'rasbora.theme.chosen'
 const MODES = ['auto', 'light', 'dark']
 
 /** The person's own choice, or null. */

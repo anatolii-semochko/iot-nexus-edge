@@ -1,27 +1,15 @@
 import { useState } from 'react'
-import { deleteCookie, readCookie } from '../utils/cookies'
 
 // The page state lives in localStorage (2026-10-29 - one mechanism for every page and the Dashboard's
 // fit, the one that lasts: no expiry, unlike a cookie's 400 days at most, and not sent with every
-// request). Before that it was a cookie of the same name - moved over on its first read. Storage may be
-// off (a private window, blocked site data) - then the state lasts while the page is open.
+// request). Storage may be off (a private window, blocked site data) - then the state lasts while the
+// page is open. Keys kept under the earlier name are moved over by index.html.
 const readSaved = (key) => {
   try {
-    const saved = window.localStorage.getItem(key)
-    if (saved !== null) return saved
+    return window.localStorage.getItem(key)
   } catch {
     return null
   }
-  const old = readCookie(key)
-  if (old !== null) {
-    try {
-      window.localStorage.setItem(key, old)
-      deleteCookie(key)
-    } catch {
-      // kept in the cookie - read again next time
-    }
-  }
-  return old
 }
 
 const writeSaved = (key, value) => {
@@ -45,7 +33,7 @@ const writeSaved = (key, value) => {
  * it; a field removed from `defaults` stops being read even if an old
  * saved state still has it - the schema, not the saved state, decides what exists.
  *
- * @param {string} key - the storage key, unique per page (the name its cookie had), e.g. 'nexusedge.processes'
+ * @param {string} key - the storage key, unique per page, e.g. 'rasbora.processes'
  * @param {Object} defaults - { fieldName: defaultValue, ... }
  * @returns {[Object, (partial: Object) => void]}
  */

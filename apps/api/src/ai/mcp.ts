@@ -9,7 +9,7 @@ import { pool } from "../db.js";
 import { logger } from "../logger.js";
 import { FULL_ROLES, invalidatePrincipals, principalOf, type Principal } from "../access/principal.js";
 import { ProcessWriteError } from "../processWrites.js";
-import { getInstance, type Instance, type Level, NEXUS_EDGE_KEY } from "./instances.js";
+import { getInstance, type Instance, type Level, RASBORA_KEY } from "./instances.js";
 import { runTool, toolAllowed, ToolError, toolContracts } from "./tools.js";
 import { cutAccess } from "./agentAccess.js";
 
@@ -124,7 +124,7 @@ export async function createMcpToken(name: string, roleKeys: string[], levels: P
     const id = (
       await client.query<{ id: number }>(
         "INSERT INTO ai_mcp_tokens (name, token_hash, token_prefix, instance_key, created_by, user_id, levels) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
-        [name, hash(token), token.slice(0, TOKEN_PREFIX.length + 4), NEXUS_EDGE_KEY, createdBy, userId, JSON.stringify(levelsOf(levels))],
+        [name, hash(token), token.slice(0, TOKEN_PREFIX.length + 4), RASBORA_KEY, createdBy, userId, JSON.stringify(levelsOf(levels))],
       )
     ).rows[0].id;
     await client.query("COMMIT");
@@ -183,7 +183,7 @@ async function accessOfToken(header: string | undefined): Promise<McpAccess | nu
   ).rows[0];
   if (!row || row.user_id === null) return null;
   const principal = await principalOf(row.user_id);
-  const base = await getInstance(NEXUS_EDGE_KEY);
+  const base = await getInstance(RASBORA_KEY);
   if (!principal || !base) return null;
   const levels = levelsOf(row.levels);
   const instance: Instance = {
@@ -260,7 +260,7 @@ function serverFor({ instance, tokenId, principal }: McpAccess): Server {
 export async function handleMcpRequest(req: IncomingMessage, res: ServerResponse, body: unknown): Promise<void> {
   const access = await accessOfToken(req.headers.authorization);
   if (!access) {
-    res.writeHead(401, { "content-type": "application/json", "www-authenticate": 'Bearer realm="nexus-edge-mcp"' });
+    res.writeHead(401, { "content-type": "application/json", "www-authenticate": 'Bearer realm="rasbora-mcp"' });
     res.end(JSON.stringify({ error: "a valid MCP token is required (Service -> Config -> AI -> MCP access)" }));
     return;
   }

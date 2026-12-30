@@ -138,7 +138,7 @@ export const config = {
     loginMaxFailuresPerMinute: Number(
       process.env.LOGIN_MAX_FAILURES_PER_MINUTE ?? 30,
     ),
-    cookieName: "nexus_edge_session",
+    cookieName: "rasbora_session",
     // Only over HTTPS in production - this platform runs over plain HTTP on
     // a local network today, no TLS termination configured anywhere yet.
     secureCookies: process.env.NODE_ENV === "production",

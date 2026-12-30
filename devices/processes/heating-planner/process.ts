@@ -114,7 +114,7 @@ function autoSummary(key: string, horizonH: number, totals: { savingEur: number;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a Library package is loaded at run time by the orchestrator and imports nothing from it
 // the strategies are planned in the platform's compute worker (ctx.compute) - planning every strategy
 // for every system took up to ~2 s of the orchestrator's main thread, every process waiting
-// (nexus-edge iot PERF_PROD_2026-11-05.md)
+// (Rasbora iot PERF_PROD_2026-11-05.md)
 const STRATEGIES_URL = new URL("./strategies.ts", import.meta.url).href;
 
 export default function registerHeatingPlanner(register: any, { apiClient, logger, stepDue, compute }: any): void {
