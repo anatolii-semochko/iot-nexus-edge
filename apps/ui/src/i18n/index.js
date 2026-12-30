@@ -16,7 +16,7 @@ export const LANGUAGES = [
   { code: 'es', name: 'Español' },
 ]
 export const DEFAULT_LANGUAGE = 'en'
-// the same key as the site's switcher (nexus-edge-tech) - one choice on one origin
+// the same key as the site's switcher (rasbora-site) - one choice on one origin
 const STORAGE_KEY = 'ne-lang'
 
 const resources = {}

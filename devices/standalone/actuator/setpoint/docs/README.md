@@ -12,7 +12,7 @@ drive's speed reference, a thermostat's target. Rasbora writes it; the controlle
 ## Used by
 
 - The `drying-oven` process with `control: "plc"`: it writes the oven's set point to the PLC, which switches
-  the heater itself (the demo's OpenPLC, nexus-edge-tech `demo/openplc/`).
+  the heater itself (the demo's OpenPLC, rasbora-site `demo/openplc/`).
 
 ## History
 

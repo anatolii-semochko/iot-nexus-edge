@@ -28,7 +28,7 @@ import { tickStats } from "./tickStats.js";
 // temperature-control/temperature-monitor moved out first (2026-07-29),
 // active-buzzer/alarm-annunciator followed (2026-08-02) - all four were
 // always a demo/recipe assembly on top of Library devices, not a base
-// system capability; nexus-edge-smart-house now owns those recipes as
+// system capability; rasbora-smart-home now owns those recipes as
 // its own process plugins (see processPlugins.ts).
 function registerBuiltinProcessKinds(): void {
   processRegistry.register("resource-monitor", runResourceMonitor);

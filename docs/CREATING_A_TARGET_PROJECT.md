@@ -4,7 +4,7 @@ Bootstrapping a new project on top of Rasbora (Core+Base) - see
 `../AGENTS_TO_DO.md` (specifically
 `../archive-development/AGENTS_DEV_extensibility-and-target-projects.md`)
 for the extension points design (2026-07-28/29) and the reasoning
-behind each piece. `../nexus-edge-smart-house` (sibling repo) is the
+behind each piece. `../rasbora-smart-home` (sibling repo) is the
 reference example with real content (a private DNP, a command route, a
 process plugin, a UI control) - read it to see the pieces below actually
 used, don't copy it wholesale.
@@ -44,7 +44,7 @@ there's nothing left to automate.
 mechanics**: every port that gets a `ports:` mapping in either compose
 file must differ from Rasbora's own dev stack and from any other
 target project running on the same machine - the generated `.env` ships
-with `nexus-edge-smart-house`'s own port numbers as a starting point,
+with `rasbora-smart-home`'s own port numbers as a starting point,
 **not scanned for actual collisions** (Пропозиція Е, AGENTS_TO_DO.md
 2026-07-29 - deliberately out of scope). Check `docker ps` and adjust
 before `make up-all` if anything else is already running.
@@ -105,7 +105,7 @@ watching it still works fine.
   Dependencies come in as plain function arguments (same reasoning as
   `api.ts`'s `app` argument) - don't `import` anything from
   `@rasbora/orchestrator` inside this file, it doesn't need to.
-- `nexus-edge-smart-house/plugins/temperature-control/process.ts` is the
+- `rasbora-smart-home/plugins/temperature-control/process.ts` is the
   worked example - moved there wholesale from Rasbora's own
   `apps/orchestrator` (AGENTS_TO_DO.md 2026-07-29), the first real DNP-plus-
   process "recipe": a Node + role-mapped Devices (sensor/heater/cooler)
@@ -133,7 +133,7 @@ declares it (AGENTS.md "AI Assistant"):
   name), the ones the calendar may run.
 - `plugins/<name>/prompts/<work-type>.md` - an own work type's prompt, or
   an override of a standard one (English, short; the core's packs -
-  `nexus-edge/apps/api/prompts/README.md`).
+  `rasbora/apps/api/prompts/README.md`).
 - Docs the agent searches (`docs.search`): the plugin's own `docs/` and
   node docs, plus the project's `AGENTS.md` / `README.md` mounted into the
   api at `/workspace/project-docs` (the template's compose does it).
@@ -184,7 +184,7 @@ apply once one exists.
 ## 8. Building on another target project (optional)
 
 A project can reuse another target project's packages instead of copying
-them - the demo (`nexus-edge-tech/demo/`) runs on `nexus-edge-aquarium`'s.
+them - the demo (`rasbora-site/demo/`) runs on `rasbora-aquarium`'s.
 Every extension directory takes a comma-separated list of roots,
 `label=path` or `path`, the dependency first (Rasbora AGENTS.md
 "Several project roots"):
@@ -213,7 +213,7 @@ Every extension directory takes a comma-separated list of roots,
   `.env` sets it `true`). A fresh target project's database has zero
   devices/nodes and exactly two processes (`resource-monitor`,
   `heartbeat-control`) unless you seed your own, same as
-  `nexus-edge-smart-house/migrations/001_seed_motion_sensor.sql` does.
+  `rasbora-smart-home/migrations/001_seed_motion_sensor.sql` does.
 - No `file:`/`workspace:` npm dependency on `@rasbora/*` is needed for
   **anything** in this checklist, including a custom process kind
   (section 6) - every extension point here is env/directory-driven at

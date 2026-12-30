@@ -28,4 +28,4 @@ state (`devices.heater`, read-only then) and the trip (`devices.trip`). The mode
 (a simulated node: its temperature written over the bus as the probe would). Warnings: the PLC not answering (the
 heater taken as off), the PLC's trip. Metrics: `control`, `plc` (`heater`, `trip`, `ok`). The reference program and
 its register map - the node type's `node.yaml` (`modbus.registers`); the demo runs it on OpenPLC
-(nexus-edge-tech `demo/openplc/`).
+(rasbora-site `demo/openplc/`).

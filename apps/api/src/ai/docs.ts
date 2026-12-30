@@ -5,7 +5,7 @@ import { config } from "../config.js";
 import { logger } from "../logger.js";
 
 // The documentation the assistant reads (its tools `docs.search` /
-// `docs.read`; nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-17): every
+// `docs.read`; rasbora-aquarium AGENTS_TO_DO.md 2026-10-17): every
 // Markdown file under the configured sources (`config.ai.docsSources` -
 // the core's AGENTS.md and docs, the Library DNPs, the project's docs, the
 // project's plugins with their node docs and prompts), split into sections

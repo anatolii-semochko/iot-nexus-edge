@@ -6,8 +6,9 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 ## Unreleased
 
 - **A new name: Rasbora** (2026-12-28), formerly Nexus Edge. What people read changed - the interface, the
-  documentation, the assistant, the names in the protocols (the OPC UA namespace `urn:rasbora`: set `OPCUA_NAMESPACE_URI` to keep the earlier one for existing clients). The folders of the
-  repositories keep the earlier name for now.
+  documentation, the assistant, the names in the protocols (the OPC UA namespace `urn:rasbora`: set `OPCUA_NAMESPACE_URI` to keep the earlier one for existing clients). The checkouts' folders are `rasbora`,
+  `rasbora-aquarium`, `rasbora-site`, `rasbora-smart-home` in every path here; a checkout under its earlier name works on, with the paths in
+  its `.env`.
 - **Containers, volumes, images** (2026-12-30) - the compose projects are `rasbora`, `rasbora-<project>` (were `nexus-edge...`), the ready images
   `ghcr.io/<owner>/rasbora-*`. Docker names a stack's volumes after its project, so `make up` / `make up-all` first run
   `scripts/rename-stack.sh <old> <new>`: the old stack is stopped, its volumes are copied and compared, the old ones stay

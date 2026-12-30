@@ -215,7 +215,7 @@ export async function syncActiveMessages(
 }
 
 /**
- * Events (nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-15): one-shot
+ * Events (rasbora-aquarium AGENTS_TO_DO.md 2026-10-15): one-shot
  * reports a process only wants in the log - "5 ml dosed", "water change
  * done" - never in its active WEM list. A process doing its routine work
  * would otherwise fill its row (and the Processes page) with messages

@@ -12,7 +12,7 @@ disagree on this project's current state, trust `AGENTS.md`.
 - Never hardcode config values (keys, hosts, ports, limits) — env/config
   files only.
 - Check `docker ps` before claiming a new host port — sibling projects
-  (`../nexus-edge-aquarium`, `../nexus-edge-smart-house`) and an
+  (`../rasbora-aquarium`, `../rasbora-smart-home`) and an
   unrelated long-running project share this host.
 
 ## Local tooling available here
@@ -24,7 +24,7 @@ disagree on this project's current state, trust `AGENTS.md`.
   Database tool via `.idea/dataSources.xml`). Use it to inspect
   schema/rows directly instead of `docker exec ... psql`. If it's
   missing on a fresh checkout:
-  `claude mcp add rasbora-postgres -s local -- uvx --with "mcp<2.0" postgres-mcp --access-mode=restricted "postgresql://nexus_edge:<password>@127.0.0.1:55432/nexus_edge"`
+  `claude mcp add rasbora-postgres -s local -- uvx --with "mcp<2.0" postgres-mcp --access-mode=restricted "postgresql://rasbora:<password>@127.0.0.1:55432/rasbora"`
   (password from this repo's own `.env`, `POSTGRES_PASSWORD`). Note: the
   published `postgres-mcp` package currently needs `mcp<2.0` pinned — its
   own dependency spec allows `mcp>=1.5.0` with no upper bound, but it

@@ -3,7 +3,7 @@ import { pool } from "./db.js";
 import { instanceUnits } from "./dnpInstances.js";
 import { initUnreadCounts } from "./processMessages.js";
 
-// Clear Logs with a choice (Service -> Database; nexus-edge-aquarium
+// Clear Logs with a choice (Service -> Database; rasbora-aquarium
 // AGENTS_TO_DO.md 2026-10-17, point 11): the logs up to a date (none - all),
 // for the units a person ticks, each with its volume up to that date.
 // Units:

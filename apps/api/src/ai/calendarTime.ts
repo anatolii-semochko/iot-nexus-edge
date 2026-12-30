@@ -3,7 +3,7 @@
 // occurrence's moment is the local wall time on its date - a time the
 // clock skipped (spring) resolves to the moment after the jump, a repeated
 // one (autumn) to its first pass; the same rule as the processes' daily
-// events (nexus-edge-aquarium plugins/aquarium/services.ts dueOccurrence,
+// events (rasbora-aquarium plugins/aquarium/services.ts dueOccurrence,
 // AGENTS_TO_DO 2026-10-16). Week - its weekday (0 - Sunday); month - its day
 // (a shorter month's last day); year - its month and day; hours - from its time
 // every `every_hours` hours to the day's end (an occurrence's key "YYYY-MM-DD HH:MM").

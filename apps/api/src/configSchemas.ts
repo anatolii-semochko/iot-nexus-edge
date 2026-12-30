@@ -1,6 +1,6 @@
 import { Ajv, type ValidateFunction } from "ajv";
 
-// Process config schemas (nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-16,
+// Process config schemas (rasbora-aquarium AGENTS_TO_DO.md 2026-10-16,
 // tech debt 5): a process kind's config described ONCE - a JSON Schema the
 // kind's plugin registers (ApiPluginContext.registerConfigSchema), built
 // from the same module its process and UI read the defaults from. Here it

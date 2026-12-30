@@ -286,7 +286,7 @@ const ProcessRow = ({
           <CTableDataCell colSpan={showPower ? 6 : 5} className="p-0">
             <NarrowFields fields={narrowFields} />
             {/* `display: grid; grid-template-columns: minmax(0, 1fr)` -
-                not decorative, load-bearing sizing (nexus-edge-aquarium's
+                not decorative, load-bearing sizing (rasbora-aquarium's
                 own AGENTS.md, "Power Curves polish: Viewer gridlines +
                 Editor width/scroll fix", 2026-09-04): CoreUI's `CTable`
                 defaults to `table-layout: auto`, which still consults a

@@ -34,7 +34,7 @@ import { apiClient, type MessageInput, type ProcessRecord } from "../apiClient.j
 // load - CPU% needs the delta between two samples, kept in module scope
 // (in-memory only, resets cleanly on restart; nothing here needs to
 // survive one) - same pattern the temperature-control process plugin
-// uses for its own on->off edge tracking (nexus-edge-smart-house,
+// uses for its own on->off edge tracking (rasbora-smart-home,
 // AGENTS_TO_DO.md 2026-07-29).
 let lastCpuSample: { idle: number; total: number } | undefined;
 

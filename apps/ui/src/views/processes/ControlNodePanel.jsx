@@ -60,7 +60,7 @@ const zoneFor = (value, min, max, warnMin, warnMax) => {
  * process's own config via the same generic `PATCH /processes/:id/config`
  * every other kind's config already uses.
  *
- * This process kind's *runner* lives in nexus-edge-aquarium's own
+ * This process kind's *runner* lives in rasbora-aquarium's own
  * plugins/control-node/process.ts (not Rasbora core) - same split
  * temperature-control already established (AGENTS_TO_DO.md, 2026-07-29
  * "chistiy proekt"): the device/node *types* stay in core's public

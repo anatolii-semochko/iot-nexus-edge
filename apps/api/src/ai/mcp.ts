@@ -13,7 +13,7 @@ import { getInstance, type Instance, type Level, RASBORA_KEY } from "./instances
 import { runTool, toolAllowed, ToolError, toolContracts } from "./tools.js";
 import { cutAccess } from "./agentAccess.js";
 
-// The MCP server (Rasbora AI Assistant, stage 3 - nexus-edge-aquarium
+// The MCP server (Rasbora AI Assistant, stage 3 - rasbora-aquarium
 // AGENTS_TO_DO.md 2026-10-17): the resource gateway (tools.ts) served over
 // the Model Context Protocol, so any MCP client - Claude Code, Claude
 // Desktop, another agent - analyses this system, local or remote (a

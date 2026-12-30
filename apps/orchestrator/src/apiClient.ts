@@ -43,7 +43,7 @@ async function request<T>(path: string, options: RequestInit = {}, actingProcess
 // response shape.
 // A process's state reports (critical / warning flags, metrics, active
 // messages) are sent only when they differ from the last one sent for the
-// same process and slot - most ticks change nothing (nexus-edge-aquarium
+// same process and slot - most ticks change nothing (rasbora-aquarium
 // AGENTS_TO_DO.md 2026-10-16: 141 of 247 requests a tick were such
 // repeats). Re-sent anyway every `config.reportResendMs`, so a restarted
 // API or a lost write converges; a failed send isn't remembered (tried
@@ -195,7 +195,7 @@ export interface ProcessRecord {
     // ambient range; the plain names would collide as duplicate object
     // keys on this same `config` type. `humidityDeviceId` is
     // nullable/absent - a DS18B20-only bring-up instance has no humidity
-    // reading at all (see nexus-edge-aquarium's plugins/control-node/
+    // reading at all (see rasbora-aquarium's plugins/control-node/
     // process.ts), not a 0% reading.
     nodeId?: number;
     pulseDeviceId?: number;
@@ -544,7 +544,7 @@ export const apiClient = {
   logDeviceReading: (deviceId: number) =>
     request<{ status: string; value: unknown }>(`/devices/${deviceId}/log`, { method: "POST" }),
   // Generic escape hatch (AGENTS.md section 31) - a target project's own
-  // process plugin (nexus-edge-aquarium's plugins/*/process.ts) can reach
+  // process plugin (rasbora-aquarium's plugins/*/process.ts) can reach
   // its own private API routes (plugins/*/api.ts) this way, the same
   // `request()` every typed method above already uses, without needing
   // those routes added to this shared object.

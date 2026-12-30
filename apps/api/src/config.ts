@@ -178,7 +178,7 @@ export const config = {
   aiConversationRetentionDays: Number(
     process.env.AI_CONVERSATION_RETENTION_DAYS ?? 0,
   ),
-  // the server's nightly backups (nexus-edge-tech deploy/scripts/backup.sh) listed in Service -> Database:
+  // the server's nightly backups (rasbora-site deploy/scripts/backup.sh) listed in Service -> Database:
   // their folder mounted read only (empty - not shown) and how long each kind is kept (days / weeks / months)
   backups: {
     dir: process.env.BACKUP_LIST_DIR ?? "",

@@ -68,9 +68,9 @@ RASBORA_SOURCE_PATH=$(realpath --relative-to="$TARGET_DIR" "$RASBORA_DIR" 2>/dev
 # that generated this project - it is meaningless (and actively
 # misleading) as a link target in README.md, since a target project
 # lives in its own separate git repo. GitHub even mangles it: a
-# relative link like `../nexus-edge` from a repo's README resolves
-# against the *current repo's* blob URL, so `../nexus-edge` becomes
-# `.../<this-repo>/blob/nexus-edge` - GitHub then reads "nexus-edge" as
+# relative link like `../rasbora` from a repo's README resolves
+# against the *current repo's* blob URL, so `../rasbora` becomes
+# `.../<this-repo>/blob/rasbora` - GitHub then reads "rasbora" as
 # a branch name *in this repo*, not a path to a different one. README.md
 # needs a real, stable, cross-repo URL instead - derived from this
 # checkout's own `origin` remote (falls back to the known public URL if

@@ -8,7 +8,7 @@ name: Build and push images
 # The `ui` image is NOT built here - it bakes a target project's own
 # private plugins/ into the Vite bundle at build time, so it has its
 # own workflow in that target project's own repo (e.g.
-# nexus-edge-aquarium/.github/workflows/build-push.yml).
+# rasbora-aquarium/.github/workflows/build-push.yml).
 #
 # arm64-only, cross-built via QEMU on the standard free ubuntu-latest
 # runner - the only real consumer of these images today is a Raspberry
@@ -20,7 +20,7 @@ name: Build and push images
 # like "feature/development-2" is not usable as a single Docker tag
 # component) plus a second, immutable "<branch>-<sha>" tag for exact
 # rollback. No "latest" tag - the Pi's own deploy step picks an
-# explicit tag, see docker-compose.deploy.yml in nexus-edge-aquarium.
+# explicit tag, see docker-compose.deploy.yml in rasbora-aquarium.
 
 on:
   push:

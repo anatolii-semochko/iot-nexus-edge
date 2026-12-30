@@ -30,7 +30,7 @@ import AiMcpAccess from './AiMcpAccess'
 import { t as tr } from 'src/i18n'
 
 /**
- * Service -> Config -> AI (Rasbora AI Assistant, stage 1 - nexus-edge-
+ * Service -> Config -> AI (Rasbora AI Assistant, stage 1 - rasbora-
  * aquarium AGENTS_TO_DO.md 2026-10-17): the connections to AI models (api
  * routes/ai.ts). A connection's API key is stored encrypted on the server
  * and never comes back here - the form shows only whether one is set; a

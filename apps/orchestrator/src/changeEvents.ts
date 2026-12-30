@@ -3,7 +3,7 @@ import { logger } from "./logger.js";
 // Change events (nexus.events `<table>.<id>.changed` - the api's
 // entityChanges.ts relays Postgres' notifications): a process / plugin
 // drops what it cached the moment it changes, not after a TTL
-// (nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-16, item 10).
+// (rasbora-aquarium AGENTS_TO_DO.md 2026-10-16, item 10).
 // `onEntityChange(tables, listener)` - `tables` the watched tables (a
 // plugin's own included); a `resync` (the api's or this service's bus
 // connection was reopened - changes may have been missed) reaches every

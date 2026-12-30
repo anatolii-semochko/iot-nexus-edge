@@ -213,7 +213,7 @@ services:
       # EDGEX_CORE_METADATA_PORT - that one is apps/api's internal
       # connection port, always 59881 regardless of this mapping;
       # reusing it here for the host side too was a real bug found
-      # nexus-edge-smart-house, 2026-07-28). Give this a project-unique
+      # rasbora-smart-home, 2026-07-28). Give this a project-unique
       # value in .env if running several target projects side by side.
       - "127.0.0.1:${EDGEX_METADATA_HOST_PORT}:59881"
     networks:

@@ -13,7 +13,7 @@ explanation.
    column of whatever `processes` row you create for it).
 3. Adapt the body - this template watches exactly one Device against a
    two-sided min/max/warn range; a real process kind usually needs more
-   than one device (see nexus-edge-aquarium's `plugins/control-node/
+   than one device (see rasbora-aquarium's `plugins/control-node/
    process.ts` for a fuller real example).
 4. Create the actual `processes` row (`POST /processes`, or through the
    Processes page's own "Add process" UI) with `kind` matching step 2 and

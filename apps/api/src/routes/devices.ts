@@ -551,7 +551,7 @@ export async function deviceRoutes(app: FastifyInstance): Promise<void> {
     },
   );
 
-  // The same for several devices in ONE request (nexus-edge-aquarium
+  // The same for several devices in ONE request (rasbora-aquarium
   // AGENTS_TO_DO.md 2026-10-16, the Raspberry budget): a simulation
   // publishes its readings together - one HTTP round trip, the EdgeX
   // writes in parallel. Each item answers for itself ({id, ok, error?});

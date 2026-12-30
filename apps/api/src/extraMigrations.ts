@@ -7,7 +7,7 @@ import { config } from "./config.js";
 import { pool } from "./db.js";
 import { logger } from "./logger.js";
 
-// A target project's own Postgres migrations (nexus-edge-aquarium
+// A target project's own Postgres migrations (rasbora-aquarium
 // AGENTS_TO_DO.md 2026-10-16, tech debt 11 - was the one-off `migrate-extra`
 // container): each root's (config.extraMigrations.dirs - one or several,
 // a dependency's first - projectRoots.ts) `*.sql`, root by root in file-name

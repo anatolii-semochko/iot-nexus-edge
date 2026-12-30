@@ -33,7 +33,7 @@ export const config = {
   // consistent for the same "warn in a resource-constrained deployment"
   // override to be discoverable in one place.
   logLevel: process.env.LOG_LEVEL ?? "info",
-  // The Raspberry budget (nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-16):
+  // The Raspberry budget (rasbora-aquarium AGENTS_TO_DO.md 2026-10-16):
   // a process's unchanged state reports (flags, metrics, messages) and
   // unchanged AUTO device values are not sent again every tick - only
   // re-sent / re-asserted after this long (a restarted API converges, a
@@ -65,7 +65,7 @@ export const config = {
   // AGENTS.md "The tick's load on a small server"); 0 - each alone
   batchWindowMs: Number(process.env.ORCHESTRATOR_BATCH_WINDOW_MS ?? 15),
   // Extension points (AGENTS_TO_DO.md 2026-07-29) - a target project's own
-  // process kinds (e.g. nexus-edge-smart-house's temperature-control),
+  // process kinds (e.g. rasbora-smart-home's temperature-control),
   // scanned by processPlugins.ts. Unset for this repo's own docker-compose
   // (nothing to scan).
   processPlugins: {

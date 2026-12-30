@@ -42,7 +42,7 @@ for (const kind of dirsIn(path.join(ROOT, "devices")))
     const ui = path.join(ROOT, "devices", kind, pkg, "ui");
     if (fs.existsSync(ui)) spaces.push({ ns: pkg, files: walk(ui), dir: path.join(ui, "locales") });
   }
-// the core's plugins/ and a target project's (--plugins <dir>, e.g. ../nexus-edge-aquarium/plugins)
+// the core's plugins/ and a target project's (--plugins <dir>, e.g. ../rasbora-aquarium/plugins)
 const pluginRoots = [path.join(ROOT, "plugins")];
 for (let i = 0; i < args.length; i++) if (args[i] === "--plugins") pluginRoots.push(path.resolve(args[i + 1]));
 for (const plugins of pluginRoots)

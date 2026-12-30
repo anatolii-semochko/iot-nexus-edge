@@ -3,7 +3,7 @@ import { GAUGE_INK, GAUGE_MUTED_COLORS, GAUGE_ZONE_COLORS, zoneAt } from './Prec
 
 // Round gauge (AGENTS.md section 86) - elementary visual component, the
 // readable sibling of PrecisionRoundGauge (2026-10-20, heating-control's
-// pictures; after nexus-edge-aquarium's SimpleRoundGauge): a white dial,
+// pictures; after rasbora-aquarium's SimpleRoundGauge): a white dial,
 // bold zone segments over 240 degrees sized by the limits, a needle, a big
 // value; the rim turns yellow / red with the value's zone. Optionally a
 // second, smaller inner scale with its own needle and value in its own

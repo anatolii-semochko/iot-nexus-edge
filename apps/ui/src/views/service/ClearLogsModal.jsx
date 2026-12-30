@@ -24,7 +24,7 @@ import { formatBytes } from '../../utils/format'
 import { t as tr } from 'src/i18n'
 
 /**
- * Service -> Database -> Clear Logs (nexus-edge-aquarium AGENTS_TO_DO.md
+ * Service -> Database -> Clear Logs (rasbora-aquarium AGENTS_TO_DO.md
  * 2026-10-17, point 11 - api logCleanup.ts): the date the logs are cleared
  * up to (empty - all of them), then what to clear - the permanent rows
  * first (the AI Assistant's conversations, reports, decided proposals; the

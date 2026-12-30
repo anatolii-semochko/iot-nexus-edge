@@ -1,4 +1,4 @@
-// Tick load measurement (nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-16 -
+// Tick load measurement (rasbora-aquarium AGENTS_TO_DO.md 2026-10-16 -
 // the Raspberry budget): how long a tick takes, how many API requests it
 // makes and to which routes, and the time per process kind - over a
 // rolling window of WINDOW ticks. GET /tick-stats on the orchestrator and

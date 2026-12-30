@@ -192,7 +192,7 @@
 // transmits at the same rate as the expected incoming pulse - see
 // devices/standalone/sensor/heartbeat/contract.schema.ts for why the
 // *value* itself is meaningless and only change-over-time matters to
-// the reader (apps/orchestrator, via nexus-edge-aquarium's own
+// the reader (apps/orchestrator, via rasbora-aquarium's own
 // plugins/control-node/process.ts).
 #define HEARTBEAT_TX_INTERVAL_MS 1000
 

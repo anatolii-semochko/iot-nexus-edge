@@ -790,11 +790,11 @@ general concept but nothing uses them yet), `POST /processes/:id/critical`
 (orchestrator-only — there is no "make critical" button in the UI).
 
 **Temperature Control / Temperature Safety Monitor - moved to
-nexus-edge-smart-house (AGENTS_TO_DO.md 2026-07-29 "chistiy proekt" decision).**
+rasbora-smart-home (AGENTS_TO_DO.md 2026-07-29 "chistiy proekt" decision).**
 This repo's own `apps/orchestrator` no longer registers these kinds - the
 seed migrations below are still present in this repo's history (gated
 behind `SEED_DEMO_FIXTURES`, section 31) but the process CODE itself now
-lives as `nexus-edge-smart-house/plugins/temperature-control/process.ts`,
+lives as `rasbora-smart-home/plugins/temperature-control/process.ts`,
 the first real worked example of the process-plugin extension point.
 Kept below (paths updated in-place where it matters) since the
 *patterns* it illustrates - `sensorDeviceId`/`heaterDeviceId`/
@@ -826,7 +826,7 @@ Device on one Node (`example-thermal-node-01`:
    is genuinely that background computation, not something to debounce).
    While `off`: does nothing further, **except once, exactly on the
    on→off transition** (tracked in an in-memory `Map` in
-   `nexus-edge-smart-house/plugins/temperature-control/process.ts` — resets
+   `rasbora-smart-home/plugins/temperature-control/process.ts` — resets
    on restart, which is fine, nothing here needs to survive one), where it
    forces both actuators off — confirmed live: pushed temperature above
    `max` (`Cooler` turned on), flipped the process `OFF` (`Cooler` forced
@@ -3144,7 +3144,7 @@ every write, same as before.
 
 ## 31. Extension points (target projects add DNPs/commands/UI without forking)
 
-A target project (e.g. `../nexus-edge-smart-house`, sibling repo, the
+A target project (e.g. `../rasbora-smart-home`, sibling repo, the
 reference example - see `docs/CREATING_A_TARGET_PROJECT.md` for the
 manual bootstrap checklist) adds its own private DNPs, command routes,
 and device UI without modifying or forking this repo. Built-in
@@ -3167,7 +3167,7 @@ special-casing "official" vs "private" anywhere below.
   `get(kind)`, a `Map` under a small API), the same one
   `registerBuiltinProcessKinds()` (`src/server.ts`) populates for the
   built-in kinds - `loadProcessPlugins()` runs right after it, inside
-  `startOrchestrator()`. `nexus-edge-smart-house/plugins/
+  `startOrchestrator()`. `rasbora-smart-home/plugins/
   temperature-control/process.ts` is the first real worked example
   (moved out of this repo's own orchestrator entirely - see this
   section's note in section 10). `processRegistry` is still exported via
@@ -3288,7 +3288,7 @@ special-casing "official" vs "private" anywhere below.
   (migration `1690000000035`, unconditional, scoped to this repo's own
   `example-thermal-node-01` by `node_id` - **not** by `kind`, which
   would also match a target project's own same-kind process plugin, a
-  real bug caught live building `nexus-edge-smart-house`'s temperature-
+  real bug caught live building `rasbora-smart-home`'s temperature-
   control example) - their process CODE moved out of this repo entirely
   (section 10's note), so there is no runner left here to seed rows for
   even with the flag on.
@@ -4335,10 +4335,10 @@ its `docs/CREATING_A_TARGET_PROJECT.md` reference both reused
 "$RASBORA_DIR"`, correctly needed for `.env`'s docker-compose build
 context and the Makefile's version-drift check). Reused as a markdown
 link target it breaks on GitHub in a non-obvious way: a target project
-lives in its own separate repo, so a relative link like `../nexus-edge`
+lives in its own separate repo, so a relative link like `../rasbora`
 resolves against *that repo's own* blob URL - GitHub reads
-`.../rasbora-aquarium/blob/main/README.md` + `../nexus-edge` as
-`.../rasbora-aquarium/blob/nexus-edge`, i.e. "nexus-edge" gets
+`.../rasbora-aquarium/blob/main/README.md` + `../rasbora` as
+`.../rasbora-aquarium/blob/rasbora`, i.e. "rasbora" gets
 interpreted as a *branch name inside the aquarium repo*, not a path to
 a different one. User caught this by the resulting broken URL showing
 up in the rendered README.
@@ -4356,8 +4356,8 @@ anywhere, plus the local path in parens for whoever's on the machine
 that generated the project.
 
 Same fix applied by hand to the two already-generated target projects
-(`nexus-edge-aquarium/README.md`, `nexus-edge-smart-house/README.md`) -
-their `RASBORA_SOURCE_PATH`-derived `../nexus-edge` links replaced
+(`rasbora-aquarium/README.md`, `rasbora-smart-home/README.md`) -
+their `RASBORA_SOURCE_PATH`-derived `../rasbora` links replaced
 with the same `https://github.com/anatolii-semochko/rasbora`
 URL; regenerating them via `make new-project` wasn't an option (would
 discard real project state).
@@ -4582,7 +4582,7 @@ later - same for `node.yaml`'s `supports:` field.
 CORE's `processes` table now seeds exactly 4 rows: Data Logger,
 Heartbeating Control, Resource Monitor, Heartbeating control test.
 Active Zummer (section 42) and Alarm Annunciator (section 45) both
-moved to `nexus-edge-smart-house` as **plugin process kinds**, following
+moved to `rasbora-smart-home` as **plugin process kinds**, following
 the extension-point mechanism `processPlugins.ts` already documented
 (section 31/45's own note on it) - `plugins/active-buzzer/process.ts`
 and `plugins/alarm-annunciator/process.ts`, each a near-verbatim port of
@@ -4721,8 +4721,8 @@ SQL file) rather than editing already-applied ones:
   proper rich `heartbeatControl`; smart-house's backfill affected 3 rows
   (`thermal-node-01` plus two renamed rows), confirmed via `GET /nodes`.
 
-Verified live end to end: full `make up-all` in both `nexus-edge` and
-`nexus-edge-smart-house` (the latter needed a second full rebuild after
+Verified live end to end: full `make up-all` in both `rasbora` and
+`rasbora-smart-home` (the latter needed a second full rebuild after
 an earlier verification pass mistakenly only restarted `migrate-extra`,
 leaving the UI container stale and the new settings-modal section
 invisible until caught). CORE's Processes list shows exactly the 4
@@ -4826,7 +4826,7 @@ exact same `POST /processes/:id/metrics`/live-broadcast path
 `resource-monitor` (section 21) already established, not a parallel
 mechanism.
 
-**Where the process runner lives**: `nexus-edge-aquarium/plugins/
+**Where the process runner lives**: `rasbora-aquarium/plugins/
 control-node/process.ts` (the target project owns the real instance's
 behavior), *not* this repo - same split `temperature-control` already
 established (AGENTS_TO_DO.md, 2026-07-29 "chistiy proekt"). Each tick:
@@ -4852,7 +4852,7 @@ project.** `apps/device-service`'s `physical`/`transport: can` backend
 (`internal/driver/backend.go`, `internal/transport/can/`) was already
 fully implemented but had never been exercised by an actual device
 profile before this. This node's 9 devices are still seeded
-`backend: virtual` in `nexus-edge-aquarium/extra-res/devices/
+`backend: virtual` in `rasbora-aquarium/extra-res/devices/
 control-node-devices.yaml` for now (matching `example-thermal-node`/
 Alarm Annunciator's own dev-first precedent) - concrete CAN arbitration
 IDs are assigned and documented in `devices/nodes/control-node/
@@ -4876,7 +4876,7 @@ written) - see the firmware's own README.md for what to verify once they
 do.
 
 Verified live (the software/backend half only - no physical board
-exists yet): full `nexus-edge-aquarium` stack (`make up-all`, alongside
+exists yet): full `rasbora-aquarium` stack (`make up-all`, alongside
 Rasbora's own already-running stack, container names/host ports
 checked for collisions first per this package's own `../CLAUDE.md`
 convention). Migration applied idempotently (`node/9 devices/process`
@@ -4982,7 +4982,7 @@ forgotten:
   simulated (30°C, the twin's own separately-seeded value) is a real
   discontinuity, deliberately left as an engineer-managed concern.
 
-Verified live end to end on `control-node-01` (nexus-edge-aquarium) -
+Verified live end to end on `control-node-01` (rasbora-aquarium) -
 provisioned two representative simulated twins (`control-node-led-
 green-sim` Bool, `control-node-temperature-sim` Float32 - deliberately
 different seeded values, 22°C vs 30°C / false vs true, specifically so
@@ -5131,7 +5131,7 @@ plain SocketCAN `can0` - no vendor software needed).
 
 **Two of the node's nine devices switched from `virtual` to
 `physical`/CAN** - `control-node-pulse` and `control-node-heartbeat`
-only (`nexus-edge-aquarium/extra-res/devices/control-node-devices.yaml`),
+only (`rasbora-aquarium/extra-res/devices/control-node-devices.yaml`),
 deliberately not the other seven (LEDs/buzzer/sensor/button), whose own
 physical wiring/bench-testing hasn't happened yet. Each device now
 carries `protocols.transport: {type: can, bus: can0}`; the CAN
@@ -5206,7 +5206,7 @@ become `59881` to line up) plus `extra_hosts` entries pointing every
 one of those names back at `127.0.0.1`. The netns-move option touches
 none of that - `device-service` keeps its normal compose network for
 everything else, gains only the one interface. Chosen. Implemented as
-`nexus-edge-aquarium/scripts/attach-can-bus.sh` (+ `make
+`rasbora-aquarium/scripts/attach-can-bus.sh` (+ `make
 attach-can-bus`) - `sudo ip link set can0 netns <device-service's PID>`
 then bitrate/up inside that namespace via `nsenter`. Deliberately not
 wired into `up-all`/`edgex-up` - CAN hardware isn't present on every
@@ -5251,7 +5251,7 @@ directly on the host (bypassing the container/netns entirely) before
 and after the physical fix, which is a good general bisection technique
 for "is this the software or the wire" on this kind of setup.
 
-**Also found stale and fixed**: `nexus-edge-aquarium/migrations/
+**Also found stale and fixed**: `rasbora-aquarium/migrations/
 001_seed_control_node.sql`'s own `backend` column for these two devices
 (hardcoded `'virtual'` at INSERT time) - purely informational/UI-facing
 (the actual EdgeX-side switch is what's described above), but was
@@ -5301,7 +5301,7 @@ directly - a syntax error there can break `sudo` system-wide) grants
 `NOPASSWD` for that one script path only:
 
 ```
-anatolii ALL=(root) NOPASSWD: /home/anatolii/Projects/iot/nexus-edge-aquarium/scripts/attach-can-bus-root.sh
+anatolii ALL=(root) NOPASSWD: /home/anatolii/Projects/iot/rasbora-aquarium/scripts/attach-can-bus-root.sh
 ```
 
 The sudoers rule is per-machine/per-user setup, not something committed
@@ -5389,7 +5389,7 @@ steady per-second tick traffic hitting this same `apps/api` process
 starve that queue under real load - a standalone script with no other
 threadpool contention never saw it. Fixed with `UV_THREADPOOL_SIZE: 64`
 on the `api` service (Rasbora's own `docker-compose.yml`, the
-`templates/target-project/` template, and nexus-edge-aquarium's already
+`templates/target-project/` template, and rasbora-aquarium's already
 existing compose file - all three, confirmed live only in the first).
 Not unique to this one route - any future outbound `fetch()`-by-hostname
 added to `apps/api` would have hit the identical queueing under the
@@ -5419,7 +5419,7 @@ convention, not a new pattern.
 ## 53. Devices list redesign - Speaker category, icon/value columns, active-color, overdue highlight
 
 2026-08-14 - a batch of Devices page changes, all confirmed live
-against nexus-edge-aquarium's real control-node instance.
+against rasbora-aquarium's real control-node instance.
 
 **Library: Speaker category.** `devices/standalone/speaker/`
 (new `category.json`) now holds `active-buzzer` (moved, `git mv`) and a
@@ -5429,7 +5429,7 @@ header), the split is a firmware/hardware distinction only: a passive
 buzzer has no built-in oscillator, so producing any sound at all needs
 the driving MCU to generate the waveform itself (PWM/`tone()`).
 control-node's own real buzzer (`control-node-buzzer`,
-nexus-edge-aquarium) was reassigned from `active-buzzer` to
+rasbora-aquarium) was reassigned from `active-buzzer` to
 `passive-buzzer` (migration + a live `UPDATE devices SET type = ...`
 for the already-seeded row, same two-step gotcha as section 50/51) once
 this was noticed - `firmware/src/buzzer.cpp` genuinely drives it via
@@ -5777,7 +5777,7 @@ ever reflect a live disconnect on next navigation/reload. Added
 `NODES_POLL_MS = 10000` with the same plain `setInterval(reloadNodes,
 ...)` idiom as `DevicesList.jsx`.
 
-Verified live in nexus-edge-aquarium with the node still physically
+Verified live in rasbora-aquarium with the node still physically
 unplugged: `GET /nodes` returned `heartbeatStale: "error"` for "Main
 node control" (`heartbeatLastSeenAt` ~20 minutes stale), and the Nodes
 page rendered it with a red "Error" badge and `danger` row, "Last
@@ -5902,7 +5902,7 @@ window (`periodSeconds x numberSkippedPeriods`) meaningfully larger
 than `DEVICES_POLL_MS`, or the UI will flicker regardless of real
 hardware health.
 
-Verified live in nexus-edge-aquarium: `control-node-heartbeat` stayed
+Verified live in rasbora-aquarium: `control-node-heartbeat` stayed
 stably OK for 10+ seconds after the threshold fix, actively-incrementing
 value visible the whole time.
 
@@ -5996,7 +5996,7 @@ initial `false -> true` on mount) - a dropped WebSocket connection by
 definition can't have delivered whatever happened while it was down,
 and nothing else would ever correct that without a manual page reload.
 
-**Verified live**, both directions, in nexus-edge-aquarium with two
+**Verified live**, both directions, in rasbora-aquarium with two
 browser tabs open on Nodes:
 - Discrete write: toggled `simulated` in tab A, tab B's row (Status
   badge + Switch) updated instantly with no reload - tab B never wrote
@@ -6257,7 +6257,7 @@ staleness is a concept shared by all of them) drives both the new
 leading icon-column `<CTableRow color=...>` and the status filter,
 same "one source" principle as the Nodes/Devices filters above.
 
-**Verified live** in nexus-edge-aquarium: toggled a node's `simulated`
+**Verified live** in rasbora-aquarium: toggled a node's `simulated`
 switch in one tab, watched the header badge appear/blink and
 disappear live in the same tab with no reload; the Nodes/Devices
 status filters correctly isolated the simulated node / correctly
@@ -6350,7 +6350,7 @@ them, added a compact treatment - small, uppercase,
 change title style" by giving the titles an actual style for the
 first time, not simply restoring the old (removed) plain-text one.
 
-Verified live in nexus-edge-aquarium: expanded a device row with rich
+Verified live in rasbora-aquarium: expanded a device row with rich
 JSON fields (Buzzer 1/active-buzzer) - `Capabilities`/`Data Logger`/
 `Heartbeat Control` now wrap at their own column's real width instead
 of a narrow fixed one, the "VALUE"/"DEVICE" titles render, rows are
@@ -6423,7 +6423,7 @@ cached bundle (confirmed by grepping the freshly-built container's
 served JS for `DEVICES_POLL_MS` - genuinely absent). A hard reload
 (Ctrl+Shift+R) on that tab was the actual fix, not a code change.
 
-**Verified live** in nexus-edge-aquarium with two fresh tabs (guaranteed
+**Verified live** in rasbora-aquarium with two fresh tabs (guaranteed
 non-cached bundle): renamed a device via a direct authenticated
 `fetch()` call (bypassing a UI click that silently failed to submit)
 and watched the second tab's row update instantly, no reload; toggled
@@ -6550,7 +6550,7 @@ deployment decision (which project, own CAN segment or shared with
 `control-node`) this session didn't settle.
 
 **Follow-up, same day** - wired the real instance into
-nexus-edge-aquarium (`migrations/002_seed_weather_node.sql`, `plugins/
+rasbora-aquarium (`migrations/002_seed_weather_node.sql`, `plugins/
 weather-control/process.ts` mirroring `plugins/control-node/process.ts`'s
 shape minus the Pulse/watchdog half this node type has none of,
 `extra-res/devices/weather-node-devices.yaml`, `backend: virtual`
@@ -6696,7 +6696,7 @@ cell, instead of the one-time-fetch-only `fetched?.value` it used before
 arrived, which would have looked especially broken sitting directly
 above a live-editable input showing the correct number.
 
-**Weather-node's own devices** (`nexus-edge-aquarium`) got real
+**Weather-node's own devices** (`rasbora-aquarium`) got real
 `step`/`min`/`max` values for the first time as part of this
 (`temperature`: 0.5/-40/60, `humidity`: 1/0/100, `pressure`: 1, `light`:
 50/0/4095) - both the migration file and a live `UPDATE` against the
@@ -6808,13 +6808,13 @@ in a rolled-back transaction, no lasting test data left behind.
 ## 70. `nodes.seed_key` - target-project seed migrations no longer duplicate a Node on every `migrate-extra` re-run
 
 2026-08-23, same day as §69, surfaced investigating a user report of
-stale duplicate nodes in `nexus-edge-aquarium`'s own DB
+stale duplicate nodes in `rasbora-aquarium`'s own DB
 (`control-node-01`/`weather-node-01`, both empty or nearly-empty
 shells alongside the real, in-use `Main node control`/`Weather
 Station`). Root cause: `nodes.name` has its own real UNIQUE constraint
 (`nodes_name_key`), and every target-project seed `*.sql` file
 (`001_seed_control_node.sql`, `002_seed_weather_node.sql`,
-`003_seed_aquarium_light.sql`, all in `nexus-edge-aquarium`) matched its
+`003_seed_aquarium_light.sql`, all in `rasbora-aquarium`) matched its
 Node INSERT via `ON CONFLICT (name)` - exactly the same idempotency
 strategy already used for `devices.edgex_device_name`. The difference:
 `devices.edgex_device_name` is deliberately never touched by the UI
@@ -6852,7 +6852,7 @@ config's `nodeId`/`lightNodeId`/`panelNodeId`) switched to `WHERE
 seed_key = '...'` too, since `name` can no longer be trusted to match
 after a rename.
 
-Cleaned up live in `nexus-edge-aquarium`'s own DB before writing the
+Cleaned up live in `rasbora-aquarium`'s own DB before writing the
 fix: deleted the two empty node duplicates (`control-node-01`,
 `weather-node-01`) plus a third, unrelated pre-existing empty
 `control-node` duplicate found in the same pass (`System control`, same
@@ -7272,7 +7272,7 @@ to `PROCESS_STATE_BROADCAST_INTERVAL_MS`, 5s later).
 
 ## 77. `GET /devices/:id` broadcasting `value: null` on a transient EdgeX read failure - live value blinking once/sec
 
-Reported against `nexus-edge-aquarium`'s own Devices page (a light
+Reported against `rasbora-aquarium`'s own Devices page (a light
 channel's Watts reading visibly disappearing and redrawing about once a
 second), but the bug lives entirely in this repo - any project polling
 a Device this way at a high-ish cadence (a Data Logger `periodSeconds:
@@ -7334,7 +7334,7 @@ never rounded. Now passes `precision={0}` for an int-typed device
 (enough for any practical reading without displaying raw floating-
 point noise) - scoped to this one caller only.
 
-Live-verified in `nexus-edge-aquarium` (both this repo's own api/ui
+Live-verified in `rasbora-aquarium` (both this repo's own api/ui
 images are built FROM this source tree via each sibling project's own
 `additional_contexts: rasbora`, so a rebuild there exercises this
 fix directly): the Devices list's own aquarium light-power-target rows
@@ -7345,7 +7345,7 @@ more. No console errors.
 
 ## 78. `ProcessesTable.jsx`'s own expanded-row cell had no width ceiling - any process kind's wide Panel could inflate the whole page
 
-Reported live (2026-09-19) against `nexus-edge-aquarium`: opening its
+Reported live (2026-09-19) against `rasbora-aquarium`: opening its
 Month/Year Profiles tabs (each grew to 10 columns after that project's
 own recent "Max Total Wh" work) sometimes forced the whole Processes
 page into an unwanted extra vertical scrollbar too, not just a
@@ -7366,7 +7366,7 @@ aquarium-light-control's own Month/Year Profiles tabs grew past ~10
 columns) inflates THIS table's own column sizing, and from there the
 whole page, instead of scrolling inside its own row like it should.
 
-This is the identical root cause `nexus-edge-aquarium`'s own AGENTS.md
+This is the identical root cause `rasbora-aquarium`'s own AGENTS.md
 already documented once for a narrower case ("Power Curves polish:
 Editor width/scroll fix", 2026-09-04) - a wide `EqualizerEditor` chart
 inside that project's own `CTableDataCell colSpan={5}` doing the same
@@ -7379,7 +7379,7 @@ that actually ignores a descendant's intrinsic content width, unlike
 plain block/table layout (where a plain `overflow: auto` wrapper's own
 `min-width: 0` doesn't propagate through a table ancestor).
 
-Live-verified in `nexus-edge-aquarium` (rebuilt `ui`, which bundles
+Live-verified in `rasbora-aquarium` (rebuilt `ui`, which bundles
 this file via its own `additional_contexts: rasbora`): injected a
 temporary `body { max-width: 1000px }` constraint via devtools console
 before and after the fix, on the Month Profiles tab specifically (its
@@ -7591,7 +7591,7 @@ through the Media tab. `nginx.conf.template`'s `/api/` location now sets
 `10m` - keep it >= the api's largest upload limit plus multipart
 overhead). The variable is **required** (nginx's envsubst leaves an
 unset one literal and nginx won't start) - every project's `.env` needs
-it, including `nexus-edge-smart-house` when it next rebuilds its UI.
+it, including `rasbora-smart-home` when it next rebuilds its UI.
 Verified: a 3 MB upload now reaches the api (its own JSON 401 without a
 session), an 11 MB one still stops at nginx.
 
@@ -7722,7 +7722,7 @@ docs incl. firmware behaviour table and `wiring.md`),
   filters + preview with boxes + delete), Target objects (add, click-to-
   rename, active switch, delete, search, paging).
 
-**Aquarium instance** (`nexus-edge-aquarium`): node `ai-camera-01`
+**Aquarium instance** (`rasbora-aquarium`): node `ai-camera-01`
 (`simulated = true`), physical MQTT image-caster/result-receiver + `-sim`
 virtual twins (`extra-res/devices/ai-camera-devices.yaml`), process "AI
 Analyzer" (migration `021_seed_ai_camera.sql`).
@@ -7804,7 +7804,7 @@ UTC instead of the local time of the machine next to the hardware.
   live metrics (aquarium's Control tab: `serverMinute`/`serverDate`),
   not from the browser clock. Absolute timestamps (logs, media) are
   unaffected - they are instants, shown in the viewer's locale.
-- `nexus-edge-smart-house` (reference-only) not changed - its compose
+- `rasbora-smart-home` (reference-only) not changed - its compose
   doesn't require `TZ`, so it keeps running in UTC until updated.
 
 ## 85. Dashboard content extension point (minimal)
@@ -7845,7 +7845,7 @@ readings: flow / return, heat / electric). Also an SVG `<g>` at (x, y).
 
 **Agents: when a task needs a gauge/scale anywhere in the UI, offer this
 component to the user as an option** (alongside any simpler variant the
-target project has - e.g. nexus-edge-aquarium's `SimpleRoundGauge`, now
+target project has - e.g. rasbora-aquarium's `SimpleRoundGauge`, now
 used for every gauge of its info panel: bold zone segments sized by
 the limits over ~209 degrees, big value, length-fitted label). More
 specific gauges are expected to join this library later.
@@ -7987,14 +7987,14 @@ the old fields are unchanged. Also: GET `/logs/commands` takes
 One sub-tab strip for every plugin: the standard `btn-group` (as the
 logs' type filter) of small secondary buttons - icon + label, the open
 one filled, the others outlined. `size`: "sm" (the default for now) or
-"md" (a regular `btn` - nexus-edge-aquarium already; the whole app is to
+"md" (a regular `btn` - rasbora-aquarium already; the whole app is to
 move to "md", then it becomes the default - AGENTS_TO_DO "На потім"). `SubTabs({tabs: [{key, label, icon?, badge?}], tab, onChange})`,
 `activeSubTab(tabs, tab)`, `SubTabIcon` - the 24 x 24 line-icon box the
 items' icons share. A host with a fixed tab strip and a scrolling
 content renders an empty element under its strip and wraps the content
 in `<SubTabsHost target={element}>`: the strips inside are portalled
 there and don't scroll with the content; without a host (a page) the
-strip is drawn in place. Used by nexus-edge-aquarium's Service popup and
+strip is drawn in place. Used by rasbora-aquarium's Service popup and
 its light panel.
 
 ## Process events - log only, never active (2026-10-15)
@@ -8125,7 +8125,7 @@ queries bucket the raw points.
 ## Change events - caches dropped at once (2026-10-16)
 
 A cache is dropped the moment what it holds changes, not after its TTL
-(nexus-edge-aquarium AGENTS_TO_DO.md item 10 / 9g).
+(rasbora-aquarium AGENTS_TO_DO.md item 10 / 9g).
 - Postgres: migration 062 - `notify_change(ignored...)`, an AFTER
   INSERT / UPDATE / DELETE row trigger: `pg_notify('entity_changes',
   {table, op, id})` on commit, whoever wrote the row (a core route, a
@@ -8198,7 +8198,7 @@ matching their codes.
 
 ## Config section stamps and process commands (2026-10-16)
 
-Migration 064 (nexus-edge-aquarium AGENTS_TO_DO.md tech debt 6):
+Migration 064 (rasbora-aquarium AGENTS_TO_DO.md tech debt 6):
 - `processes.config_stamps` `{section: {at, by}}` - kept by the trigger
   `stamp_config_sections` on EVERY config write (a route, a plugin's SQL, a
   migration) for each top-level section that really changed; `by` - the
@@ -8782,7 +8782,7 @@ plan and the decisions - iot `AGENTS_TO_DO.md` (B1).
   `JWT_TOKEN_TTL`, `JWT_TIME_INVALIDATION`, `AUTH_ACTIVITY_WRITE_SECONDS`,
   `GUEST_CLEANUP_AT`, `LOG_RETENTION_DAYS`. The `DEMO_*` block is gone
   (2026-10-27) - the core knows no demo; a demo is the guest set up by its
-  project's migrations (nexus-edge-tech `demo/migrations/032_demo_guest.sql`).
+  project's migrations (rasbora-site `demo/migrations/032_demo_guest.sql`).
 - Tests: `access/routes.test.ts` (the table), `access/rights.test.ts` (the
   mapping, the `*` row and its replacement, the gated sections). Checked live: no session -
   401 (the stream - 4401); a bad service token - 401; a person on a
@@ -8945,7 +8945,7 @@ plan and the decisions - iot `AGENTS_TO_DO.md` (B1).
   (`languageFromLink`), remembered as the browser's choice, taken off the
   address; for a signed-in person it wins over the profile's language on
   that visit (AuthGate). A site's links into the demo carry their page's
-  language (nexus-edge-tech `src/lib/demo.ts`).
+  language (rasbora-site `src/lib/demo.ts`).
 - The guest (2026-10-27, replacing the demo mode of B1.3 - the core knows no
   demo): the built-in `guest` account (migration 094 - the former `demo`;
   never deleted, off at first; its role `guest`, its AI tokens 0). On
@@ -9003,7 +9003,7 @@ plan and the decisions - iot `AGENTS_TO_DO.md` (B1).
   they outlive a deploy's new container), kept `API_ERROR_RETENTION_DAYS`
   (30). At start - the TimescaleDB retention of the raw `samples`
   (`SAMPLES_RETENTION_DAYS`, 0 - forever; the aggregates stay).
-- The server's nightly backups (nexus-edge-tech `deploy/scripts/backup.sh`:
+- The server's nightly backups (rasbora-site `deploy/scripts/backup.sh`:
   every night's kept `BACKUP_KEEP_DAYS`, a week's first `BACKUP_KEEP_WEEKS`
   weeks, a month's first `BACKUP_KEEP_MONTHS` months; `BACKUP_REMOTE` - a
   mirror off the server) are listed read only in Service -> Database
@@ -9032,7 +9032,7 @@ plan and the decisions - iot `AGENTS_TO_DO.md` (B1).
 ## Several project roots (B2, 2026-10-19)
 
 A target project can be built on another one (the demo in
-`../nexus-edge-tech/demo/` on `../nexus-edge-aquarium`): every extension
+`../rasbora-site/demo/` on `../rasbora-aquarium`): every extension
 directory takes a comma-separated LIST of roots, a dependency's first.
 
 - `projectRoots.ts` `parseRoots(value, defaultLabel)`: each entry
@@ -9968,7 +9968,7 @@ Energy Ledger's README has the details.
 
 - **Parts** (2026-11-10): this repo holds the core's and its public packages'
   pages; a private package keeps its own in its repo's `docs/guide/` (the same
-  tree - e.g. nexus-edge-aquarium `docs/guide/modules/aquarium/`, its
+  tree - e.g. rasbora-aquarium `docs/guide/modules/aquarium/`, its
   screenshots and `_screens/screens.json`), merged in by its stack: the UI
   Dockerfile copies it over the core's `docs/guide`, the api mounts it under
   `project-docs`, the site's sync-docs adds `GUIDE_PARTS`. The dev server
@@ -9986,7 +9986,7 @@ Energy Ledger's README has the details.
   `import.meta.glob`, react-markdown + GFM, links between the pages kept in
   the app, a page without a translation shown in English with a note; every
   UI Dockerfile copies `docs/guide` - the core's, the template's, the
-  aquarium's, the demo's); the **site's /docs** (nexus-edge-tech
+  aquarium's, the demo's); the **site's /docs** (rasbora-site
   `scripts/sync-docs.mjs` before every build / dev run); the **AI's docs
   search** (the api image copies `docs/` into `docs-core`).
 - **A tree** (2026-10-31, the docs grow deeper): a folder is a section, its
@@ -10014,7 +10014,7 @@ $uri =404` (a hashed file cached for good - immutable) and `index.html` with
   without underline; also the Library's and Service -> Config -> Dashboard's),
   the title and description, the section's pages (each title a link, its
   description under it), the page's own text. The site does the same
-  (nexus-edge-tech `src/components/docs/DocsPageTitle.astro` - Starlight's
+  (rasbora-site `src/components/docs/DocsPageTitle.astro` - Starlight's
   PageTitle overridden).
 - **The tree** (2026-10-31): Getting started; Concepts; The platform
   (Dashboard; Devices - Nodes, Devices, Simulator; Processes; Logs - Live
@@ -10024,7 +10024,7 @@ $uri =404` (a hashed file cached for good - immutable) and `index.html` with
   MCP); Modules (Energy - Strategies, the Ledger; Heating; Weather; Aquarium -
   the light, water and CO2, maintenance); Extending; Operations.
 - **Screenshots**: `![caption](screen:<name>)` - `docs/guide/_screens/<name>-light.webp`
-  / `-dark.webp` (one English set; taken by nexus-edge-tech
+  / `-dark.webp` (one English set; taken by rasbora-site
   `scripts/capture-docs-screens.mjs` from `_screens/screens.json`); Docs.jsx
   shows the theme's one (style.scss `.ne-shot`); a folder starting with `_`
   is never a section.
@@ -10076,7 +10076,7 @@ the same on a Raspberry Pi. Rules since then:
   on a running stack the keeper key `edgex/v4/core-data/Writable/PersistData`)
   - Rasbora never reads them; storing cost ~40 % of a core.
 - The aquarium's light control keeps its templates and the day's plan
-  (DMCTW) until they change (nexus-edge-aquarium, `ctx.cachedRead`).
+  (DMCTW) until they change (rasbora-aquarium, `ctx.cachedRead`).
 - **The lists the tick reads are built in a fixed number of round trips,
   not N+1** (2026-11-05): `GET /processes` - one SQL for every process's
   active messages (`processMessages.activeMessagesOf`), one Redis pipeline
@@ -10175,7 +10175,7 @@ A small metalworking factory from the bar stock to the pallet, built zone by zon
 plan; archive AGENTS_DEV_<the factory section>): seven zones - blanks and saw, CNC machining, the anodizing line,
 the drying oven, QC and packing, chemistry and wastewater, utilities. Each zone is a CORE Library package with its
 node types and a simulation process; `metal-shop` is the shop's panel and summary. The packages' default shift
-is weekdays 6-22; the demo's shop runs round the clock (three shifts, seven days - nexus-edge-tech migration 078),
+is weekdays 6-22; the demo's shop runs round the clock (three shifts, seven days - rasbora-site migration 078),
 so a visitor never finds it standing; the orders' book fills off shift too. Its pace is a showcase's (migration
 079, 2026-11-30 - the user: the visitors must see motion, the real times do not matter): CNC cycles 15-40 s,
 chemical baths 35 s and rinses 15 s (migration 082 - the line holds two bars at once: its single hoist needs ~29.4 s
@@ -10263,8 +10263,8 @@ orders, the parts in turn, due at the forecast times `slack` +- `slackSpread`); 
 `orders.list`. Metrics `orders` (the popup "Orders", the AI's `metalShop.shift`), `orderBook` (its counters).
 
 **The guide:** `docs/guide/modules/factory.md` (4 languages), screenshots `factory-shop`, `-line`, `-cnc`,
-`-chem`. **The demo:** nexus-edge-tech `demo/scripts/gen-factory.py` and migrations 061-072 (072 - the dosing seen
-often, hand-written); the site's Factory section - nexus-edge-tech AGENTS.md.
+`-chem`. **The demo:** rasbora-site `demo/scripts/gen-factory.py` and migrations 061-072 (072 - the dosing seen
+often, hand-written); the site's Factory section - rasbora-site AGENTS.md.
 
 ## Modbus transport (2026-12-17)
 
@@ -10301,7 +10301,7 @@ client and server, the server side meant for the coming simulator and the northb
 - **A simulation behind a real bus** (API `simulate-auto`, single and batch): a node whose world is simulated but
   whose device is physical with no simulated twin - the value reaches the device over the emulator's field side
   (since 2026-12-21; a line without an emulator - an error, never a master's write) and the reading published is
-  what the bus answers. The demo's grid meter (nexus-edge-tech AGENTS.md) is the first.
+  what the bus answers. The demo's grid meter (rasbora-site AGENTS.md) is the first.
 - energy-field writes the site's balance to the grid meter only while the meter's node is simulated.
 
 ### The Communication page and the frame monitor (2026-12-17 / 12-18, stage 1e)
@@ -10392,7 +10392,7 @@ the control loop.
   the network) : `MODBUS_SERVER_HOST_PORT` (5020).
 - Tests: `exportmap_test.go` (the map, overlaps, coverage, the codec), `server_test.go` (a real Modbus client
   against the server over a fake API: block reads, exceptions 01 / 02 / 03 / 04, writes as commands of the acting
-  process, read back, two processes on one unit id, the reports). Checked live on the demo (nexus-edge-tech
+  process, read back, two processes on one unit id, the reports). Checked live on the demo (rasbora-site
   migration 087): an outside client read the grid meter, the oven, the compressor; a coil write went into the
   command log as "Service technician, via SCADA (Modbus TCP)".
 - **Communication -> Interfaces** (`InterfacesTab.jsx`, every 5 s): the service's `GET /status` on
@@ -10417,7 +10417,7 @@ the control loop.
   both), the same `adapter.Ring` of writes. Tests: `sparkplug_test.go` (the codec round trip; a node on a fake
   session: the Will, births, data by exception, commands by alias, read-only, refused, rebirth, a new session's
   bdSeq, NDEATH on close, no reconnect after close).
-  Checked live on the demo (nexus-edge-tech migration 088, `spBv1.0/RasboraDemo/*/MetalShop` on the demo's device
+  Checked live on the demo (rasbora-site migration 088, `spBv1.0/RasboraDemo/*/MetalShop` on the demo's device
   broker): a test host saw NBIRTH / 3 DBIRTH / DDATA by alias with growing seq after its rebirth request; a DCMD
   with commands off - refused; with them on - the relay switched, the command log "Service technician, via Unified
   Namespace (Sparkplug B)", the DDATA of the new value at once.
@@ -10434,7 +10434,7 @@ the control loop.
   (the endpoints' host names - the published host's, localhost by default), published on `OPCUA_SERVER_BIND`
   (127.0.0.1) : `OPCUA_SERVER_HOST_PORT` (4840 - keep it equal: the endpoints carry the port). Tests:
   `opcua_test.go` (a real gopcua client: browse to a variable, read, writes off / read-only / type mismatch /
-  commands / an interlock, the status). Checked live on the demo (nexus-edge-tech migration 089): the whole tree
+  commands / an interlock, the status). Checked live on the demo (rasbora-site migration 089): the whole tree
   browsed and read from the host, units in the descriptions, a subscription got the changes, a write (writes on)
   -> "Service technician, via SCADA (OPC UA)" in the command log.
 - **Stage 4 - a PLC under Rasbora** (2026-12-18): the `drying-oven` process's `oven.control: "plc"` - the oven's
@@ -10443,7 +10443,7 @@ the control loop.
   the band); new Library device type `setpoint` (devices/standalone/actuator/setpoint, profile Rasbora-Setpoint -
   Float32 RW); the drying-oven node type supports `setpoint` / `switch` and names the reference PLC program's
   register map (`modbus.registers`: temperature holding 1024, setpoint 1025 - int16 x 0.1; heater coil 0, trip
-  coil 1). The demo runs it on OpenPLC Runtime v3 (nexus-edge-tech `demo/openplc/`, `oven_control.st`). OpenPLC's
+  coil 1). The demo runs it on OpenPLC Runtime v3 (rasbora-site `demo/openplc/`, `oven_control.st`). OpenPLC's
   Modbus map (its `webserver/core/modbus.cpp`): coil n = `%QX(n/8).(n%8)`, holding n < 1024 = `%QWn`, holding
   1024 + n = `%MWn` (so `%QX100.0` is coil 800, not 0).
 - **CANopen** (2026-12-18, both ways, CiA 301 basics):
@@ -10472,7 +10472,7 @@ the control loop.
     against a simulated node: scaled write / read back, NMT start, read-only / missing aborts, identity, a timeout),
     interface-service `canopen_test.go` (boot-up, reads incl. a record and the identity, aborts, writes off / on /
     an interlock, NMT start -> TPDO and the operational heartbeat, the EDS).
-  - Checked live on the demo (nexus-edge-tech migration 091): the compressor read and written over SDO at node 5 on
+  - Checked live on the demo (rasbora-site migration 091): the compressor read and written over SDO at node 5 on
     the hub, Rasbora node 32 started by the simulated master, its TPDO (the grid power, the oven's temperature),
     an outside master's SDO reads of node 32, its write refused (writes off), the EDS downloaded.
 - Not done: OPC UA security (Basic256Sha256 with a certificate) and user tokens - the library's server has the

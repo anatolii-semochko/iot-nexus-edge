@@ -13,7 +13,7 @@ import { aiAgentPrincipal, cutAccess } from "./agentAccess.js";
 import type { Subject } from "./subjects.js";
 import type { ChatMessage, ChatToolSpec, ToolCall } from "./vision.js";
 
-// The agent (Rasbora AI Assistant, stage 4 - nexus-edge-aquarium
+// The agent (Rasbora AI Assistant, stage 4 - rasbora-aquarium
 // AGENTS_TO_DO.md 2026-10-17): a conversation about one instance and work
 // type, through the instance's connection.
 // - The system prompt: the packs (prompts.ts) + who / what / when + the

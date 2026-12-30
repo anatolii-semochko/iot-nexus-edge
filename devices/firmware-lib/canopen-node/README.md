@@ -19,6 +19,6 @@ A TPDO marked `onEvent` goes when the board asks (`coSendTpdo` - with a new
 sample) instead of on its timer.
 
 - PlatformIO: `lib_extra_dirs` naming `devices/firmware-lib` (the core's
-  firmwares), the sibling checkout's for a project's (nexus-edge-aquarium).
+  firmwares), the sibling checkout's for a project's (rasbora-aquarium).
 - `test/run.sh` - the host check (g++); `test/od_check.py` - a firmware's
   dictionary (its od_dump output) against its node.yaml `canopen`.

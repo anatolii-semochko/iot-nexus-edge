@@ -7,7 +7,7 @@ import { decryptSecret, encryptSecret, secretsAvailable } from "./secrets.js";
 import type { AiClient } from "./vision.js";
 
 // The connections to AI models (migrations/1690000000067, Service -> Config
-// -> AI; nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-17, AI Assistant
+// -> AI; rasbora-aquarium AGENTS_TO_DO.md 2026-10-17, AI Assistant
 // stage 1): their rows (the API key encrypted - ai/secrets.ts, never
 // returned: `hasKey` only), a client per connection (cached, dropped when
 // a connection changes), the default one (the photo analysis now; the
