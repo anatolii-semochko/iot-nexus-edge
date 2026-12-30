@@ -25,6 +25,9 @@ zeigt eine Ebene wie das Dashboard: die Karten (Ordner und Avatare - mit Bild
 und Hintergrund), darunter die Komponenten - jede Liste mit eigener
 Reihenfolge. **Konfiguration** - die Einstellungen des Dashboards: die
 Kartengröße der obersten Ebene und ihr Seitentitel.
+
+![Die oberste Ebene des Dashboards in den Einstellungen: die Karten in ihrer Reihenfolge, jede mit Bild und Hintergrund](screen:dashboard-cards)
+
 Fügen Sie einen Ordner, einen Avatar oder eine Komponente hinzu; verschieben
 Sie sie nach oben und unten; bearbeiten Sie eine Karte:
 
@@ -42,6 +45,8 @@ Sie sie nach oben und unten; bearbeiten Sie eine Karte:
   wie üblich, 1.50 - anderthalbmal so groß: weniger, größere Karten pro Reihe);
 - für einen Avatar - welcher Avatar und ob der Betrachter zwischen Breite und
   Höhe umschalten darf.
+
+![Das Formular einer Karte: der Titel und seine Übersetzungen, Bild, Hintergrund, Rahmen und Vorschau](screen:dashboard-card-form)
 
 Die Vorschau im Formular ist so breit wie die Karte im Dashboard in Ihrem
 Fenster, sodass ein Bild gleich zugeschnitten wird.

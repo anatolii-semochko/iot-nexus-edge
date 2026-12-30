@@ -142,6 +142,39 @@
     "path": "/service"
   },
   {
+    "name": "dashboard-cards",
+    "path": "/service",
+    "height": 1100,
+    "steps": [
+      {
+        "wait": 2500
+      },
+      {
+        "js": "[...document.querySelectorAll('table')].at(0)?.parentElement?.closest('.pt-2')?.classList.add('p-3', 'shot-cards')"
+      }
+    ],
+    "clip": ".shot-cards"
+  },
+  {
+    "name": "dashboard-card-form",
+    "path": "/service",
+    "width": 1440,
+    "height": 1300,
+    "steps": [
+      {
+        "wait": 2000
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>[...t.querySelectorAll('a')].some(a=>a.textContent.trim()==='Energy'));r&&r.querySelector('button[title=\"Edit\"]').click()})()"
+      },
+      {
+        "wait": 2500
+      }
+    ],
+    "clip": ".modal-content",
+    "clipLast": true
+  },
+  {
     "name": "service-config-ai",
     "path": "/service",
     "click": [

@@ -236,21 +236,50 @@ export function dispatch(generationKw: number, loadKw: number, batteries: Batter
   return { batteryKw: battery, gridKw: grid, curtailedKw: curtailed, shedKw: 0, decision };
 }
 
-/** Splits the array's power between its enabled batteries - by their headroom in that direction. */
+/**
+ * Splits the array's power between its enabled batteries - by the energy each still has to give / room it has to take
+ * (a fuller one gives more, an emptier one takes more: they reach the bound together), never over a unit's own power;
+ * what a unit at its limit can't carry goes to the others.
+ */
 export function splitBattery(batteries: BatteryState[], arrayKw: number, s: Strategy, hours: number): number[] {
-  const room = batteries.map((b) =>
-    !b.enabled
-      ? 0
-      : arrayKw >= 0
-        ? Math.max(0, Math.min(b.maxDischargeKw, ((b.socPct - s.socMinPct) / 100) * b.capacityKwh / hours))
-        : Math.max(0, Math.min(b.maxChargeKw, ((s.socMaxPct - b.socPct) / 100) * b.capacityKwh / hours)),
+  const out = batteries.map(() => 0);
+  const energy = batteries.map((b) =>
+    !b.enabled ? 0 : (Math.max(0, arrayKw >= 0 ? b.socPct - s.socMinPct : s.socMaxPct - b.socPct) / 100) * b.capacityKwh,
   );
-  const total = room.reduce((a, b) => a + b, 0);
-  return room.map((r) => (total > 0 ? (arrayKw * r) / total : 0));
+  const cap = batteries.map((b, i) => Math.min(arrayKw >= 0 ? b.maxDischargeKw : b.maxChargeKw, energy[i] / hours));
+  let open = batteries.map((_, i) => i).filter((i) => cap[i] > 0);
+  let rest = Math.abs(arrayKw);
+  while (rest > 1e-9 && open.length) {
+    const total = open.reduce((a, i) => a + energy[i], 0);
+    const full = open.filter((i) => (rest * energy[i]) / total >= cap[i]);
+    if (!full.length) {
+      for (const i of open) out[i] = (rest * energy[i]) / total;
+      break;
+    }
+    for (const i of full) {
+      out[i] = cap[i];
+      rest -= cap[i];
+    }
+    open = open.filter((i) => !full.includes(i));
+  }
+  return out.map((kw) => (arrayKw < 0 && kw > 0 ? -kw : kw));
 }
 
+/** One way's efficiency of a storage unit with none of its own given. */
+export const BATTERY_EFFICIENCY = 0.97;
+
 /** A battery's SoC after `hours` at `kw` (+ discharge / - charge) with its one-way efficiency. */
-export function nextSoc(b: BatteryState, kw: number, hours: number, efficiency = 0.97): number {
+export function nextSoc(b: Pick<BatteryState, "capacityKwh" | "socPct">, kw: number, hours: number, efficiency = BATTERY_EFFICIENCY): number {
   const kwh = kw >= 0 ? (kw * hours) / efficiency : kw * hours * efficiency;
   return Math.max(0, Math.min(100, b.socPct - (kwh / b.capacityKwh) * 100));
+}
+
+/** What a simulated unit's terminals show: a worse unit (its losses) sags / rises more and runs warmer. */
+export function batteryTerminals(nominalV: number, socPct: number, kw: number, maxKw: number, efficiency = BATTERY_EFFICIENCY) {
+  const load = kw / Math.max(1, maxKw);
+  const losses = (1 - efficiency) / (1 - BATTERY_EFFICIENCY); // 1 - as the usual unit
+  return {
+    voltage: nominalV * (0.9 + 0.15 * (socPct / 100) - (1 - efficiency) * load),
+    temperatureC: 21 + (1 + 8 * Math.abs(load)) * losses,
+  };
 }

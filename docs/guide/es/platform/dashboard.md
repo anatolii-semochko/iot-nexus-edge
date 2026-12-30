@@ -23,8 +23,11 @@ ve su objeto; una carpeta, solo si contiene algo.
 Servicio -> Configuración -> Panel (para quien pueda configurarlo) muestra un
 nivel como el Panel: las tarjetas (carpetas y avatares, con su imagen y fondo)
 y, debajo, los componentes, cada lista con su propio orden. **Configuración**:
-los ajustes del Panel, la escala de las tarjetas del nivel superior y su título. Añada una
-carpeta, un avatar o un componente; muévalos arriba y abajo; edite una
+los ajustes del Panel, la escala de las tarjetas del nivel superior y su título.
+
+![El nivel superior del Panel en los ajustes: las tarjetas en su orden, cada una con su imagen y su fondo](screen:dashboard-cards)
+
+Añada una carpeta, un avatar o un componente; muévalos arriba y abajo; edite una
 tarjeta:
 
 - el **título** y sus traducciones: un campo por cada idioma de la interfaz
@@ -41,6 +44,8 @@ tarjeta:
   como siempre, 1.50 - una vez y media más grandes: menos tarjetas por fila);
 - para un avatar: qué avatar y si el espectador puede cambiar entre ajustar
   al ancho o al alto.
+
+![El formulario de una tarjeta: el título y sus traducciones, la imagen, el fondo, el marco y la vista previa](screen:dashboard-card-form)
 
 La vista previa del formulario es tan ancha como la tarjeta en el Panel en su
 ventana, así que la imagen se recorta igual.

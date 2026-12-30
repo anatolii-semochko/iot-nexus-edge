@@ -24,8 +24,11 @@ Service -> Config -> Dashboard (for those allowed to configure it) lists a
 level as the Dashboard shows it: the cards (folders and avatars - with their
 picture and background) and, under them, the components - each list ordered
 by itself. **Config** - the Dashboard's own settings: the scale of the cards on
-the top level and its page title. Add a folder, an avatar or a component; move them up and down;
-edit a card:
+the top level and its page title.
+
+![The Dashboard's top level in the settings: the cards in their order, each with its picture and background](screen:dashboard-cards)
+
+Add a folder, an avatar or a component; move them up and down; edit a card:
 
 - the **title** and its translations - a field for each language of the
   interface (empty - the title itself); a viewer sees their language's;
@@ -40,6 +43,8 @@ edit a card:
   as usual, 1.50 - half as large again: fewer, larger cards in a row);
 - for an avatar - which avatar, and whether the viewer may switch between
   fitting the width and the height.
+
+![A card's form: the title and its translations, the picture, the background, the frame and the preview](screen:dashboard-card-form)
 
 The preview in the form is as wide as the card on the Dashboard in your
 window, so a picture is cropped the same.

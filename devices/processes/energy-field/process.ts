@@ -29,7 +29,7 @@
  * patches the config (kept) and is applied at once.
  */
 import { alertsOf, type AlertConfig } from "./alerts.ts";
-import { dispatch, loadAt, nextSoc, pvPower, splitBattery, turbinePower, windAtHub, type BatteryState, type Strategy } from "./model.ts";
+import { batteryTerminals, dispatch, loadAt, nextSoc, pvPower, splitBattery, turbinePower, windAtHub, type BatteryState, type Strategy } from "./model.ts";
 import { localParts } from "../../lib/localTime.ts";
 import { wem } from "../../lib/wem.ts";
 import { selfSufficiencyPct as selfSufficiencyOf } from "../../lib/energyShares.ts";
@@ -49,7 +49,8 @@ interface Item {
 }
 interface PvItem extends Item { kWp: number; acKw: number; yieldFactor?: number }
 interface TurbineItem extends Item { model?: string; ratedKw: number; cutInMs: number; ratedMs: number; cutOutMs: number; ratedRpm: number; hubHeightM: number; yieldFactor?: number }
-interface BatteryItem extends Item { capacityKwh: number; maxChargeKw: number; maxDischargeKw: number; nominalV?: number }
+// capacityFactor / efficiency - a simulated unit's own: what it really stores against its nameplate, its one-way efficiency
+interface BatteryItem extends Item { capacityKwh: number; maxChargeKw: number; maxDischargeKw: number; nominalV?: number; capacityFactor?: number; efficiency?: number }
 interface SubMeterItem extends Item { share?: number; withLoads?: boolean | number[]; of?: number[] }
 interface FieldConfig {
   timeZone?: string;
@@ -367,16 +368,16 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
     }
     const batteryView = batteryItems.map((b, i) => {
       const kw = shares[i] ?? 0;
-      const soc = simulated(b) ? nextSoc(batteries[i], kw, hours) : batteries[i].socPct;
+      const soc = simulated(b) ? nextSoc({ capacityKwh: b.capacityKwh * (b.capacityFactor ?? 1), socPct: batteries[i].socPct }, kw, hours, b.efficiency) : batteries[i].socPct;
       const nominalV = b.nominalV ?? 700;
-      const voltage = nominalV * (0.9 + 0.15 * (soc / 100)) + (kw > 0 ? -5 : kw < 0 ? 5 : 0);
+      const { voltage, temperatureC } = batteryTerminals(nominalV, soc, kw, b.maxDischargeKw, b.efficiency);
       const current = (kw * 1000) / voltage;
       if (simulated(b) && socs[i] !== null) {
         write(dev(b.nodeId, "state-of-charge"), soc);
         write(dev(b.nodeId, "power"), kw);
         write(dev(b.nodeId, "voltage"), voltage);
         write(dev(b.nodeId, "current"), current);
-        write(dev(b.nodeId, "temperature"), 22 + (Math.abs(kw) / Math.max(1, b.maxDischargeKw)) * 8);
+        write(dev(b.nodeId, "temperature"), temperatureC);
       }
       return { item: b, on: !disabled.has(b.nodeId), kw, soc, voltage, current };
     });

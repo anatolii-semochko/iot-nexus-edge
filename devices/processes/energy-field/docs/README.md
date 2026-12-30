@@ -14,7 +14,7 @@ project seeds its instance (the nodes and one process).
 |---|---|---|
 | `pvBlocks[]` | `pv-inverter` (SMA Sunny Tripower 10.0) | `kWp`, `acKw`, `yieldFactor` (orientation, shading, a roof) |
 | `turbines[]` | `wind-turbine` (Braun ANTARIS 3.5 / 6.5 kW, NPS 100C-24) | `ratedKw`, `cutInMs`, `ratedMs`, `cutOutMs`, `ratedRpm`, `hubHeightM`, `yieldFactor` (the spot, neighbours' turbulence, age) |
-| `batteries[]` | `battery-storage` (TESVOLT TS HV 70 + SMA Sunny Tripower Storage 60) | `capacityKwh`, `maxChargeKw`, `maxDischargeKw`, `nominalV` |
+| `batteries[]` | `battery-storage` (TESVOLT TS HV 70 + SMA Sunny Tripower Storage 60) | `capacityKwh`, `maxChargeKw`, `maxDischargeKw`, `nominalV`; a simulated unit's own: `capacityFactor` (what it really stores against its nameplate), `efficiency` (one way, 0.97) |
 | `consumer` | `power-meter` (Janitza UMG 96-PA) | `profile` - `baseKw`, `weekdayPeakKw`, `weekendPeakKw`, `workFrom`, `workTo` |
 | `loadProcessIds` | - | processes whose electricity is part of the site's consumption - their metrics' `electricKw` added to a simulated consumer's profile (e.g. `heating-control`) |
 | `ledgerProcessId` | - | the `energy-ledger` whose plan Auto follows - its slot's battery power (discharge above the reserve, within the array's limits); no fresh plan - the rules on the prices |
@@ -56,8 +56,10 @@ distribution over buildings is a later package's.
    (the grid process's `limits`): over the export limit - less discharge,
    more charge, then the PV held back (curtailed); over the import limit -
    more discharge. The array's power is split over the enabled units by
-   their headroom; a simulated unit's SoC follows (97 % one-way efficiency),
-   its DC voltage / current / temperature with it.
+   the energy each still has to give / the room it has to take (a fuller one
+   gives more, an emptier one takes more), never over a unit's own power; a
+   simulated unit's SoC follows by its own `capacityFactor` and `efficiency`,
+   its DC voltage / current / temperature with it - no two units run alike.
 3. The site's balance (`gridKw` - + import / - export) is written to the
    grid meter's power device; energy-grid integrates its registers and
    prices it.

@@ -69,6 +69,9 @@ const CONFIG_SCHEMA = {
           maxChargeKw: { type: "number", exclusiveMinimum: 0 },
           maxDischargeKw: { type: "number", exclusiveMinimum: 0 },
           nominalV: { type: "number", exclusiveMinimum: 0 },
+          // a simulated unit's own: what it really stores against its nameplate, its one-way efficiency
+          capacityFactor: { type: "number", minimum: 0.5, maximum: 1.2 },
+          efficiency: { type: "number", minimum: 0.7, maximum: 1 },
         },
         required: ["nodeId", "name", "capacityKwh", "maxChargeKw", "maxDischargeKw"],
       },
