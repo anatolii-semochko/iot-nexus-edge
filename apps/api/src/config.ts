@@ -110,7 +110,7 @@ export const config = {
       host: process.env.EDGEX_MESSAGEBUS_HOST,
       port: Number(process.env.EDGEX_MESSAGEBUS_PORT ?? 1883),
       clientId:
-        process.env.EDGEX_MESSAGEBUS_CLIENT_ID ?? "nexus-edge-api-push-bridge",
+        process.env.EDGEX_MESSAGEBUS_CLIENT_ID ?? "rasbora-api-push-bridge",
       // the devices' OperatingStates at start - asked again this often while core-metadata is not up
       statesRetryMs: Number(process.env.EDGEX_STATES_RETRY_MS ?? 5000),
     },

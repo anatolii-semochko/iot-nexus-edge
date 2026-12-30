@@ -70,7 +70,7 @@ func FromEnv() (Config, error) {
 		SparkplugPassword: os.Getenv("SPARKPLUG_PASSWORD"),
 	}
 	if c.SparkplugClientID == "" {
-		c.SparkplugClientID = "nexus-edge"
+		c.SparkplugClientID = "rasbora"
 	}
 	if raw := strings.TrimSpace(os.Getenv("OPCUA_LISTEN_PORT")); raw != "" {
 		n, err := strconv.Atoi(raw)

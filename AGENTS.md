@@ -4698,7 +4698,7 @@ SQL file) rather than editing already-applied ones:
   температури"/"Нагрівач"/"Охолоджувач"), so the old conflict target no
   longer matched and every restart attempted a fresh INSERT, colliding
   instead on the separate `devices_edgex_device_name_key` constraint -
-  `nexus-edge-smart-house-migrate-extra` was crash-looping on this found
+  `rasbora-smart-home-migrate-extra` was crash-looping on this found
   live while seeding this section's own `house-buzzer-01`. Fixed by
   switching the conflict target to `edgex_device_name` (the stable
   identity column) in `001_seed_thermal.sql` and the new
@@ -5232,7 +5232,7 @@ writes into a void and errored on send with `no such device or
 address`, silently, until `device-service` itself was restarted to open
 a fresh socket against the now-stable interface. Anything that
 manipulates `can0`'s namespace after `device-service` has already
-opened it needs a `docker restart nexus-edge-aquarium-device-service`
+opened it needs a `docker restart rasbora-aquarium-device-service`
 afterward, every time - not just once at initial attach.
 
 **End-to-end live verification, 2026-08-13**: with `control-node-pulse`/
@@ -5829,7 +5829,7 @@ in `apps/api` or `apps/ui` at all, since `isOverdue` was already
 correct and just needed an honest input. Verified: `go build` (via
 the actual Dockerfile build stage - no local Go toolchain available on
 this host) and a manual `gofmt -l`/`go vet` pass both clean;
-`nexus-edge-aquarium-device-service` rebuilt and restarted.
+`rasbora-aquarium-device-service` rebuilt and restarted.
 
 **Known gap, found while trying to verify this live against the still-
 unplugged control-node**: restarting `device-service` empties

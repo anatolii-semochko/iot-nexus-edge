@@ -17,7 +17,7 @@
 # Run together with docker-compose.yml:
 #   docker compose -f docker-compose.yml -f docker-compose.edgex.yml up
 
-name: nexus-edge
+name: rasbora
 
 # Container logs (json-file) are capped per service: max-size per file, max-file
 # files kept (.env DOCKER_LOG_MAX_SIZE / DOCKER_LOG_MAX_FILE). Unbounded, the
@@ -48,7 +48,7 @@ services:
     volumes:
       - edgex-db-data:/var/lib/postgresql/data
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   edgex-mqtt-broker:
     logging: *logging
@@ -65,7 +65,7 @@ services:
       - no-new-privileges:true
     user: "2002:2001"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   # Device broker (AGENTS.md section 79) - MQTT for network nodes, served
   # by device-service's MQTT transport. Separate from edgex-mqtt-broker
@@ -74,7 +74,7 @@ services:
   # authorization task - LAN only.
   device-mqtt-broker:
     logging: *logging
-    container_name: nexus-edge-device-mqtt-broker
+    container_name: rasbora-device-mqtt-broker
     hostname: device-mqtt-broker
     image: eclipse-mosquitto:2.0.22
     restart: unless-stopped
@@ -89,14 +89,14 @@ services:
     ports:
       - "${DEVICE_MQTT_HOST_PORT}:1883"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   # EdgeX's records under the names of before 2026-12-30 (NexusEdge-* profiles, device-nexus-edge) renamed in its
   # database before its services read them (Rasbora's apps/api/edgex/rasbora-names.sql) - runs once per `up` and ends;
   # nothing to rename - nothing done.
   edgex-names:
     logging: *logging
-    container_name: nexus-edge-edgex-names
+    container_name: rasbora-edgex-names
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -111,7 +111,7 @@ services:
       PGDATABASE: edgex_db
     command: ["sh", "-c", "until pg_isready -q; do sleep 1; done; psql -q -f edgex/rasbora-names.sql"]
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   edgex-core-common-config-bootstrapper:
     logging: *logging
@@ -144,7 +144,7 @@ services:
       DEVICE_SERVICES_CLIENTS_CORE_METADATA_HOST: edgex-core-metadata
       EDGEX_SECURITY_SECRET_STORE: "false"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   edgex-core-keeper:
     logging: *logging
@@ -183,7 +183,7 @@ services:
     ports:
       - "127.0.0.1:59890:59890"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   edgex-core-metadata:
     logging: *logging
@@ -220,7 +220,7 @@ services:
     ports:
       - "127.0.0.1:59881:59881"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   edgex-core-data:
     logging: *logging
@@ -265,7 +265,7 @@ services:
     ports:
       - "127.0.0.1:59880:59880"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   edgex-core-command:
     logging: *logging
@@ -309,7 +309,7 @@ services:
     ports:
       - "127.0.0.1:59882:59882"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
   # Custom device-service (Go, EdgeX Device SDK) - not part of the official
   # edgex-compose reference file above. Hosts both the CAN bus transport and
@@ -318,7 +318,7 @@ services:
   # rather than a vendored image (see AGENTS.md section 5).
   device-service:
     logging: *logging
-    container_name: nexus-edge-device-service
+    container_name: rasbora-device-service
     build:
       context: .
       dockerfile: apps/device-service/Dockerfile
@@ -369,10 +369,10 @@ services:
     ports:
       - "127.0.0.1:59999:59999"
     networks:
-      - nexus-edge-network
+      - rasbora-network
 
 networks:
-  nexus-edge-network: {}
+  rasbora-network: {}
 
 volumes:
   edgex-db-data:
