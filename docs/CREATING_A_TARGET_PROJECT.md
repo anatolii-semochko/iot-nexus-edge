@@ -37,7 +37,8 @@ there's nothing left to automate.
   generation time) - `make build`/`up`/`up-all` compare it against
   `NEXUS_EDGE_SOURCE_PATH`'s *current* version and warn (not block) on a
   mismatch. A simple exact-version check, not semver ranges - revisit
-  once there's a real reason to.
+  once there's a real reason to. A release raises `version` in the root
+  `package.json` and in `apps/*/package.json` together with its tag.
 
 **Known trap, still worth reading even though the generator handles the
 mechanics**: every port that gets a `ports:` mapping in either compose
