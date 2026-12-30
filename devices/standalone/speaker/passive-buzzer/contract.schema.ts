@@ -10,7 +10,7 @@
  * on active-buzzer) purely for that physical/firmware distinction and
  * for its own Library icon - the EdgeX/CAN contract is intentionally
  * unchanged (control-node's real instance still uses the existing
- * `NexusEdge-ActiveBuzzer` EdgeX profile, canId 0x304 - see
+ * `Rasbora-ActiveBuzzer` EdgeX profile, canId 0x304 - see
  * `../../../nodes/control-node/docs/wiring.md`).
  *
  * First real instance: control-node's own buzzer (2026-08-14 correction

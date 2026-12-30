@@ -6,8 +6,13 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 ## Unreleased
 
 - **A new name: Rasbora** (2026-12-28), formerly Nexus Edge. What people read changed - the interface, the
-  documentation, the assistant, the names in the protocols (the OPC UA namespace `urn:rasbora`: set `OPCUA_NAMESPACE_URI` to keep the earlier one for existing clients). The containers, the images and the EdgeX profiles
+  documentation, the assistant, the names in the protocols (the OPC UA namespace `urn:rasbora`: set `OPCUA_NAMESPACE_URI` to keep the earlier one for existing clients). The containers and the images
   keep the earlier name for now.
+- **The EdgeX profiles and the device-service** (2026-12-30) - `NexusEdge-*` are `Rasbora-*`, `device-nexus-edge` is `device-rasbora`. The compose
+  service `edgex-names` renames them in EdgeX's own database before its services start; the devices keep their ids and
+  states. In a project built on Rasbora: rename the profiles in its `extra-res/` (and `profileName:` in its devices), take the
+  service and the `depends_on` / `labels` of EdgeX's services from the template's `docker-compose.edgex.yml`, drop
+  `EDGEX_DEVICE_SERVICE_NAME`.
 - **The new name inside, to do in a project built on Rasbora** (2026-12-30) - `NEXUS_EDGE_SOURCE_PATH` / `NEXUS_EDGE_VERSION`
   are `RASBORA_SOURCE_PATH` / `RASBORA_VERSION`; the packages `@nexus-edge/*` are `@rasbora/*` and the Docker build context
   `nexus-edge` is `rasbora` - change both in the project's `apps/ui/Dockerfile` and `docker-compose.yml`. The whole system's

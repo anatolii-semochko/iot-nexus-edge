@@ -32,6 +32,8 @@ COPY --from=prod-deps /workspace/apps/api/node_modules ./apps/api/node_modules
 COPY --from=prod-deps /workspace/apps/api/package.json ./apps/api/package.json
 COPY --from=build /workspace/apps/api/dist ./apps/api/dist
 COPY --from=build /workspace/apps/api/migrations ./apps/api/migrations
+# EdgeX's records under their old names - the compose service `edgex-names`
+COPY --from=build /workspace/apps/api/edgex ./apps/api/edgex
 # the AI Assistant's prompt packs (src/ai/prompts.ts) and the platform's own
 # documentation it searches (src/ai/docs.ts - source "core")
 COPY --from=build /workspace/apps/api/prompts ./apps/api/prompts

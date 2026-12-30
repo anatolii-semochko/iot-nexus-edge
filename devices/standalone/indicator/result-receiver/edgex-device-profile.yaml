@@ -1,9 +1,9 @@
 # Source of truth for this device type's EdgeX-facing shape. The copy
 # actually loaded by apps/device-service lives at
-# apps/device-service/res/profiles/NexusEdge-ResultReceiver.yaml - there
+# apps/device-service/res/profiles/Rasbora-ResultReceiver.yaml - there
 # is no provisioning flow yet that reads this file directly (AGENTS.md
 # section 7), so the two must be kept in sync by hand. Identical content.
-name: "NexusEdge-ResultReceiver"
+name: "Rasbora-ResultReceiver"
 manufacturer: "Rasbora"
 model: "result-receiver"
 labels:

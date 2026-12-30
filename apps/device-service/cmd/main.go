@@ -10,7 +10,7 @@ import (
 	"github.com/anatolii-semochko/rasbora/apps/device-service/internal/extrares"
 )
 
-const serviceName = "device-nexus-edge"
+const serviceName = "device-rasbora"
 
 func main() {
 	// Extension points (AGENTS_TO_DO.md 2026-07-28) - must run before Bootstrap,

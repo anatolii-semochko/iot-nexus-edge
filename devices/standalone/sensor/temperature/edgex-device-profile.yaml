@@ -1,11 +1,11 @@
 # Source of truth for this device type's EdgeX-facing shape. The copy
 # actually loaded by apps/device-service lives at
-# apps/device-service/res/profiles/NexusEdge-Example-Temperature.yaml -
+# apps/device-service/res/profiles/Rasbora-Example-Temperature.yaml -
 # there is no provisioning flow yet that reads this file directly
 # (AGENTS.md section 7), so the two must be kept in sync by hand.
 # Identical content.
 apiVersion: "v2"
-name: "NexusEdge-Example-Temperature"
+name: "Rasbora-Example-Temperature"
 manufacturer: "Rasbora"
 model: "example-virtual-01"
 labels:

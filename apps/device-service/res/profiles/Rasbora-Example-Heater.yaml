@@ -1,0 +1,24 @@
+# Smoke-test / demo profile only. Split out of the old bundled
+# Rasbora-Example-Virtual profile (AGENTS_TO_DO.md's 2026-07-27 Device/Node
+# refactor) - one atomic Device, one relay. Paired with
+# Rasbora-Example-Cooler on the same Node (example-thermal-node-01) -
+# the Devices API forbids both being active at once at the Node level
+# (nodes.forbidden), not here - EdgeX itself has no notion of that rule.
+apiVersion: "v2"
+name: "Rasbora-Example-Heater"
+manufacturer: "Rasbora"
+model: "example-virtual-01"
+labels:
+  - "example"
+description: "Example heater relay"
+
+deviceResources:
+  - name: "Heater"
+    isHidden: false
+    description: "Example actuator - must never be on at the same time as example-cooler-01"
+    properties:
+      valueType: "Bool"
+      readWrite: "RW"
+      defaultValue: "false"
+
+deviceCommands: []

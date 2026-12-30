@@ -8,7 +8,7 @@ Service:
 
 MessageBus:
   Optional:
-    ClientId: "device-nexus-edge"
+    ClientId: "device-rasbora"
 
 Device:
   ProfilesDir: "./res/profiles"

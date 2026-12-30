@@ -1,10 +1,10 @@
 # Source of truth for this device type's EdgeX-facing shape. The copy
 # actually loaded by apps/device-service lives at
-# apps/device-service/res/profiles/NexusEdge-LightRegulator.yaml - there is
+# apps/device-service/res/profiles/Rasbora-LightRegulator.yaml - there is
 # no provisioning flow yet that reads this file directly (AGENTS.md section
 # 7), so the two must be kept in sync by hand. Identical content.
 apiVersion: "v2"
-name: "NexusEdge-LightRegulator"
+name: "Rasbora-LightRegulator"
 manufacturer: "Rasbora"
 model: "light-regulator-01"
 labels:
@@ -26,7 +26,7 @@ deviceResources:
       # .../simulate endpoint to ever push a new reading through
       # core-command at all (EdgeX itself rejects writes to "R" resources
       # with a 405 - see the note on the old bundled
-      # NexusEdge-Example-Virtual profile's Temperature deviceResource,
+      # Rasbora-Example-Virtual profile's Temperature deviceResource,
       # which hit exactly this, before the 2026-07-28 Device/Node
       # correction split it out - AGENTS.md section 30).
       readWrite: "RW"

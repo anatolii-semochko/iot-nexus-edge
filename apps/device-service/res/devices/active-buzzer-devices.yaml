@@ -3,7 +3,7 @@
 # the smoke-test fixture only.
 deviceList:
   - name: "active-buzzer-01"
-    profileName: "NexusEdge-ActiveBuzzer"
+    profileName: "Rasbora-ActiveBuzzer"
     description: "Active buzzer with built-in tone generator"
     labels:
       - "actuator"

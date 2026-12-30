@@ -14,7 +14,7 @@ type deviceConfig struct {
 	Bus string
 	// CanID / ByteOffset, when set, place the device's resource in the
 	// frame instead of the profile's attributes - so one shared one-value
-	// profile (NexusEdge-LightPowerTarget...) serves many devices on
+	// profile (Rasbora-LightPowerTarget...) serves many devices on
 	// different arbitration IDs (a light node's eight channels). Meant for
 	// one-resource profiles: it applies to every resource of the device.
 	CanID      *uint32
