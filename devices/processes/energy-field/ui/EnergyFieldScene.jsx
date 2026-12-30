@@ -1038,6 +1038,12 @@ export const DevicePopup = ({
               <Stat label={tr('Capacity')}>
                 {fmt(spec?.capacityKwh, 0)} {tr('kWh /')} {fmt(spec?.maxChargeKw, 0)} kW
               </Stat>
+              {(spec?.capacityFactor !== undefined || spec?.efficiency !== undefined) && (
+                <Stat label={tr('Real capacity / efficiency')}>
+                  <KeyValue value={fmt((spec?.capacityFactor ?? 1) * 100, 0)} unit="%" /> /{' '}
+                  <KeyValue value={fmt((spec?.efficiency ?? 0.97) * 100, 1)} unit="%" />
+                </Stat>
+              )}
             </>
           )}
           {kind === 'grid' && (
