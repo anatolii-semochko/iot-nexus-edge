@@ -48,7 +48,7 @@ const foundSummary = (found: Array<{ name: string }>) => {
 // Readings worth analysing: a device's own push, or a simulated upload.
 const CAPTURE_SOURCES = new Set(["device-push", "api"]);
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- registry/apiClient/logger types live in nexus-edge's own orchestrator package, not importable from the Library (see processPlugins.ts).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- registry/apiClient/logger types live in Rasbora's own orchestrator package, not importable from the Library (see processPlugins.ts).
 export default function registerAiAnalyzer(register: any, { apiClient, logger }: any): void {
   interface State {
     queue: Promise<void>;

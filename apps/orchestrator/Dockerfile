@@ -5,17 +5,17 @@ RUN corepack enable
 FROM base AS deps
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
 COPY apps/orchestrator/package.json apps/orchestrator/package.json
-RUN pnpm install --frozen-lockfile --filter @nexus-edge/orchestrator...
+RUN pnpm install --frozen-lockfile --filter @rasbora/orchestrator...
 
 FROM deps AS build
 COPY tsconfig.base.json ./
 COPY apps/orchestrator apps/orchestrator
-RUN pnpm --filter @nexus-edge/orchestrator build
+RUN pnpm --filter @rasbora/orchestrator build
 
 FROM base AS prod-deps
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
 COPY apps/orchestrator/package.json apps/orchestrator/package.json
-RUN pnpm install --frozen-lockfile --prod --filter @nexus-edge/orchestrator...
+RUN pnpm install --frozen-lockfile --prod --filter @rasbora/orchestrator...
 
 FROM base AS runtime
 ENV NODE_ENV=production

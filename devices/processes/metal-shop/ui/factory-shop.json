@@ -1234,7 +1234,7 @@
    ]
   },
   {
-   "kind": "nexus-edge",
+   "kind": "rasbora",
    "room": "Utilities",
    "poly": [
     [

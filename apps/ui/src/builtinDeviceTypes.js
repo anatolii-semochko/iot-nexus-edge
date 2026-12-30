@@ -1,4 +1,4 @@
-// Registers every device type bundled with nexus-edge itself into
+// Registers every device type bundled with Rasbora itself into
 // deviceTypeRegistry - imported once for its side effect (index.jsx),
 // before anything reads the registry. See deviceTypeRegistry.js.
 import LightRegulatorControl from 'devices/standalone/actuator/light-regulator/ui/control/LightRegulatorControl.jsx'

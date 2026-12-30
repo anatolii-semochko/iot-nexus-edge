@@ -836,7 +836,7 @@ const DevicesList = () => {
   const [deviceGroups, setDeviceGroups] = useState([])
   const [nodes, setNodes] = useState([])
   const [error, setError] = useState(null)
-  const [pageState, setPageState] = usePersistedState('nexusedge.devicesPage', PERSISTED_DEFAULTS)
+  const [pageState, setPageState] = usePersistedState('rasbora.devicesPage', PERSISTED_DEFAULTS)
   const { search, groupFilter, nodeFilter, statusFilter, expandedIds } = pageState
   const setSearch = (value) => setPageState({ search: value })
   const setGroupFilter = (value) => setPageState({ groupFilter: value })

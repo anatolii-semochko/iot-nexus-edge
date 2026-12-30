@@ -2,7 +2,7 @@ import { limitedProcesses, processLimits, saveProcessLimits } from "../ai/limits
 import type { FastifyInstance } from "fastify";
 
 import { connectionProblem, deleteConnection, listConnections, saveConnection, clientFor, type ConnectionInput } from "../ai/connections.js";
-import { getInstance, instanceProblem, listInstances, NEXUS_EDGE_KEY, saveInstance, type InstanceInput } from "../ai/instances.js";
+import { getInstance, instanceProblem, listInstances, RASBORA_KEY, saveInstance, type InstanceInput } from "../ai/instances.js";
 import { manifestForKind } from "../ai/manifests.js";
 import { createMcpToken, deleteMcpToken, handleMcpRequest, listMcpTokens, McpTokenError, type McpLevels, updateMcpToken } from "../ai/mcp.js";
 import { systemPromptFor } from "../ai/prompts.js";
@@ -151,7 +151,7 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
   app.get("/ai/tools", { preHandler: requireAdmin }, async () => ({ tools: toolContracts() }));
 
   app.post<{ Params: { name: string }; Body: { instanceKey?: string; input?: unknown } }>("/ai/tools/:name", { preHandler: requireAdmin }, async (request, reply) => {
-    const instance = await getInstance(request.body?.instanceKey ?? "nexus-edge");
+    const instance = await getInstance(request.body?.instanceKey ?? "rasbora");
     if (!instance) return reply.code(404).send({ error: "no such instance" });
     try {
       const { text, truncated } = await runTool(request.params.name, request.body?.input ?? {}, { instance });
@@ -252,7 +252,7 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
     if (!c) return null;
     if (isOwn(request, c) || isAdmin(request)) return c;
     if (await guestReads(request, c)) return c;
-    return (c.scheduled || c.shared) && (await usableInstance(request))({ processId: c.processId }) && (c.processId !== null || c.instanceKey === NEXUS_EDGE_KEY) ? c : null;
+    return (c.scheduled || c.shared) && (await usableInstance(request))({ processId: c.processId }) && (c.processId !== null || c.instanceKey === RASBORA_KEY) ? c : null;
   };
   // a conversation the caller may continue / delete (theirs; a scheduled run's - an admin)
   const mayContinue = (request: Asker, c: { createdBy: number | null; scheduled: boolean; guestSession: string | null }) =>
@@ -287,7 +287,7 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
     const connections = new Set((await listConnections()).filter((c) => c.enabled).map((c) => c.id));
     const usable = await usableInstance(request);
     const on = (await listInstances()).filter((i) => i.connectionId !== null && connections.has(i.connectionId) && usable(i));
-    const instance = on.find((i) => subject.processId !== null && i.processId === subject.processId) ?? on.find((i) => i.key === NEXUS_EDGE_KEY);
+    const instance = on.find((i) => subject.processId !== null && i.processId === subject.processId) ?? on.find((i) => i.key === RASBORA_KEY);
     if (!instance) return reply.code(409).send({ error: "the assistant is off for this - Service -> Config -> AI" });
     const wanted = subjectWorkType(subject);
     const workType = instance.workTypes.find((w) => w.key === wanted)?.key ?? instance.workTypes[0]?.key;

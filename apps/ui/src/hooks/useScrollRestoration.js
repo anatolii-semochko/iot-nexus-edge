@@ -18,7 +18,7 @@ import { useLocation, useNavigationType } from 'react-router-dom'
  *
  * Packages navigate through src/navigation.js, so every page has an entry of its own.
  */
-const STORE = 'nexusedge.scroll'
+const STORE = 'rasbora.scroll'
 const KEEP = 60
 const MAX_MS = 10000
 const INTENTS = ['wheel', 'touchmove', 'keydown']

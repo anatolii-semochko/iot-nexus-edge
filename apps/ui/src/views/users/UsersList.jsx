@@ -104,7 +104,7 @@ const UsersList = ({ roles, onChanged }) => {
   const [error, setError] = useState(null)
   // the rows opened on a phone (their hidden columns and actions - components/table/narrow.jsx)
   const [open, setOpen] = useState([])
-  const [pageState, setPageState] = usePersistedState('nexusedge.usersPage', PERSISTED_DEFAULTS)
+  const [pageState, setPageState] = usePersistedState('rasbora.usersPage', PERSISTED_DEFAULTS)
   const { search } = pageState
   const setSearch = (value) => setPageState({ search: value })
   const [editingUser, setEditingUser] = useState(null)

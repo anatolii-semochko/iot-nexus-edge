@@ -59,7 +59,7 @@ import { tabGroupRoutes } from "./routes/tabGroups.js";
 import { profileRoutes, userDirectoryRoutes, userRoutes } from "./routes/users.js";
 
 /**
- * Builds, wires and starts the whole API service - the "nexus-edge as a
+ * Builds, wires and starts the whole API service - the "Rasbora as a
  * dependency" entrypoint (extension points design, AGENTS_TO_DO.md
  * 2026-07-28): a target project's own process imports and calls this
  * directly instead of running this app's own index.ts. Built-in routes,

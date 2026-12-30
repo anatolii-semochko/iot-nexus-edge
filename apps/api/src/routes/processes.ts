@@ -67,7 +67,7 @@ interface ProcessRow {
   actions: string[];
   device_id: number | null;
   // Simulation processes only (AGENTS_TO_DO.md, 2026-08-29) - the "spans
-  // an entire Node" link nexus-edge core's 1690000000029 migration
+  // an entire Node" link Rasbora core's 1690000000029 migration
   // established. Needed here (not just on the orchestrator-facing
   // apiClient.ts type) for withLiveState's own isSimulationTargetSimulated
   // check below.

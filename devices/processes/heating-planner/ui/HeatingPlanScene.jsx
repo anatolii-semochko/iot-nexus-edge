@@ -43,7 +43,7 @@ const eur = (v) => (v == null ? '-' : Number(v).toFixed(2))
 const HeatingPlanScene = ({ process, params, pageTitle }) => {
   const { m, plan, error } = usePlan(process)
   const now = useNow(60_000)
-  const [pick, setPick] = usePersistedState(`nexusedge.heatingPlan.${process.id}`, {
+  const [pick, setPick] = usePersistedState(`rasbora.heatingPlan.${process.id}`, {
     system: 'all',
   })
   if (error)

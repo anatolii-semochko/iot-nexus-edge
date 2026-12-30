@@ -19,7 +19,7 @@ void ledsStartupTest();
 // exact iteration a fresh CAN_ID_PULSE frame arrived - that is what
 // (re)starts the green flash window, same "only pulses in direct
 // response to a real event" semantics as the UI's own System Tick dot
-// (nexus-edge AGENTS.md section 36) - not a free-running timer that
+// (Rasbora AGENTS.md section 36) - not a free-running timer that
 // would keep blinking even if pulses actually stopped.
 void ledsUpdate(unsigned long now, WatchdogState state, bool justReceivedPulse);
 

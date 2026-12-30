@@ -28,14 +28,14 @@ import { driveSoundOutput, silenceSoundOutput } from "./soundOutput.js";
  * instance as their only argument), a process plugin's default export
  * receives `register` and a small context object as plain function
  * arguments - deliberately NOT importing anything from
- * "@nexus-edge/orchestrator" itself. This avoids relying on Node module
+ * "@rasbora/orchestrator" itself. This avoids relying on Node module
  * resolution finding that package from an arbitrary mounted file path
  * (which would need a workaround like a self-referencing node_modules
  * symlink) - passing dependencies in as parameters, the same way
  * apiPlugins.ts's `app` argument already does, sidesteps the problem
  * entirely. No separate npm package/Dockerfile needed on the target
  * project's side (a real npm `file:` dependency on
- * "@nexus-edge/orchestrator" - processRegistry's own export, section 31 -
+ * "@rasbora/orchestrator" - processRegistry's own export, section 31 -
  * remains possible for a target project that specifically wants tighter
  * integration, just isn't what this loader requires).
  *
@@ -48,7 +48,7 @@ import { driveSoundOutput, silenceSoundOutput } from "./soundOutput.js";
  * same zero-import way rather than either duplicated per plugin or
  * exposed via a package.json `exports` entry (which wouldn't actually
  * resolve for a bind-mounted plugin file outside the pnpm workspace
- * anyway - confirmed live, no `node_modules/@nexus-edge` symlink exists
+ * anyway - confirmed live, no `node_modules/@rasbora` symlink exists
  * for code mounted at EXTRA_PROCESS_PLUGINS_DIR).
  */
 

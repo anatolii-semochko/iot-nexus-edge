@@ -99,7 +99,7 @@ void onShutter(uint32_t now) {
 }
 
 // Result JSON written by the AI Analyzer process: {"imageId", "status",
-// "text", "found": <count>} (nexus-edge devices/processes/ai-analyzer).
+// "text", "found": <count>} (Rasbora devices/processes/ai-analyzer).
 void onResult(const String &payload, uint32_t now) {
   if (state != State::Processing) return;
   JsonDocument doc;

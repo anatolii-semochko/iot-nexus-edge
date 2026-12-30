@@ -96,7 +96,7 @@ const FramesTab = () => {
   const [available, setAvailable] = useState(true)
   const [paused, setPaused] = useState(false)
   const [pageState, setPageState] = usePersistedState(
-    'nexusedge.communicationFrames',
+    'rasbora.communicationFrames',
     PERSISTED_DEFAULTS,
   )
   const { transportFilter, linkFilter, resultFilter, search, limit } = pageState

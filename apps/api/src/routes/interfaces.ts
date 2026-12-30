@@ -62,7 +62,7 @@ export async function interfaceRoutes(app: FastifyInstance): Promise<void> {
         .header("Content-Type", "text/plain; charset=utf-8")
         .header(
           "Content-Disposition",
-          `attachment; filename="nexus-edge-process-${id}.eds"`,
+          `attachment; filename="rasbora-process-${id}.eds"`,
         )
         .send(await res.text());
     },

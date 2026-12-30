@@ -20,7 +20,7 @@ const TABS = [
 ]
 
 const UsersPage = () => {
-  const [state, setState] = usePersistedState('nexusedge.usersTabs', { tab: 'users' })
+  const [state, setState] = usePersistedState('rasbora.usersTabs', { tab: 'users' })
   const [roles, setRoles] = useState(null)
   const [users, setUsers] = useState([])
   const [error, setError] = useState(null)

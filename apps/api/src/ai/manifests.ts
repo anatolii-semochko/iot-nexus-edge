@@ -28,7 +28,7 @@ export interface WorkType {
   start?: string;
 }
 
-// The whole system's work types (entity "Rasbora") - prompts/nexus-edge/<key>.md
+// The whole system's work types (entity "Rasbora") - prompts/rasbora/<key>.md
 export const NE_WORK_TYPES: WorkType[] = [
   { key: "about-help", title: "About & Help", description: "What the assistant is and how to use Rasbora", icon: "cilLifeRing", start: "What can you do for me in Rasbora, and where do I start?" },
   { key: "status-analysis", title: "Status Analysis", description: "What works, what is degraded and why", icon: "cilHeart", start: "Analyse the state of {name} now: what works, what is degraded and why." },

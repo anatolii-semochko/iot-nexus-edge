@@ -5,7 +5,7 @@ RUN corepack enable
 FROM base AS deps
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
 COPY apps/ui/package.json apps/ui/package.json
-RUN pnpm install --frozen-lockfile --filter @nexus-edge/ui...
+RUN pnpm install --frozen-lockfile --filter @rasbora/ui...
 
 FROM deps AS build
 COPY apps/ui apps/ui
@@ -51,7 +51,7 @@ ARG VITE_LINK_PREVIEW_URL=
 ENV VITE_LINK_PREVIEW_URL=$VITE_LINK_PREVIEW_URL
 ARG VITE_LINK_PREVIEW_IMAGE=
 ENV VITE_LINK_PREVIEW_IMAGE=$VITE_LINK_PREVIEW_IMAGE
-RUN pnpm --filter @nexus-edge/ui build
+RUN pnpm --filter @rasbora/ui build
 
 FROM nginx:1.27-alpine AS runtime
 COPY --from=build /workspace/apps/ui/build /usr/share/nginx/html

@@ -4,7 +4,7 @@
  * orchestrator knows the kind.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- registry types live in nexus-edge's own orchestrator package, not importable here
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- registry types live in Rasbora's own orchestrator package, not importable here
 export default function registerOpcuaServer(register: any): void {
   register("opcua-server", async () => {});
 }

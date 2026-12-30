@@ -1,4 +1,4 @@
-# Creating a target project on nexus-edge
+# Creating a target project on Rasbora
 
 Bootstrapping a new project on top of Rasbora (Core+Base) - see
 `../AGENTS_TO_DO.md` (specifically
@@ -11,7 +11,7 @@ used, don't copy it wholesale.
 
 **Sections 1-4 below are automated** (Фаза В, 2026-07-29): run `make
 new-project` in this checkout, answer two prompts (display name, target
-folder path - not required to be a sibling of `nexus-edge`), then `cd`
+folder path - not required to be a sibling of Rasbora), then `cd`
 there and `make up-all`. What it generates is exactly
 `templates/target-project/` with placeholders filled in - read that
 directory if you want to see precisely what you're getting, or to change
@@ -22,9 +22,9 @@ there's nothing left to automate.
 ## 1-4. What `make new-project` generates
 
 - New directory (its own git repo, `git init`), **not required to be a
-  sibling of `nexus-edge`** - `.env`'s `NEXUS_EDGE_SOURCE_PATH` records
+  sibling of Rasbora** - `.env`'s `RASBORA_SOURCE_PATH` records
   wherever it actually is (absolute or relative), which is what lets
-  several `nexus-edge` versions be checked out side by side for active
+  several Rasbora versions be checked out side by side for active
   development, each target project pointing at whichever one it needs.
 - `.env` (gitignored) + `.env.example`, `docker-compose.yml`,
   `docker-compose.edgex.yml`, `apps/ui/Dockerfile`, `Makefile`, empty
@@ -33,16 +33,16 @@ there's nothing left to automate.
   from the target folder's own name - not asked twice) fill in the
   compose project name, container name prefixes, and default Postgres/
   RabbitMQ credentials.
-- `NEXUS_EDGE_VERSION` (Rasbora's own `package.json` version at
+- `RASBORA_VERSION` (Rasbora's own `package.json` version at
   generation time) - `make build`/`up`/`up-all` compare it against
-  `NEXUS_EDGE_SOURCE_PATH`'s *current* version and warn (not block) on a
+  `RASBORA_SOURCE_PATH`'s *current* version and warn (not block) on a
   mismatch. A simple exact-version check, not semver ranges - revisit
   once there's a real reason to. A release raises `version` in the root
   `package.json` and in `apps/*/package.json` together with its tag.
 
 **Known trap, still worth reading even though the generator handles the
 mechanics**: every port that gets a `ports:` mapping in either compose
-file must differ from `nexus-edge`'s own dev stack and from any other
+file must differ from Rasbora's own dev stack and from any other
 target project running on the same machine - the generated `.env` ships
 with `nexus-edge-smart-house`'s own port numbers as a starting point,
 **not scanned for actual collisions** (Пропозиція Е, AGENTS_TO_DO.md
@@ -68,18 +68,18 @@ For a private DNP that only needs the generic Device API
 (write/auto/simulate) and doesn't need a custom command route:
 
 - `extra-res/{profiles,devices}/` - the EdgeX profile + device-list YAML
-  actually loaded (mirrors `nexus-edge`'s own `res/profiles`+
+  actually loaded (mirrors Rasbora's own `res/profiles`+
   `res/devices` shape). Mounted into `device-service` via
   `EXTRA_RES_DIR` env + a read-only volume - merged into
   `res/profiles`/`res/devices` at container start
   (`internal/extrares.Merge`, since the EdgeX SDK only ever scans one
   directory).
 - `plugins/<name>/` - design-time source of truth, same template every
-  `nexus-edge` Library device type uses: `contract.schema.ts`,
+  Rasbora Library device type uses: `contract.schema.ts`,
   `edgex-device-profile.yaml`, `safety.yaml`, `config/default-state.yaml`,
   `docs/README.md`, `tests/README.md`, `CHANGELOG.md`. Kept in sync by
   hand with `extra-res/` (same two-copy convention `light-regulator`
-  etc. use in `nexus-edge` itself).
+  etc. use in Rasbora itself).
 
 If the DNP needs a **custom command** beyond the generic Device API, add
 `plugins/<name>/api.ts` - a plain Fastify plugin (`export default async
@@ -104,9 +104,9 @@ watching it still works fine.
   `register(kind, runnerFn)` once per kind this file owns.
   Dependencies come in as plain function arguments (same reasoning as
   `api.ts`'s `app` argument) - don't `import` anything from
-  `@nexus-edge/orchestrator` inside this file, it doesn't need to.
+  `@rasbora/orchestrator` inside this file, it doesn't need to.
 - `nexus-edge-smart-house/plugins/temperature-control/process.ts` is the
-  worked example - moved there wholesale from `nexus-edge`'s own
+  worked example - moved there wholesale from Rasbora's own
   `apps/orchestrator` (AGENTS_TO_DO.md 2026-07-29), the first real DNP-plus-
   process "recipe": a Node + role-mapped Devices (sensor/heater/cooler)
   + two process kinds (`temperature-control`, `temperature-monitor`)
@@ -114,7 +114,7 @@ watching it still works fine.
   (device names/ids, min/max, sensor role) to build your own version of
   the same pattern rather than starting from scratch - the underlying
   Device *types* (temperature/heater/cooler/switch) already exist in
-  `nexus-edge`'s own Library (`devices/nodes/example-thermal-node/`);
+  Rasbora's own Library (`devices/nodes/example-thermal-node/`);
   only the specific instance wiring + process logic is what you're
   copying.
 
@@ -155,8 +155,8 @@ static file at build time - there is no "load a plugin at runtime" for
 a browser bundle. This means:
 
 - `plugins/<name>/ui/register.js` - a plain side-effect file (same style
-  `nexus-edge`'s own `builtinDeviceTypes.js` uses): imports
-  `deviceControls`/`deviceSimulators` from `nexus-edge`'s
+  Rasbora's own `builtinDeviceTypes.js` uses): imports
+  `deviceControls`/`deviceSimulators` from Rasbora's
   `apps/ui/src/deviceTypeRegistry.js` via a relative path, and its own
   component, and registers it directly. Picked up by `apps/ui`'s
   `pluginDeviceTypes.js` (`import.meta.glob('plugins/*/ui/register.js',
@@ -164,21 +164,21 @@ a browser bundle. This means:
   the merged build-time tree the Dockerfile below assembles**, not in
   this repo standalone.
 - **Own `apps/ui/Dockerfile`** - already generated by `make new-project`
-  (section 1-4) since branding alone needs it; cannot reuse `nexus-edge`'s
+  (section 1-4) since branding alone needs it; cannot reuse Rasbora's
   own ui Dockerfile unmodified (unlike every other service above) - the
-  build needs to see both `nexus-edge`'s source and this project's own
+  build needs to see both Rasbora's source and this project's own
   `plugins/` at once.
 - `docker-compose.yml`'s `ui` service uses BuildKit's
-  `additional_contexts` (a named `nexus-edge` context pointed at
-  `NEXUS_EDGE_SOURCE_PATH`) rather than a shared-parent-directory
-  `context: ..` - works for `nexus-edge` checked out anywhere, not just
+  `additional_contexts` (a named `rasbora` context pointed at
+  `RASBORA_SOURCE_PATH`) rather than a shared-parent-directory
+  `context: ..` - works for Rasbora checked out anywhere, not just
   as a sibling directory (the one place this differs from every other
   service's build block, which just uses `context:
-  ${NEXUS_EDGE_SOURCE_PATH}` directly).
+  ${RASBORA_SOURCE_PATH}` directly).
 
 A genuine Dashboard *widget* (a standalone tile, not tied to one
 device's page) isn't possible yet - there is no generic Dashboard widget
-host in `nexus-edge` to plug into. Same `register.js`/glob mechanism will
+host in Rasbora to plug into. Same `register.js`/glob mechanism will
 apply once one exists.
 
 ## 8. Building on another target project (optional)
@@ -207,17 +207,17 @@ Every extension directory takes a comma-separated list of roots,
 
 ## Known gaps (not blockers, just be aware)
 
-- ~~`nexus-edge`'s own Postgres migrations bundle demo/smoke-test
+- ~~Rasbora's own Postgres migrations bundle demo/smoke-test
   fixtures unconditionally~~ - fixed 2026-07-29: gated behind
-  `SEED_DEMO_FIXTURES` (unset/false by default, `nexus-edge`'s own local
+  `SEED_DEMO_FIXTURES` (unset/false by default, Rasbora's own local
   `.env` sets it `true`). A fresh target project's database has zero
   devices/nodes and exactly two processes (`resource-monitor`,
   `heartbeat-control`) unless you seed your own, same as
   `nexus-edge-smart-house/migrations/001_seed_motion_sensor.sql` does.
-- No `file:`/`workspace:` npm dependency on `@nexus-edge/*` is needed for
+- No `file:`/`workspace:` npm dependency on `@rasbora/*` is needed for
   **anything** in this checklist, including a custom process kind
   (section 6) - every extension point here is env/directory-driven at
   runtime or build-time-glob-driven, not a TypeScript import. A real npm
-  `file:` link on `@nexus-edge/orchestrator` (its `processRegistry`
+  `file:` link on `@rasbora/orchestrator` (its `processRegistry`
   export) remains possible if a target project specifically wants
   tighter integration, but nothing here requires it.

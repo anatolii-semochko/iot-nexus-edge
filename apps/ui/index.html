@@ -28,8 +28,15 @@
         var modes = ['auto', 'light', 'dark']
         var fallback = '%VITE_DEFAULT_THEME%'
         try {
+          // what the browser kept under the product's earlier name (before 2.0) - moved over once
+          Object.keys(localStorage).forEach(function (key) {
+            if (key.indexOf('nexusedge.') !== 0) return
+            var now = 'rasbora.' + key.slice('nexusedge.'.length)
+            if (localStorage.getItem(now) === null) localStorage.setItem(now, localStorage.getItem(key))
+            localStorage.removeItem(key)
+          })
           var param = (new URLSearchParams(location.href.split('?')[1] || '').get('theme') || '').toLowerCase()
-          var chosen = localStorage.getItem('nexusedge.theme.chosen')
+          var chosen = localStorage.getItem('rasbora.theme.chosen')
           var mode = modes.indexOf(param) >= 0 ? param : modes.indexOf(chosen) >= 0 ? chosen : modes.indexOf(fallback) >= 0 ? fallback : 'auto'
           localStorage.setItem('coreui-free-react-admin-template-theme', mode)
           document.documentElement.dataset.coreuiTheme =

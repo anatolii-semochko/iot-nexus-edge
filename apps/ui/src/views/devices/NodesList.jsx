@@ -157,7 +157,7 @@ const NodesList = () => {
   const [nodes, setNodes] = useState(null)
   const [nodeGroups, setNodeGroups] = useState([])
   const [error, setError] = useState(null)
-  const [pageState, setPageState] = usePersistedState('nexusedge.nodesPage', PERSISTED_DEFAULTS)
+  const [pageState, setPageState] = usePersistedState('rasbora.nodesPage', PERSISTED_DEFAULTS)
   const { search, groupFilter, statusFilter, expandedIds } = pageState
   const setSearch = (value) => setPageState({ search: value })
   const setGroupFilter = (value) => setPageState({ groupFilter: value })

@@ -6,7 +6,7 @@ import type { AiManifest } from "./manifests.js";
 
 // The prompt packs (apps/api/prompts/README.md): the base system prompt +
 // the knowledge note, then the work type's prompt - the whole system's
-// (prompts/nexus-edge/<key>.md) or a DNP instance's (its plugin's
+// (prompts/rasbora/<key>.md) or a DNP instance's (its plugin's
 // prompts/<key>.md, else the core's prompts/dnp/<key>.md). Read from disk
 // on use and cached - they change only with a deployment.
 
@@ -40,7 +40,7 @@ export async function systemPromptFor(workType: string, manifest: AiManifest | n
   if (!/^[a-z0-9-]+$/.test(workType)) return null;
   const own = manifest
     ? ((await readCached(path.join(manifest.dir, "prompts", `${workType}.md`))) ?? (await readCached(core("dnp", `${workType}.md`))))
-    : await readCached(core("nexus-edge", `${workType}.md`));
+    : await readCached(core("rasbora", `${workType}.md`));
   if (own === null) return null;
   const [base, knowledge] = await Promise.all([readCached(core("system.md")), readCached(core("knowledge.md"))]);
   return [base, knowledge, own].filter(Boolean).join("\n\n");

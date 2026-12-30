@@ -25,7 +25,7 @@ import { canEverywhere } from '../../access'
 import { t as tr } from 'src/i18n'
 
 // Registration for usePersistedState (AGENTS.md section 22) - a separate,
-// independent registration from the older 'nexusedge.processes' key
+// independent registration from the older 'rasbora.processes' key
 // (still used nowhere now, but deliberately left alone/generic rather than
 // repurposed, so a future page can register its own the same way).
 // `perTab` is keyed by tab key ('all', 'controllable', 'permanent', or
@@ -88,7 +88,7 @@ const ProcessesList = () => {
   // alone wouldn't clear what's actually showing in the box.
   const [searchResetToken, setSearchResetToken] = useState(0)
   const [error, setError] = useState(null)
-  const [pageState, setPageState] = usePersistedState('nexusedge.processesPage', PERSISTED_DEFAULTS)
+  const [pageState, setPageState] = usePersistedState('rasbora.processesPage', PERSISTED_DEFAULTS)
   const access = useSelector((state) => state.access)
   const systemSettings =
     canEverywhere(access, 'processes.manage') || canEverywhere(access, 'settings.config')
