@@ -21,7 +21,7 @@ NEW_KIND_NAME="${3:-$SOURCE_KIND}"
 
 if [ -z "$SOURCE_KIND" ] || [ -z "$TARGET_PROJECT_PATH" ]; then
   echo "Usage: $0 <source-kind-under-devices/processes> <target-project-path> [new-kind-name]" >&2
-  echo "Example: $0 example-threshold-monitor ../nexus-edge-aquarium tank-ph-monitor" >&2
+  echo "Example: $0 example-threshold-monitor ../rasbora-aquarium tank-ph-monitor" >&2
   exit 1
 fi
 

@@ -6,7 +6,7 @@ import { config } from "./config.js";
 import { logger } from "./logger.js";
 import { publishChangeEvent } from "./messaging.js";
 
-// Change notifications (migrations/1690000000062; nexus-edge-aquarium
+// Change notifications (migrations/1690000000062; rasbora-aquarium
 // AGENTS_TO_DO.md 2026-10-16, item 10): Postgres tells which watched row
 // changed (`LISTEN entity_changes`, sent on commit by the `notify_change`
 // trigger - whoever wrote it); each is

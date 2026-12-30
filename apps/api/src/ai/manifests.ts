@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { config } from "../config.js";
 
-// The DNPs' AI manifests (Rasbora AI Assistant, stage 2 - nexus-edge-
+// The DNPs' AI manifests (Rasbora AI Assistant, stage 2 - rasbora-
 // aquarium AGENTS_TO_DO.md 2026-10-17): a project plugin declares in its
 // `plugin.json`:
 //   "ai": {

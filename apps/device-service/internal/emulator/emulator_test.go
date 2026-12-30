@@ -169,7 +169,7 @@ func TestCANopenObjectsFromTheLibrary(t *testing.T) {
 // The aquarium light's description (the aquarium project's node type, beside
 // this repository): its objects and TPDOs resolve - each TPDO within 8 bytes.
 func TestLightNodeDescription(t *testing.T) {
-	lib := Library{Dirs: []string{filepath.Join("..", "..", "..", "..", "..", "nexus-edge-aquarium", "plugins", "nodes")}}
+	lib := Library{Dirs: []string{filepath.Join("..", "..", "..", "..", "..", "rasbora-aquarium", "plugins", "nodes")}}
 	d, err := lib.CANopen("aquarium-light-control")
 	if err != nil {
 		t.Skip("the aquarium checkout is not beside this one:", err)

@@ -11,7 +11,7 @@ import { wem } from "../../lib/wem.ts";
  *
  * What it demonstrates, following the same extension-point contract
  * every other target-project process plugin uses (see e.g.
- * nexus-edge-aquarium's plugins/control-node/process.ts for a real,
+ * rasbora-aquarium's plugins/control-node/process.ts for a real,
  * fuller example): reading a Device's live value, publishing a metric
  * for the process panel, and raising a WEM warning/error from a
  * two-sided min/max/warn range - the same pattern CORE's own

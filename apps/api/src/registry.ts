@@ -13,7 +13,7 @@ import { logger } from "./logger.js";
 import { withNodeHeartbeat, withNodeSamples } from "./nodeHeartbeat.js";
 
 // The Device Registry's writes through the API (Rasbora AI Assistant,
-// stage 8 - nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-17): until now a
+// stage 8 - rasbora-aquarium AGENTS_TO_DO.md 2026-10-17): until now a
 // node and its devices only came from a project's seed migration plus its
 // EdgeX device list (extra-res/devices/*.yaml). Here - the same rows and
 // registrations at run time, for a person (routes/nodes.ts, devices.ts)

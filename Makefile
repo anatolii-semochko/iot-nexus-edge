@@ -11,7 +11,7 @@ new-project:
 
 ## Copy a process-kind template from devices/processes/<kind>/ into a
 ## target project's own plugins/<new-kind>/ (AGENTS_TO_DO.md 2026-08-14).
-## Usage: make add-process-kind KIND=example-threshold-monitor TARGET=../nexus-edge-aquarium [NEW_KIND=tank-ph-monitor]
+## Usage: make add-process-kind KIND=example-threshold-monitor TARGET=../rasbora-aquarium [NEW_KIND=tank-ph-monitor]
 add-process-kind:
 	@sh scripts/add-process-kind.sh "$(KIND)" "$(TARGET)" "$(NEW_KIND)"
 

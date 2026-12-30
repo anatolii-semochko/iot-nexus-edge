@@ -2,7 +2,7 @@ import React, { createContext, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { CButton } from '@coreui/react'
 
-// A tab's own sub-tabs - one look for every plugin (nexus-edge-aquarium
+// A tab's own sub-tabs - one look for every plugin (rasbora-aquarium
 // AGENTS_TO_DO.md 2026-10-15): the standard button group (as the logs'
 // type filter) of icon + label buttons, the open one filled.
 //
@@ -39,7 +39,7 @@ export const SubTabIcon = ({ children }) => (
  * SubTabIcon drawing, `badge` - a node after the label); `tab` - the open
  * one's key (the first when unknown); `onChange(key)`; `size` - the
  * buttons' size: "sm" (the default for now) or "md" (the regular `btn` -
- * nexus-edge-aquarium uses it; the whole app is to follow).
+ * rasbora-aquarium uses it; the whole app is to follow).
  */
 const SubTabs = ({ tabs, tab, onChange, size = 'sm' }) => {
   const slot = useContext(SlotContext)

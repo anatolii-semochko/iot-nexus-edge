@@ -10,7 +10,7 @@ import { t } from 'src/i18n'
 /**
  * The user guide (iot AGENTS_TO_DO.md 2026-10-31): the docs' one source - `docs/guide/` in this repo
  * (English; `docs/guide/<lang>/` - its translations, the same tree), bundled at build time; the same pages
- * make the site's /docs (nexus-edge-tech scripts/sync-docs.mjs) and the AI's documentation search.
+ * make the site's /docs (rasbora-site scripts/sync-docs.mjs) and the AI's documentation search.
  * The guide is a tree: a folder is a section (its index.md - the section's own page), any depth; a page's
  * place among its siblings - its front matter `order`. A page not yet translated shows in English.
  * Routes: /docs (the guide's index), /docs/<path> ("energy", "energy/strategies").
@@ -30,7 +30,7 @@ const guidePath = (file) =>
   file.includes('/docs/guide/') ? file.split('/docs/guide/')[1] : file.split('guide-part/')[1]
 const LOCALES = ['uk', 'de', 'es']
 // the guide's screenshots - one English set, a light and a dark one each (docs/guide/_screens/<name>-<theme>.webp,
-// taken by nexus-edge-tech scripts/capture-docs-screens.mjs); a page writes ![caption](screen:<name>)
+// taken by rasbora-site scripts/capture-docs-screens.mjs); a page writes ![caption](screen:<name>)
 const SHOTS = Object.fromEntries(
   Object.entries({
     ...import.meta.glob('../../../../../docs/guide/_screens/*.webp', {

@@ -9,7 +9,7 @@ import { configSchemaKinds } from "../configSchemas.js";
 import { pool } from "../db.js";
 import { applyPendingExtraMigrations, listExtraMigrations } from "../extraMigrations.js";
 
-// The DNPs of this system and their migrations (nexus-edge-aquarium
+// The DNPs of this system and their migrations (rasbora-aquarium
 // AGENTS_TO_DO.md 2026-10-16, tech debt 11) - for a person (Service ->
 // Database -> Migrations) and the coming AI assistant that registers and
 // configures DNPs. Admin only.

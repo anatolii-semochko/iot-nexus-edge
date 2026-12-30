@@ -1,4 +1,4 @@
-// The time series' writer (api migrations/1690000000060 - nexus-edge-
+// The time series' writer (api migrations/1690000000060 - rasbora-
 // aquarium AGENTS_TO_DO.md 2026-10-16), run by the Data Logger process:
 // every LOG_INTERVAL_MS it reads the current value of every series - a
 // device's reading (one batch read), or a value a process publishes in its

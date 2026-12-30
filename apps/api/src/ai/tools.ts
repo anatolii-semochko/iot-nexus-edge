@@ -24,7 +24,7 @@ import type { BasisInput } from "./proposalBasis.js";
 import { type ProposalAccess, type ProposalOrigin, propose } from "./proposals.js";
 
 // The assistant's resource gateway (Rasbora AI Assistant, stage 2 -
-// nexus-edge-aquarium AGENTS_TO_DO.md 2026-10-17): the ONLY way an agent
+// rasbora-aquarium AGENTS_TO_DO.md 2026-10-17): the ONLY way an agent
 // sees (and later changes) the system - a registry of tools, each with its
 // contract (name, description, JSON Schema of its input, access level), so
 // the descriptions go into a model's tool list as they are and a DNP can

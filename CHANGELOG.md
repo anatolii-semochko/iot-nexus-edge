@@ -5,9 +5,36 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 
 ## Unreleased
 
+## 2.0.0 - Rasbora (2026-12-30)
+
+The platform is called Rasbora now, inside as well: hence the major version. How it works did not change; a project built on
+1.x needs the steps below once.
+
+### Moving a project from 1.x
+
+Try it on a copy of the project with simulated devices first.
+
+1. Back up both databases: the project's (`pg_dump -Fc`) and EdgeX's (`edgex_db` in the `edgex-postgres` container).
+2. Take the tag `v2.0.0` of the core (GitHub sends the earlier repository address on to `anatolii-semochko/rasbora`).
+3. `.env`: `NEXUS_EDGE_SOURCE_PATH` -> `RASBORA_SOURCE_PATH`, `NEXUS_EDGE_VERSION` -> `RASBORA_VERSION=2.0.0`, drop
+   `EDGEX_DEVICE_SERVICE_NAME`. Leave `POSTGRES_DB`, `POSTGRES_USER` and the RabbitMQ user as they are: they belong to the
+   data you already have.
+4. `docker-compose.yml`, `docker-compose.edgex.yml`, `Makefile`, `apps/ui/Dockerfile`: carry over the changes of
+   `templates/target-project/` between the two tags - `git diff v1.1.0 v2.0.0 -- templates/target-project`.
+5. Your packages: imports from `@nexus-edge/...` -> `@rasbora/...`; in `extra-res/` the profile names
+   `NexusEdge-...` -> `Rasbora-...`, your devices' `profileName:` with them.
+6. If you change the compose project's `name:` too, run `../rasbora/scripts/rename-stack.sh <old> <new>` before the first start -
+   otherwise Docker starts the stack with empty volumes. Keeping the name - nothing to do.
+7. `make up-all`. The migrations and EdgeX's records are brought over at the start. Everyone signs in once again.
+
+The way back: the previous tag, the previous files of the project and both databases from the copies.
+
+### Changes
+
 - **A new name: Rasbora** (2026-12-28), formerly Nexus Edge. What people read changed - the interface, the
-  documentation, the assistant, the names in the protocols (the OPC UA namespace `urn:rasbora`: set `OPCUA_NAMESPACE_URI` to keep the earlier one for existing clients). The folders of the
-  repositories keep the earlier name for now.
+  documentation, the assistant, the names in the protocols (the OPC UA namespace `urn:rasbora`: set `OPCUA_NAMESPACE_URI` to keep the earlier one for existing clients). The checkouts' folders are `rasbora`,
+  `rasbora-aquarium`, `rasbora-site`, `rasbora-smart-home` in every path here; a checkout under its earlier name works on, with the paths in
+  its `.env`.
 - **Containers, volumes, images** (2026-12-30) - the compose projects are `rasbora`, `rasbora-<project>` (were `nexus-edge...`), the ready images
   `ghcr.io/<owner>/rasbora-*`. Docker names a stack's volumes after its project, so `make up` / `make up-all` first run
   `scripts/rename-stack.sh <old> <new>`: the old stack is stopped, its volumes are copied and compared, the old ones stay
@@ -47,7 +74,7 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
   lost connection Nodes shows how many samples didn't arrive and whether the node restarted. The weather node
   (firmware 2.1, not tried on a board yet) and the emulated compressor do; the emulator can now cut a node's cable.
 - **The version in `package.json` follows the releases** (2026-12-30) - it had stayed 0.1.0 through 1.0.0 and 1.1.0, so a
-  project's `make check-version` never warned. Set `NEXUS_EDGE_VERSION` in the project's `.env` to the version you run.
+  project's `make check-version` never warned. Set `RASBORA_VERSION` in the project's `.env` to the version you run.
 - **The assistant doesn't stop at a wrong name** - the tools `process.metrics` and `config.get` say what to ask next,
   and give the defaults of a config section nobody has changed yet.
 
