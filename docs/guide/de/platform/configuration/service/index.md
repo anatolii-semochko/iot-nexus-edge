@@ -15,3 +15,7 @@ Rechten.
   bleibt, die Protokolle zum Herunterladen oder Löschen bis zu einem Datum.
 - **Befehle** - die Maschine, auf der das System läuft, herunterfahren oder neu
   starten, jeweils mit Bestätigung, wenn der Host es erlaubt.
+
+![Service -> Konfiguration: der Kartenbaum des Dashboards](screen:service-config-dashboard)
+
+![Service -> Befehle](screen:service-commands)

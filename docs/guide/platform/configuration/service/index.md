@@ -14,3 +14,7 @@ The Service page - for those whose role opens it; its tabs follow the rights.
   the logs to download or clear up to a date.
 - **Commands** - shut down or restart the machine the system runs on, each with
   a confirmation, when the host allows it.
+
+![Service -> Config: the Dashboard's tree of cards](screen:service-config-dashboard)
+
+![Service -> Commands](screen:service-commands)

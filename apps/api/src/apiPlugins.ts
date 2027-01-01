@@ -14,6 +14,7 @@ import { pool } from "./db.js";
 import { holidaysOf } from "./holidays.js";
 import { dayNotesOf } from "./dayNotes.js";
 import { resizeJpeg } from "./images.js";
+import { createStampFile, deleteStampFile, listStampFiles } from "./systemStamps.js";
 import {
   contentTypeForPart,
   extensionForMimeType,
@@ -27,6 +28,7 @@ import { onProjectMigrationsApplied } from "./extraMigrations.js";
 import type { DnpAction } from "./ai/dnpActions.js";
 import { registerDnpAction, registerTool, type Tool } from "./ai/tools.js";
 import { processStateEvents } from "./processStateEvents.js";
+import { registerLinkKind } from "./link/objects.js";
 import { timeSeries } from "./timeSeries.js";
 
 /**
@@ -120,6 +122,10 @@ export interface ApiPluginContext {
   holidaysOf: typeof holidaysOf;
   // the operational days' notes of processes (dayNotes.ts - the table `day_notes`)
   dayNotesOf: typeof dayNotesOf;
+  // the package's objects for a park's panel and for the link to another system (link/types.ts)
+  registerLinkKind: typeof registerLinkKind;
+  // the system's saved states (Service -> Database, systemStamps.ts)
+  systemStates: { list: typeof listStampFiles; save: typeof createStampFile; remove: typeof deleteStampFile };
 }
 
 const pluginContext: ApiPluginContext = {
@@ -149,6 +155,8 @@ const pluginContext: ApiPluginContext = {
   proposeConfig: proposeProcessConfig,
   holidaysOf,
   dayNotesOf,
+  registerLinkKind,
+  systemStates: { list: listStampFiles, save: createStampFile, remove: deleteStampFile },
 };
 
 interface ApiPluginSource {

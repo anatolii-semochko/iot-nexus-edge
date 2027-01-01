@@ -23,3 +23,9 @@ Simulator, der jeden von ihnen vertreten kann.
 
 Jede Liste hat dieselben Filter - Status, Gruppe, Suche nach jedem Teil eines
 Namens - und behält auf dem Smartphone die Spalten, die man zuerst sucht.
+
+![Die Knoten der Anlage](screen:nodes)
+
+![Kommunikation -> Busse](screen:communication-buses)
+
+![Der Simulator](screen:simulator)

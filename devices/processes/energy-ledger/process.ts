@@ -18,6 +18,7 @@
  *     every `saveMinutes` and when the day closes (final);
  *  4. metrics: today's record, the bridge, the KPIs.
  */
+import { arraySocMaxPct } from "../../lib/batteryLimits.ts";
 import { accountsDay, roundAccounts, type AccountConfig, type AccountsDay } from "./accounts.ts";
 import { forecastSlots, heatingModelOf, type PriceSlot } from "./forecast.ts";
 import { accuracyOf, correctionsOf, NO_CORRECTIONS, type Corrections, type Sample } from "./learning.ts";
@@ -265,7 +266,7 @@ export default function registerEnergyLedger(register: any, { apiClient, logger,
       },
       {
         socMinPct: Math.max(strategy.socMinPct, strategy.reservePct),
-        socMaxPct: strategy.socMaxPct,
+        socMaxPct: arraySocMaxPct(units, strategy.socMaxPct),
         exportAllowed: strategy.exportAllowed,
         gridChargeAllowed: strategy.gridChargeAllowed,
         maxImportKw: limits.maxImportKw ?? null,
@@ -482,7 +483,7 @@ export default function registerEnergyLedger(register: any, { apiClient, logger,
               },
               limits: {
                 socMinPct: Math.max(fs.socMinPct, fs.reservePct),
-                socMaxPct: fs.socMaxPct,
+                socMaxPct: arraySocMaxPct(units, fs.socMaxPct),
                 exportAllowed: fs.exportAllowed,
                 gridChargeAllowed: fs.gridChargeAllowed,
                 maxImportKw: lim.maxImportKw ?? null,

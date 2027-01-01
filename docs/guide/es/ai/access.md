@@ -62,3 +62,6 @@ de su propia cuenta (Conexiones y MCP).
 Los roles limitan lo que una persona - y el asistente que trabaja para ella -
 puede ver y hacer.
 
+![Los límites del control de un acuario de discos: el calentador entre 24 y 30 °C, de grado en grado; la parada sin caudal, no para la IA](screen:ai-limits)
+
+![Registros -> Propuestas de IA: qué se propuso y por qué, los valores anteriores y los nuevos, y en qué quedó](screen:ai-proposals)

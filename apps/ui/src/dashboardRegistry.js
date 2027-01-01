@@ -15,7 +15,13 @@
 //     params: (process) => [            // optional - the card's own parameters: one part of the process
 //       { key: 'nodeId', label: 'Room', required: true, hint: '...', options: [{ value: 71, label: 'Office 21' }] },
 //     ],                                // the component gets them as `params` ({ process, params })
+//     ParamsEditor,                     // optional - instead of `params`, a form of its own for them ({ process, params, onChange });
+//                                       // the component then also gets `onParams(params)` - saves them - when the person may
+//     ownTitle: true,                   // optional - under the cards it gets the card's `title` and draws it itself
+//                                       // (in its tabs' row - components/ViewTabs.jsx, the standard)
 //   })
+//
+//     help: 'energy.field',             // optional - the help's topic of the page it is on (components/help/Help.jsx)
 //
 // Without `processKind` the component is a system one (no process).
 // Avatars (2026-10-16): the custom - a DNP brings, beside its components,

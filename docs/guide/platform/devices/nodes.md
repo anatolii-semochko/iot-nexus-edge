@@ -34,6 +34,8 @@ and groups narrow the list.
 - **Position on the map** - latitude and longitude (both or none), shown in
   the popup's Map tab.
 
+![A node's settings](screen:node-settings)
+
 ## How a node is watched
 
 A node's state is its devices' - nothing of its own to count. The timing is
@@ -60,3 +62,5 @@ the expanded row shows:
 
 Lost samples are counted, not recovered: the node doesn't keep them. How many a
 node took just before its restart can't be known.
+
+![An expanded node: 18 samples lost and three restarts in 24 hours, each break with its time](screen:node-gaps)

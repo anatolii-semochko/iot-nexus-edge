@@ -26,3 +26,9 @@ Die Registerkarten:
 
 Auf jeder ein Filter nach Datum, Objekt und Text; Protokolle herunterladen
 oder löschen in Service -> Datenbank.
+
+![Die Registerkarte „Meldungen“ mit ihren Filtern: Typ, Prozess, ein Teil des Textes, von und bis](screen:logs-messages)
+
+![Die Registerkarte der KI-Vorschläge: jede Änderung mit Grund und Ergebnis](screen:ai-proposals)
+
+Etwas funktioniert nicht? Jede Meldung und was zu tun ist: [Fehler und Lösungen](../../../troubleshooting/).

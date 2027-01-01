@@ -14,6 +14,7 @@ import {
   CToastClose,
   CToaster,
 } from '@coreui/react'
+import { helpFor } from 'src/components/help/Help'
 import { api } from '../../api/client'
 import { usePersistedState } from '../../hooks/usePersistedState'
 import LiveBadge from '../devices/LiveBadge'
@@ -292,7 +293,7 @@ const ProcessesList = () => {
       </CCardHeader>
       <CCardBody>
         <CTabs activeItemKey={activeTab} onChange={setActiveTab}>
-          <CTabList variant="tabs" className="mb-3">
+          <CTabList variant="tabs" className="mb-3" {...helpFor('processes.tabs')}>
             {tabDefs.map((tab) => (
               <CTab key={tab.key} itemKey={tab.key}>
                 {tab.label}

@@ -26,3 +26,14 @@ order: 2
   Prognosegenauigkeit.
 - **Konten** - der private, betriebliche und Mieter-Verbrauch (Strom und
   Wärme), mit dem, was jeder Mieter verbrauchte und zahlen muss.
+
+![Mieter: Strom und Wärme jeder vermieteten Einheit im Monat und der Betrag](screen:ledger-tenants)
+
+## Was der Plan über einen Tag wissen muss
+
+**Notizen** auf der Tageskarte: ein vom Netzbetreiber angekündigter Ausfall,
+ein Feiertag, ein Arbeitswochenende, eine Wartung. Die Feiertage des Landes
+kommen von selbst aus dem Kalender; die KI trägt ein, was Sie ihr sagen. Eine
+Notiz ändert den Tagesplan sofort.
+
+![Die Notizen der nächsten Tage und das Formular für eine neue](screen:ledger-notes)

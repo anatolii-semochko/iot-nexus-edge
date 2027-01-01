@@ -16,3 +16,7 @@ Geräte - Kommunikation, im Reiter Ereignisse.
 
 Eine Meldung nennt ihren Prozess und führt zu ihm; die Benachrichtigungen in der
 Kopfzeile zeigen, was gerade offen ist.
+
+![Die Meldungen: Zeit, Prozess und Text; die Farbe ist die Stufe](screen:logs-messages)
+
+![Die KI-Tokens nach Tagen](screen:logs-ai-usage)

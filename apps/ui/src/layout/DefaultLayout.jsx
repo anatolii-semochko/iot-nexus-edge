@@ -24,6 +24,7 @@ import { matchPath, useLocation } from 'react-router-dom'
 import { useGuestVisits } from '../hooks/useGuestVisits'
 import { AppContent, AppSidebar, AppFooter, AppHeader } from '../components/index'
 import { AiPanelProvider } from '../components/ai/AiPanel'
+import { HelpProvider } from '../components/help/Help'
 import { routes } from '../routes'
 import { useScrollRestoration } from '../hooks/useScrollRestoration'
 
@@ -52,19 +53,21 @@ const DefaultLayout = () => {
   useScrollRestoration(scroller)
   return (
     <AiPanelProvider>
-      <AppSidebar />
-      <div className="wrapper app-shell d-flex flex-column">
-        <AppHeader bleed={bleed} scroller={scroller} />
-        <div ref={setScroller} className={`app-scroll${bleed ? ' is-bleed' : ''}`}>
-          <div
-            className={`body flex-grow-1${bleed ? ' d-flex flex-column' : ''}`}
-            style={bleed ? { minHeight: 0 } : undefined}
-          >
-            <AppContent bleed={bleed} />
+      <HelpProvider>
+        <AppSidebar />
+        <div className="wrapper app-shell d-flex flex-column">
+          <AppHeader bleed={bleed} scroller={scroller} />
+          <div ref={setScroller} className={`app-scroll${bleed ? ' is-bleed' : ''}`}>
+            <div
+              className={`body flex-grow-1${bleed ? ' d-flex flex-column' : ''}`}
+              style={bleed ? { minHeight: 0 } : undefined}
+            >
+              <AppContent bleed={bleed} />
+            </div>
+            {!bleed && <AppFooter />}
           </div>
-          {!bleed && <AppFooter />}
         </div>
-      </div>
+      </HelpProvider>
     </AiPanelProvider>
   )
 }

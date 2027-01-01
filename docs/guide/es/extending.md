@@ -9,6 +9,8 @@ sus propios paquetes (DNP), migraciones, comandos, tipos de proceso, UI y
 soporte de IA - y sobre él se puede construir otro (p. ej. un proyecto sobre
 los paquetes del acuario).
 
+![Una máquina antigua rodeada de sensores nuevos, un nodo y un panel de control](screen:pic-retrofit)
+
 ## Un proyecto nuevo
 
 ```
@@ -40,6 +42,16 @@ make up-all
 - **Soporte de IA** - el manifiesto de un paquete declara los tipos de
   trabajo de sus instancias y cuáles pueden ejecutarse por horario; sus
   prompts y herramientas.
+
+Al siguiente arranque el paquete aparece en la Biblioteca: la descripción, la
+documentación y los datos técnicos salen de sus propios archivos.
+
+![Un paquete abierto en la Biblioteca: el resumen, la documentación, la compatibilidad y los datos técnicos](screen:library-package)
+
+Un tipo de proceso nuevo también recibe allí su botón para añadirlo; el
+formulario de abajo es el de la plantilla `example-threshold-monitor`.
+
+![El formulario que añade un proceso: el nombre, el grupo, el tipo y los ajustes](screen:library-add-process)
 
 ## Traducciones
 

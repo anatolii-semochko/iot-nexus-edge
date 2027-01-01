@@ -16,12 +16,16 @@ unit), and nodes and devices can be put in **groups** for the business view
 Every device has a value, a time it was read, and - for the ones you can
 command - a target. A reading older than its device's limit is **overdue**.
 
+![The Nodes page: each node, its type and how many of its devices answer](screen:nodes)
+
 ## The bus and the gateway
 
 Nodes talk over a physical bus (CAN today, MQTT for network nodes). A single
 gateway - EdgeX Foundry with the Rasbora device-service - turns every bus
 into the same model, so the rest of the system never cares which wire a value
 came on. Adding a bus is adding a transport package.
+
+![One bus: the controller on the left, a node under every tank, one cable for all](screen:pic-bus)
 
 ## Physical and simulated
 
@@ -43,11 +47,15 @@ warming.
 forbidden (heating and cooling the same zone) is refused before it reaches the
 hardware - whoever asks.
 
+![The Processes page: the state, the power and the settings of every process](screen:processes)
+
 ## The Library
 
 Packages of devices, nodes and processes - **DNP**. The Library page lists the
 installed ones with their documentation. A system is composed from them; a
 target project adds its own packages without changing the core.
+
+![The Library: the node types, with a button that adds one to the system](screen:library-nodes)
 
 ## Warnings, errors and messages (WEM)
 
@@ -56,8 +64,12 @@ Processes and devices raise **warnings** and **errors**, and post
 the LEDs on an operator's node, the groups decide who sees them. The header's
 icons show the active ones; Logs keeps the history.
 
+![The notification centre: the active errors, each with the process that raised it](screen:notifications-errors)
+
 ## Data
 
 Every value can be logged into time series (by period, on change, with a
 deadband), aggregated per hour and day for long charts. Commands and changes
 are logged with their author - a person, a process, the AI.
+
+![A unit's popup: its values now and their history](screen:common-unit-popup)

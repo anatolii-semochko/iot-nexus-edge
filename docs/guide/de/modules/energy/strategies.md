@@ -27,3 +27,21 @@ Ihr Annehmen, je nach KI-Zugriffsstufe des Ledgers (Auto / Confirm / Off).
 Der Plan wird alle paar Minuten neu erstellt, bei neuen Preisen, bei
 geänderten Tagesnotizen und wenn die Batterieladung vom Plan abweicht.
 
+## Der Plan auf dem Bildschirm
+
+Energy Ledger -> **Plan**: die Preise, die erwartete Erzeugung und der
+Verbrauch, wann die Batterien laden und entladen, ihr Ladestand. Darunter jede
+Strategie, für dieselben Stunden gerechnet: was der Tag kosten würde, der
+Bezug, die Spitze, der tiefste Ladestand. Hier wählen Sie auch zwischen fest,
+vorgeschlagen und ähnlichen Tagen.
+
+![Der Plan für die nächsten Stunden und die fünf Strategien im Vergleich](screen:ledger-plan)
+
+## Die Einstellungen
+
+Prozesse -> Energy Ledger -> die Einstellungen: die Reserve für einen Ausfall,
+ob Verkauf und Laden aus dem Netz erlaubt sind, die Höhe der Reserve, die
+Spitzengrenze, der Mindestpreis für den Verkauf, wie oft der Plan neu entsteht,
+der Verschleiß der Batterien in Cent je kWh, das Land der Feiertage.
+
+![Die Einstellungen des Energy Ledger](screen:config-ledger)

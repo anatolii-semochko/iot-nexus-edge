@@ -17,6 +17,7 @@ processTypeRegistry.registerSettingsSection('energy-ledger', LedgerSettingsSecti
 
 dashboardRegistry.registerComponent({
   key: 'energyLedger.scene',
+  help: 'energy.ledger',
   // draws the page's title itself, its data beside it (the Dashboard's pageTitle prop)
   ownTitle: true,
   title: t('Energy Ledger'),

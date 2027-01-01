@@ -16,3 +16,5 @@ order: 1
 
 A conversation keeps its tokens and its cost (Logs -> AI usage); a person sees
 only the conversations of the assistants their role opens.
+
+![The work types of one instance, and the list of the earlier conversations on the left](screen:ai-work-types)

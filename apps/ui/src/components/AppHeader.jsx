@@ -46,6 +46,7 @@ import { SIMULATION_BADGE } from '../appEnv'
 import { AppHeaderDropdown } from './header/index'
 import NotificationCenter from './header/NotificationCenter'
 import SystemTickIndicator from './header/SystemTickIndicator'
+import { HeaderHelp } from './help/Help'
 import LanguageSelector from './header/LanguageSelector'
 import { useTranslation } from 'react-i18next'
 
@@ -154,6 +155,7 @@ const AppHeader = ({ bleed = false, scroller = null }) => {
               <NotificationCenter />
             </li>
           )}
+          <HeaderHelp />
           <li className="nav-item py-1 d-none d-sm-block">
             <div className="vr h-100 mx-2 text-body text-opacity-75"></div>
           </li>

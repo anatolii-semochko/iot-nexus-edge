@@ -97,6 +97,16 @@ export async function streamAiMessage(conversationId, text, onEvent) {
   }
 }
 
+/**
+ * A remote system's process (api routes/fleet.ts) as an id the forms use like any other: its two writes - config and
+ * commands - go to the queue of that system instead of a process here.
+ */
+export const remoteProcessId = (systemId, processId) => `remote:${systemId}:${processId}`
+const processPath = (id) => {
+  const [, systemId, processId] = String(id).match(/^remote:(\d+):(\d+)$/) ?? []
+  return systemId ? `/fleet/systems/${systemId}/processes/${processId}` : `/processes/${id}`
+}
+
 export const api = {
   listNodes: () => request('/nodes'),
   getNode: (id) => request(`/nodes/${id}`),
@@ -202,7 +212,7 @@ export const api = {
   // Processes (AGENTS.md section 10 - orchestration).
   listProcesses: () => request('/processes'),
   setProcessConfig: (id, config) =>
-    request(`/processes/${id}/config`, { method: 'PATCH', body: JSON.stringify(config) }),
+    request(`${processPath(id)}/config`, { method: 'PATCH', body: JSON.stringify(config) }),
   // whom the process acts for (null - none; the people's administrator only)
   setProcessActsAs: (id, userId) =>
     request(`/processes/${id}/acts-as`, { method: 'PUT', body: JSON.stringify({ userId }) }),
@@ -306,7 +316,7 @@ export const api = {
   // A one-shot command to a process (a calibration start, a replacement
   // done, a test) - kept out of its config (api routes/processes.ts).
   sendProcessCommand: (id, action, params = {}) =>
-    request(`/processes/${id}/commands`, {
+    request(`${processPath(id)}/commands`, {
       method: 'POST',
       body: JSON.stringify({ action, params }),
     }),
@@ -622,6 +632,26 @@ export const api = {
     return request('/profile/avatar', { method: 'POST', body: formData })
   },
   deleteProfileAvatar: () => request('/profile/avatar', { method: 'DELETE' }),
+  // notifications (docs/NOTIFICATIONS.md, apps/api/src/routes/notify.ts): the problems, one's own, the channels
+  listProblems: () => request('/notify/problems'),
+  takeProblem: (id, take) =>
+    request(`/notify/problems/${id}/take`, { method: 'POST', body: JSON.stringify({ take }) }),
+  getMyNotifications: () => request('/notify/me'),
+  updateMyNotifications: (data) =>
+    request('/notify/me', { method: 'PUT', body: JSON.stringify(data) }),
+  testMyNotifications: () => request('/notify/me/test', { method: 'POST' }),
+  linkTelegram: () => request('/notify/me/telegram', { method: 'POST' }),
+  unlinkTelegram: () => request('/notify/me/telegram', { method: 'DELETE' }),
+  getNotifyChannels: () => request('/notify/channels'),
+  createNotifyChannel: (data) =>
+    request('/notify/channels', { method: 'POST', body: JSON.stringify(data) }),
+  updateNotifyChannel: (id, data) =>
+    request(`/notify/channels/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteNotifyChannel: (id) => request(`/notify/channels/${id}`, { method: 'DELETE' }),
+  testNotifyChannel: (id) => request(`/notify/channels/${id}/test`, { method: 'POST' }),
+  updateNotifySettings: (data) =>
+    request('/notify/settings', { method: 'PUT', body: JSON.stringify(data) }),
+  listNotifyDeliveries: () => request('/notify/deliveries'),
   // Service->Commands (admin-only server-side - see apps/api/src/routes/service.ts).
   listSystemCommands: () => request('/service/commands'),
   runSystemCommand: (id) => request(`/service/commands/${id}/run`, { method: 'POST' }),

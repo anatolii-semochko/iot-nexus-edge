@@ -9,6 +9,8 @@ sensores y los actuadores con los que el sistema los ve y los maneja, y un nodo
 que habla por ellos. El camino es el mismo para una máquina que para una
 instalación entera.
 
+![Una máquina antigua rodeada de sensores nuevos, un nodo y un panel de control](screen:pic-retrofit)
+
 ## El camino, en cinco pasos
 
 1. **Su tipo en la Biblioteca.** Cada nodo y cada dispositivo tiene un tipo: lo
@@ -40,6 +42,16 @@ instalación entera.
 Los pasos 2 y 3 los puede hacer el asistente de IA: describa el equipo y él
 propone los nodos, los dispositivos y los procesos (Instalar); una persona los
 acepta en Registros -> Propuestas de IA.
+
+Los pasos 2 a 5 en la pantalla:
+
+![Paso 2: un nodo nuevo, su nombre y los dispositivos que lleva](screen:library-add-node)
+
+![Paso 3: un proceso nuevo, su nombre, su grupo y sus ajustes](screen:library-add-process)
+
+![Paso 4: el simulador, con los valores del modelo, los fallos que se pueden activar y lo que haría una persona](screen:simulator-tank)
+
+![Paso 5: la conexión de un dispositivo, con el bus, la dirección y los registros del real](screen:device-connection)
 
 ## Lo que recibe la máquina
 

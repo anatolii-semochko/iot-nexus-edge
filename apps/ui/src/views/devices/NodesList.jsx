@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { helpFor } from 'src/components/help/Help'
 import { simulationTint, useHideSimulation } from '../../presentation'
 import {
   CAlert,
@@ -312,7 +313,7 @@ const NodesList = () => {
             ) : (
               <>
                 <CTable responsive>
-                  <CTableHead>
+                  <CTableHead {...helpFor('nodes.list')}>
                     <CTableRow>
                       <CTableHeaderCell scope="col">{t('Status')}</CTableHeaderCell>
                       <CTableHeaderCell scope="col" className={WIDE_ONLY}></CTableHeaderCell>

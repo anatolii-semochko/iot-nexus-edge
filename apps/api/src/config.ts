@@ -63,6 +63,28 @@ export const config = {
   // kept this many days (0 - forever).
   nodeSamplesPollMs: Number(process.env.NODE_SAMPLES_POLL_MS ?? 10000),
   nodeSampleGapsRetentionDays: Number(process.env.NODE_SAMPLE_GAPS_RETENTION_DAYS ?? 90),
+  // The link to another system (docs/LINK.md, link/): set LINK_URL (".../api/link/v1/report") and LINK_TOKEN and this one
+  // reports its objects there; LINK_USER - the local account whose rights the changes coming back use (none - view only).
+  link: {
+    url: process.env.LINK_URL || null,
+    token: process.env.LINK_TOKEN || null,
+    user: process.env.LINK_USER || null,
+    name: process.env.LINK_NAME || process.env.PROJECT_NAME || "Rasbora",
+    intervalMs: Number(process.env.LINK_INTERVAL_MS ?? 30000),
+    maxPauseMs: Number(process.env.LINK_MAX_PAUSE_MS ?? 300000),
+    maxReportBytes: Number(process.env.LINK_MAX_REPORT_BYTES ?? 4194304),
+  },
+  // Notifications outside the interface (docs/NOTIFICATIONS.md, notify/). NOTIFY_SEND=off - nothing leaves this system:
+  // the messages are made and listed as "held" (the public demo, a test copy of a working system).
+  notify: {
+    send: process.env.NOTIFY_SEND !== "off",
+    name: process.env.PROJECT_NAME || "Rasbora",
+    timeoutMs: Number(process.env.NOTIFY_TIMEOUT_MS ?? 15000),
+    telegramUrl: process.env.TELEGRAM_API_URL || "https://api.telegram.org",
+    keepDays: Number(process.env.NOTIFY_KEEP_DAYS ?? 90),
+    localesDir: process.env.NOTIFY_LOCALES_DIR ?? "/workspace/apps/api/locales",
+    coreLocalesDir: process.env.CORE_LOCALES_DIR ?? "/workspace/locales-core",
+  },
   postgres: {
     host: required("POSTGRES_HOST"),
     port: Number(process.env.POSTGRES_PORT ?? 5432),

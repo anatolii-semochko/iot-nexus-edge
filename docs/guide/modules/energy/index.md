@@ -37,6 +37,39 @@ The controls (for those allowed to control):
 
 The field's settings - Processes -> Energy Field -> the settings button: the groups (generation or batteries) and which unit is in which; the batteries' charge bands (good from, fair from, the lowest and the highest charge); the critical states drawn red on the scene (over the plan by % or kW, over a rating). The strategy - on the field's panel (Auto / Manual / Island, the reserve); a unit's yield factor - in its popup on the scene.
 
+## The batteries' wear
+
+**Wear and use**, beside the batteries' charge on the scene, puts the units side by side; a battery's own popup has the same
+in its **Wear** tab.
+
+| Figure | What it says |
+|---|---|
+| Full cycles | the energy the battery has given, in its full charges, out of the number its maker promises |
+| Real capacity | what the battery really stores, against its nameplate - measured from its power and charge |
+| Round-trip efficiency | how much of the energy put in comes back |
+| Left to replacement | by the cycles, at the present use. The battery's age may shorten it |
+
+The capacity and the efficiency appear when the battery has charged and discharged by 25 % - usually in a day or two; the time
+left - after three days. If the battery worked before Rasbora, write its earlier cycles in the field's settings
+(**Each battery's own**).
+
+Rasbora warns when a battery is down to 70 % of its capacity, is 10 % behind the others, loses noticeably more than they do, or
+is hotter than 45 °C.
+
+### How the batteries share the work
+
+| Way | How it works | When it suits |
+|---|---|---|
+| Balanced | every battery works by the energy it holds | the usual choice |
+| Even wear | the less worn work more | all the batteries are to be replaced together |
+| Spare the weak | the stronger work more | an old battery should last longer |
+| The weak first | the older work more | their replacement is already planned |
+
+The choice is on the energy scene, **Wear and use**, for those allowed to control; it stays until changed. The AI assistant can propose another way, by the permissions you gave it.
+
+The total power stays as planned; only each battery's part changes. The difference is largest on part cycles. If the
+batteries go from full to the reserve every day, it is smaller: the energy of all of them is needed anyway.
+
 ## Day notes
 
 Notes tell the plan about the day: a public holiday or a working weekend (the

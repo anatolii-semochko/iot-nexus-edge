@@ -27,3 +27,21 @@ aceptación, según el nivel de acceso de IA del Ledger (Auto / Confirm / Off).
 El plan se rehace cada pocos minutos, con precios nuevos, al cambiar las
 notas del día y cuando la carga de las baterías se aleja del plan.
 
+## El plan en la pantalla
+
+Energy Ledger -> **Plan**: los precios, la generación y el consumo previstos,
+cuándo se cargan y se descargan las baterías y su nivel. Debajo, cada
+estrategia calculada para las mismas horas: lo que costaría el día, la
+importación, el pico, la carga más baja. Aquí también se elige entre fija,
+propuesta y días similares.
+
+![El plan de las próximas horas y las cinco estrategias comparadas](screen:ledger-plan)
+
+## Los ajustes
+
+Procesos -> Energy Ledger -> el botón de ajustes: la reserva para un corte, si
+se permite vender y cargar desde la red, el nivel de reserva, el límite de
+pico, el precio mínimo de venta, cada cuánto se rehace el plan, el desgaste de
+las baterías en céntimos por kWh, el país de los festivos.
+
+![Los ajustes del Energy Ledger](screen:config-ledger)

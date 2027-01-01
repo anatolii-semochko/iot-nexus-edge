@@ -43,6 +43,39 @@ máxima); los estados críticos, en rojo en la escena (sobre el plan en % o kW,
 sobre el nominal). La estrategia, en el panel del campo (Auto / Manual / Isla,
 la reserva); el factor de rendimiento de una unidad, en su ventana de la escena.
 
+## El desgaste de las baterías
+
+**Desgaste y uso**, junto a la carga de las baterías en la escena, las muestra una al lado de otra. Lo mismo sobre una sola
+batería está en su ventana, en la pestaña **Desgaste**.
+
+| Dato | Qué indica |
+|---|---|
+| Ciclos completos | la energía entregada, en cargas completas, sobre los ciclos que indica el fabricante |
+| Capacidad real | lo que la batería almacena de verdad frente a la nominal, medido con la potencia y la carga |
+| Eficiencia de ida y vuelta | cuánta de la energía cargada se recupera |
+| Hasta el cambio | según los ciclos, con el uso actual. La edad de la batería puede acortarlo |
+
+La capacidad y la eficiencia aparecen cuando la batería se ha cargado y descargado un 25 %, normalmente en uno o dos días; el
+tiempo hasta el cambio, a los tres días. Si la batería ya funcionaba antes de Rasbora, escriba sus ciclos anteriores en los
+ajustes (**Propio de cada batería**).
+
+Rasbora avisa cuando a una batería le queda el 70 % de su capacidad, va un 10 % por detrás de las demás, pierde bastante más
+energía que ellas o supera los 45 °C.
+
+### Cómo se reparten el trabajo las baterías
+
+| Modo | Cómo funciona | Cuándo conviene |
+|---|---|---|
+| Equilibrado | cada batería trabaja según la energía que tiene | la opción habitual |
+| Desgaste uniforme | las menos gastadas trabajan más | se quieren cambiar todas a la vez |
+| Cuidar las débiles | las más fuertes trabajan más | una batería vieja debe durar más |
+| Primero las débiles | las más viejas trabajan más | su cambio ya está previsto |
+
+Se elige en la escena de energía, en **Desgaste y uso**; hace falta permiso de control. El modo sigue activo hasta que se cambie. El asistente de IA puede proponer otro, según los permisos que usted le dé.
+
+La potencia total sigue el plan; solo cambia la parte de cada batería. La diferencia es mayor en ciclos parciales. Si las
+baterías pasan cada día de llenas a la reserva, es menor: hace falta la energía de todas.
+
 ## Notas del día
 
 Las notas cuentan al plan cómo es el día: un festivo o un fin de semana

@@ -12,10 +12,10 @@ const t = packageT('weather-control')
 export const skyOf = ({ radiation = 0, cloudPct = 0, isDay = true }) =>
   !isDay
     ? 'night'
-    : radiation < 40
-      ? 'dusk'
-      : cloudPct > 75
-        ? 'cloud'
+    : cloudPct > 75
+      ? 'cloud'
+      : radiation < 40
+        ? 'dusk'
         : cloudPct > 30
           ? 'partly'
           : 'sun'

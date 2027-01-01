@@ -17,3 +17,8 @@ cada mes (el día), cada año; la hora. La lista: la próxima y la última
 ejecución, **Ejecutar ahora**, **Eliminar**. Una instancia sin conexión se salta
 sus ejecuciones, y el calendario lo indica. Los tokens de las ejecuciones cuentan
 en Registros -> Uso de la IA como "Programaciones".
+
+Una ejecución terminada es una conversación normal: qué herramientas usó, qué
+encontró, qué aconseja; y puede seguir preguntando desde ahí.
+
+![Una ejecución terminada del plan del día: las herramientas usadas, el resumen y los detalles](screen:ai-conversation)

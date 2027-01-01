@@ -33,6 +33,9 @@ export function useCan() {
   return useCallback((permission, entity) => canWith(access, permission, entity), [access])
 }
 
+/** The signed-in person (/auth/me) - for a package, which has no store of its own. */
+export const useMe = () => useSelector((state) => state.user)
+
 /** Whether any of `permissions` is held (a menu entry several permissions open). */
 export const canAny = (access, permissions) =>
   !permissions || permissions.length === 0 || permissions.some((p) => canWith(access, p))
@@ -51,6 +54,7 @@ export const SECTION_PERMISSIONS = {
   '/communication': ['devices.view'],
   '/live-events': ['devices.view'],
   '/logs': ['logs.view'],
+  '/notifications': ['processes.view'],
   '/library': ['library.view'],
   '/users': ['users.view', 'users.manage'],
   '/service': [
@@ -62,6 +66,7 @@ export const SECTION_PERMISSIONS = {
     'service.database.clear-logs',
     'service.system',
     'service.dnp',
+    'service.notify',
   ],
 }
 
@@ -81,6 +86,9 @@ export const pageShown = (access, path) => !access?.pages || access.pages.includ
 /** Whether a page opens: the role shows it and the rights let it. */
 export const canOpen = (access, path) =>
   pageShown(access, path) && canAny(access, permissionsForPath(path))
+
+/** `canOpen` for a package's link to a page (it has no store of its own). */
+export const useCanOpen = (path) => useSelector((state) => canOpen(state.access, path))
 
 /** The header's messages (the notification centre) - a page key of their own. */
 export const MESSAGES_PAGE = '/messages'

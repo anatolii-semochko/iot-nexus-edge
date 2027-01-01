@@ -17,3 +17,9 @@ Tage), jeden Monat (der Tag), jedes Jahr; die Uhrzeit. Die Liste: die nächste u
 die letzte Ausführung, **Jetzt ausführen**, **Löschen**. Eine Instanz ohne
 Verbindung überspringt ihre Ausführungen - der Kalender sagt es. Die Tokens der
 Ausführungen zählen unter Protokolle -> KI-Verbrauch als "Zeitpläne".
+
+Ein fertiger Lauf ist eine gewöhnliche Unterhaltung: welche Werkzeuge er
+benutzt hat, was er gefunden hat, was er rät - und Sie können dort
+weiterfragen.
+
+![Ein fertiger Lauf des Tagesplans: die benutzten Werkzeuge, die Zusammenfassung und die Einzelheiten](screen:ai-conversation)

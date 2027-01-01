@@ -15,3 +15,7 @@ Hintergrund und Rahmen (siehe [das Dashboard](../../../dashboard/)).
 **AI** - die Modellverbindungen, die Zugriffsstufen der Instanzen, der
 Kalender der geplanten Ausführungen, die MCP-Tokens (siehe
 [den KI-Assistenten](../../../../ai/)).
+
+![Eine Karte des Dashboards in ihrem Formular](screen:dashboard-card-form)
+
+![Eine neue Modellverbindung](screen:ai-connection)

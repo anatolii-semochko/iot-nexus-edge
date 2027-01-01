@@ -29,7 +29,32 @@
     "path": "/dashboard?at=Energy/Energy%20Ledger",
     "waitMs": 3000,
     "guest": "admin",
-    "steps": [{ "click": "Month" }, { "wait": 2500 }, { "click": "‹" }, { "wait": 1500 }, { "click": "‹" }, { "wait": 1500 }, { "click": "‹" }, { "wait": 2500 }],
+    "steps": [
+      {
+        "click": "Month"
+      },
+      {
+        "wait": 2500
+      },
+      {
+        "click": "‹"
+      },
+      {
+        "wait": 1500
+      },
+      {
+        "click": "‹"
+      },
+      {
+        "wait": 1500
+      },
+      {
+        "click": "‹"
+      },
+      {
+        "wait": 2500
+      }
+    ],
     "js": "window.scrollTo(0, 290)"
   },
   {
@@ -94,10 +119,18 @@
     "path": "/communication?tab=buses",
     "waitMs": 4000,
     "steps": [
-      { "js": "(() => { const row = [...document.querySelectorAll('tr')].find((r) => r.textContent.includes('Shop CAN bus')); row?.querySelector('button[aria-label=\"Expand\"]')?.click(); })()" },
-      { "wait": 2500 },
-      { "js": "[...document.querySelectorAll('tr')].find((r) => r.textContent.includes('Shop CAN bus'))?.scrollIntoView({ block: 'start' })" },
-      { "wait": 500 }
+      {
+        "js": "(() => { const row = [...document.querySelectorAll('tr')].find((r) => r.textContent.includes('Shop CAN bus')); row?.querySelector('button[aria-label=\"Expand\"]')?.click(); })()"
+      },
+      {
+        "wait": 2500
+      },
+      {
+        "js": "[...document.querySelectorAll('tr')].find((r) => r.textContent.includes('Shop CAN bus'))?.scrollIntoView({ block: 'start' })"
+      },
+      {
+        "wait": 500
+      }
     ]
   },
   {
@@ -228,8 +261,8 @@
   {
     "name": "common-checklist",
     "path": "/users",
-      "width": 1440,
-      "height": 1250,
+    "width": 1440,
+    "height": 1250,
     "steps": [
       {
         "wait": 1000
@@ -568,5 +601,526 @@
     ],
     "clip": ".modal-content",
     "clipLast": true
+  },
+  {
+    "name": "login",
+    "path": "/login",
+    "guest": "none",
+    "width": 1100,
+    "height": 640
+  },
+  {
+    "name": "user-menu",
+    "path": "/dashboard",
+    "steps": [
+      {
+        "js": "document.querySelector('.header-nav .avatar, header .avatar')?.closest('.dropdown-toggle,a,button')?.click()"
+      }
+    ],
+    "height": 620,
+    "js": "[...document.querySelectorAll('.dropdown-menu *')].filter(e=>!e.children.length&&/127\\.0\\.0\\.1/.test(e.textContent)).forEach(e=>{e.textContent='rasbora.org'});[...document.querySelectorAll('.dropdown-menu a')].forEach(a=>a.childNodes.forEach(n=>{if(n.nodeType===3&&/127\\.0/.test(n.data))n.data=' rasbora.org'}))"
+  },
+  {
+    "name": "user-form",
+    "path": "/users",
+    "steps": [
+      {
+        "click": "Add user"
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 1240
+  },
+  {
+    "name": "role-sections",
+    "path": "/users",
+    "steps": [
+      {
+        "click": "Roles"
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/Energy operator/.test(t.textContent));const b=r&&[...r.querySelectorAll('button')].find(b=>b.textContent.trim()==='Edit');b&&b.click()})()"
+      },
+      {
+        "wait": 1000
+      },
+      {
+        "click": "Sections"
+      }
+    ],
+    "clip": ".modal-content"
+  },
+  {
+    "name": "role-objects",
+    "path": "/users",
+    "steps": [
+      {
+        "click": "Roles"
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/Energy operator/.test(t.textContent));const b=r&&[...r.querySelectorAll('button')].find(b=>b.textContent.trim()==='Edit');b&&b.click()})()"
+      },
+      {
+        "wait": 1000
+      },
+      {
+        "click": "Objects"
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 1100
+  },
+  {
+    "name": "role-pages",
+    "path": "/users",
+    "steps": [
+      {
+        "click": "Roles"
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/Energy operator/.test(t.textContent));const b=r&&[...r.querySelectorAll('button')].find(b=>b.textContent.trim()==='Edit');b&&b.click()})()"
+      },
+      {
+        "wait": 1000
+      },
+      {
+        "click": "Pages"
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 1000
+  },
+  {
+    "name": "ai-work-types",
+    "path": "/ai-assistant",
+    "steps": [
+      {
+        "click": "Energy Ledger"
+      }
+    ]
+  },
+  {
+    "name": "ai-conversation",
+    "path": "/dashboard/15",
+    "steps": [
+      {
+        "click": "details"
+      },
+      {
+        "wait": 1500
+      }
+    ]
+  },
+  {
+    "name": "ai-connection",
+    "path": "/service",
+    "steps": [
+      {
+        "click": "AI"
+      },
+      {
+        "click": "+ Connection"
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 1000
+  },
+  {
+    "name": "ai-limits",
+    "path": "/service",
+    "steps": [
+      {
+        "click": "AI"
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/Discus Tank Control/.test(t.textContent));const b=r&&[...r.querySelectorAll('button')].find(b=>b.textContent.trim()==='Limits');b&&b.click()})()"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 1000
+  },
+  {
+    "name": "mcp-token",
+    "path": "/service",
+    "steps": [
+      {
+        "click": "AI"
+      },
+      {
+        "click": "+ Token"
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 1000
+  },
+  {
+    "name": "ai-proposals",
+    "path": "/logs",
+    "steps": [
+      {
+        "click": "AI Proposals"
+      },
+      {
+        "wait": 1000
+      }
+    ],
+    "js": "(()=>{const e=[...document.querySelectorAll('.app-scroll *, main *, body *')].filter(e=>/^(Config|Control)?\\s*Energy Ledger: change strategy/.test(e.textContent.trim())&&e.children.length<6).pop();e&&e.scrollIntoView({block:'start'});const s=document.querySelector('.app-scroll');if(s)s.scrollTop-=150;else window.scrollBy(0,-150)})()"
+  },
+  {
+    "name": "logs-messages",
+    "path": "/logs",
+    "steps": [
+      {
+        "js": "[...document.querySelectorAll('.nav-link')].filter(e=>e.textContent.trim()==='Messages'&&!e.closest('.sidebar,header')).pop()?.click()"
+      },
+      {
+        "wait": 1500
+      }
+    ]
+  },
+  {
+    "name": "library-nodes",
+    "path": "/library",
+    "steps": [
+      {
+        "js": "[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Nodes')?.click()"
+      },
+      {
+        "wait": 1200
+      }
+    ]
+  },
+  {
+    "name": "library-package",
+    "path": "/library",
+    "steps": [
+      {
+        "js": "[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Nodes')?.click()"
+      },
+      {
+        "wait": 1200
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/^Air Compressor/.test(t.textContent));const b=r&&[...r.querySelectorAll('button')].find(b=>new RegExp('^.*expand','i').test(b.title+' '+b.getAttribute('aria-label')));b&&b.click()})()"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "js": "[...document.querySelectorAll('tbody tr')].find(t=>/^Air Compressor/.test(t.textContent))?.scrollIntoView()"
+  },
+  {
+    "name": "library-add-node",
+    "path": "/library",
+    "steps": [
+      {
+        "js": "[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Nodes')?.click()"
+      },
+      {
+        "wait": 1200
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/^Aquarium Control/.test(t.textContent));const b=r&&[...r.querySelectorAll('button')].find(b=>/^Add node/.test(b.textContent.trim()));b&&b.click()})()"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 1100
+  },
+  {
+    "name": "library-add-process",
+    "path": "/library",
+    "steps": [
+      {
+        "js": "[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Processes')?.click()"
+      },
+      {
+        "wait": 1200
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/^Example Threshold|^Threshold|^Weather/.test(t.textContent));const b=r&&[...r.querySelectorAll('button')].find(b=>/^Add process/.test(b.textContent.trim()));b&&b.click()})()"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 1100
+  },
+  {
+    "name": "node-settings",
+    "path": "/nodes",
+    "steps": [
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/Air compressor/.test(t.textContent));const b=r&&[...r.querySelectorAll('button')].find(b=>new RegExp('settings','i').test(b.title+' '+b.getAttribute('aria-label')));b&&b.click()})()"
+      },
+      {
+        "wait": 1200
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 1000
+  },
+  {
+    "name": "node-gaps",
+    "path": "/nodes",
+    "steps": [
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/Air compressor/.test(t.textContent));const b=r&&[...r.querySelectorAll('button')].find(b=>new RegExp('^.*expand','i').test(b.title+' '+b.getAttribute('aria-label')));b&&b.click()})()"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "height": 640
+  },
+  {
+    "name": "simulator-tank",
+    "path": "/simulator",
+    "steps": [
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/Planted Aquascape Sim/.test(t.textContent));const b=r&&[...r.querySelectorAll('button')].find(b=>new RegExp('^.*expand','i').test(b.title+' '+b.getAttribute('aria-label')));b&&b.click()})()"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "height": 1100
+  },
+  {
+    "name": "notifications-errors",
+    "path": "/dashboard",
+    "steps": [
+      {
+        "js": "[...document.querySelectorAll('a,button,.nav-link')].find(b=>/unread errors/.test(b.textContent))?.click()"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 700
+  },
+  {
+    "name": "state-save",
+    "path": "/service",
+    "steps": [
+      {
+        "click": "Database"
+      },
+      {
+        "click": "Save State"
+      }
+    ],
+    "clip": ".modal-content"
+  },
+  {
+    "name": "logs-clear",
+    "path": "/service",
+    "steps": [
+      {
+        "click": "Database"
+      },
+      {
+        "click": "Clear Logs"
+      },
+      {
+        "wait": 1000
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 1000
+  },
+  {
+    "name": "ledger-plan",
+    "path": "/dashboard/15",
+    "steps": [
+      {
+        "click": "Plan"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "height": 1100,
+    "js": "document.querySelector('.app-scroll')?.scrollTo(0,250)"
+  },
+  {
+    "name": "ledger-tenants",
+    "path": "/dashboard/15",
+    "steps": [
+      {
+        "click": "Tenants"
+      },
+      {
+        "wait": 2000
+      }
+    ],
+    "height": 1000,
+    "js": "document.querySelector('.app-scroll')?.scrollTo(0,250)"
+  },
+  {
+    "name": "ledger-notes",
+    "path": "/dashboard/15",
+    "steps": [
+      {
+        "click": "Notes"
+      },
+      {
+        "wait": 1000
+      }
+    ],
+    "clip": ".modal-content"
+  },
+  {
+    "name": "config-ledger",
+    "path": "/processes",
+    "steps": [
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/Energy Ledger/.test(t.textContent));const b=r&&[...r.querySelectorAll('button')].find(b=>new RegExp('settings','i').test(b.title+' '+b.getAttribute('aria-label')));b&&b.click()})()"
+      },
+      {
+        "wait": 2000
+      }
+    ],
+    "clip": ".modal-content",
+    "height": 1500
+  },
+  {
+    "name": "weather-forecast",
+    "path": "/dashboard/5",
+    "waitMs": 3000,
+    "height": 1100,
+    "js": "document.querySelector('.app-scroll')?.scrollTo(0,430);window.scrollTo(0,430)"
+  },
+  {
+    "name": "first-dashboard",
+    "path": "/dashboard",
+    "manual": true,
+    "height": 560
+  },
+  {
+    "name": "first-process",
+    "path": "/library",
+    "manual": true,
+    "clip": ".modal-content",
+    "height": 1000,
+    "steps": [
+      {
+        "js": "[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Processes')?.click()"
+      },
+      {
+        "wait": 1200
+      },
+      {
+        "js": "(()=>{const set=(i,v)=>{const p=i.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(i,v);i.dispatchEvent(new Event(i.tagName==='SELECT'?'change':'input',{bubbles:true}))};set([...document.querySelectorAll('input')].find(i=>/Search processes/.test(i.placeholder)),'weather control')})()"
+      },
+      {
+        "wait": 1200
+      },
+      {
+        "js": "[...document.querySelectorAll('button')].filter(e=>/^Add process/.test(e.textContent.trim())).pop().click()"
+      },
+      {
+        "js": "(()=>{const set=(i,v)=>{const p=i.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(i,v);i.dispatchEvent(new Event(i.tagName==='SELECT'?'change':'input',{bubbles:true}))};const s=document.querySelector('.modal.show select');set(s,[...s.options].find(o=>o.text==='System').value)})()"
+      }
+    ]
+  },
+  {
+    "name": "first-settings",
+    "path": "/processes",
+    "manual": true,
+    "clip": ".modal-content",
+    "height": 1400,
+    "steps": [
+      {
+        "wait": 1000
+      },
+      {
+        "js": "(()=>{const r=[...document.querySelectorAll('tbody tr')].find(t=>/Weather/.test(t.textContent));[...r.querySelectorAll('button')].find(b=>/settings/i.test(b.title+b.getAttribute('aria-label'))).click()})()"
+      },
+      {
+        "click": "Configuration"
+      }
+    ]
+  },
+  {
+    "name": "first-card",
+    "path": "/service",
+    "manual": true,
+    "clip": ".modal-content",
+    "height": 760,
+    "steps": [
+      {
+        "js": "[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Component')?.click()"
+      },
+      {
+        "js": "(()=>{const set=(i,v)=>{const p=i.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(i,v);i.dispatchEvent(new Event(i.tagName==='SELECT'?'change':'input',{bubbles:true}))};const m=document.querySelector('.modal.show');set([...m.querySelectorAll('input')].find(i=>i.type!=='checkbox'),'Weather');const s=m.querySelector('select');set(s,[...s.options].find(o=>/^Weather/.test(o.text)).value)})()"
+      }
+    ]
+  },
+  {
+    "name": "first-result",
+    "path": "/dashboard",
+    "manual": true,
+    "height": 1000,
+    "waitMs": 4000
+  },
+  {
+    "name": "help",
+    "path": "/nodes",
+    "guest": "admin",
+    "waitMs": 2500,
+    "steps": [
+      {
+        "js": "document.querySelector('.help-button')?.click()"
+      },
+      {
+        "wait": 1200
+      }
+    ]
+  },
+  {
+    "name": "notifications-page",
+    "path": "/notifications",
+    "waitMs": 2500
+  },
+  {
+    "name": "notifications-mine",
+    "path": "/notifications",
+    "waitMs": 2000,
+    "height": 1000,
+    "steps": [
+      {
+        "click": "What to tell me"
+      },
+      {
+        "wait": 1500
+      },
+      {
+        "js": "document.querySelector('[aria-label=\"Tell me about problems\"]')?.click()"
+      },
+      {
+        "wait": 800
+      }
+    ]
+  },
+  {
+    "name": "notifications-settings",
+    "path": "/service",
+    "height": 1200,
+    "steps": [
+      {
+        "js": "[...document.querySelectorAll('.btn-group button,.view-tabs button,button')].find(b=>b.textContent.trim()==='Notifications')?.click()"
+      },
+      {
+        "wait": 2000
+      }
+    ]
   }
 ]

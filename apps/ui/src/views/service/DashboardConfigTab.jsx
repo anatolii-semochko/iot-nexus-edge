@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { Suspense, useEffect, useState } from 'react'
 import {
   CAlert,
   CButton,
@@ -37,6 +37,7 @@ import { useConfirmModal } from '../../hooks/useConfirmModal'
 import IconButton from '../../components/IconButton'
 import UpBreadcrumb from '../../components/UpBreadcrumb'
 import Switch from '../../components/Switch'
+import TitlesInput from '../../components/TitlesInput'
 import {
   BlockCard,
   CardPreview,
@@ -45,7 +46,7 @@ import {
   dashboardCardWidth,
   pictureSource,
 } from '../dashboard/Dashboard'
-import { LANGUAGES, t } from 'src/i18n'
+import { t } from 'src/i18n'
 
 /**
  * Service -> Config -> Dashboard (Dashboard cards, 2026-10-16): the
@@ -214,30 +215,6 @@ const Row = ({ label, hint, children }) => (
   <div className="dc-row">
     <CFormLabel title={hint}>{label}</CFormLabel>
     {children}
-  </div>
-)
-
-/**
- * A title in the interface's languages (migration 112): a field per language, empty - the base title
- * (`base`, shown as its placeholder). The Dashboard shows the viewer's language's.
- */
-const TitlesInput = ({ value, base, onChange }) => (
-  <div className="d-grid gap-1" style={{ gridTemplateColumns: 'auto 1fr', alignItems: 'center' }}>
-    {LANGUAGES.map(({ code, name }) => (
-      <React.Fragment key={code}>
-        <span className="small text-body-secondary text-uppercase" title={name}>
-          {code}
-        </span>
-        <CFormInput
-          size="sm"
-          value={value?.[code] ?? ''}
-          placeholder={base}
-          maxLength={120}
-          aria-label={`${t('Title')} - ${name}`}
-          onChange={(e) => onChange({ ...(value ?? {}), [code]: e.target.value })}
-        />
-      </React.Fragment>
-    ))}
   </div>
 )
 
@@ -642,6 +619,19 @@ const CardModal = ({ draft, cards, options, processes = [], rootScale = 1, onClo
                   </Row>
                 ))}
               </>
+            )}
+            {def?.ParamsEditor && (
+              // the component's own form of its parameters, at the form's full width
+              <div style={{ gridColumn: '1 / -1' }}>
+                <div className="dc-group mb-3" />
+                <Suspense fallback={<CSpinner size="sm" />}>
+                  <def.ParamsEditor
+                    process={process}
+                    params={params}
+                    onChange={(next) => set({ params: next })}
+                  />
+                </Suspense>
+              </div>
             )}
             {!block && (
               <>

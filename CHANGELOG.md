@@ -5,6 +5,31 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 
 ## Unreleased
 
+- Remote systems (`docs/LINK.md`): another Rasbora, or a controller of any make, reports its objects here and is configured
+  from here over a connection that comes and goes; its site opens no port. New process `remote-system`, `LINK_*` settings,
+  core migration 121.
+- Notifications by email, Telegram and webhook (`docs/NOTIFICATIONS.md`): one message per problem, hold time, quiet hours, the
+  day's summary, a backup person; who took a problem. `NOTIFY_SEND=off` keeps every message inside. Core migration 122.
+- The interface explains itself: a quiet "?" on pages and popups opens a short card with a link into the guide
+  (`scripts/help-check.mjs` checks the topics in four languages).
+- Saved states (Service -> Database): applied row by row in one transaction, the roles and the Dashboard included; kept in
+  their own volume (`api-system-stamps`).
+- Dashboard components: the shared tabs `ViewTabs`, a component's own title and settings form.
+- Energy field: the batteries' monitor - cycles, measured capacity and efficiency, time to replacement, warnings - and four ways
+  the units share the work (`setBatteryUse`). New table `battery_health` (core migration 120).
+- Energy field: a battery's own `socMaxPct` and `loadShare`; the outage reserve holds for the array as a whole (batteries that
+  differ pulled it below the reserve); the Energy Ledger plans up to what the units together reach.
+- The guide: "Errors and fixes" - every message a person meets and what to do about it, in four languages.
+- `make up` / `make up-all` make `.env` with random secrets on a clean checkout (`make env`); before, the API, the
+  orchestrator and the interface-service did not start until `SERVICE_API_TOKEN` was filled by hand. A project made
+  with `make new-project` gets the same.
+- `make up` / `make up-all` check the host ports before the build (`scripts/check-ports.sh`: the port and the setting to
+  change) and end with the address and the sign-in once the services answer (`scripts/wait-ready.sh`; a target project's
+  `make up-all` too).
+- `CONTRIBUTING.md`, `SECURITY.md`, the issue and pull request templates.
+- The weather forecast of a place just set is fetched within 10 seconds (was up to a minute).
+- The guide: "Your first system" step by step; screenshots of the forms on every page.
+
 ## 2.0.0 - Rasbora (2026-12-30)
 
 The platform is called Rasbora now, inside as well: hence the major version. How it works did not change; a project built on

@@ -44,6 +44,40 @@ und höchste Ladung); die kritischen Zustände, rot in der Szene (über dem Plan
 Insel, die Reserve); der Ertragsfaktor einer Einheit - in ihrem Fenster in der
 Szene.
 
+## Verschleiß der Batterien
+
+**Verschleiß und Nutzung** neben dem Ladestand der Batterien stellt sie nebeneinander. Dasselbe zu einer einzelnen Batterie
+steht in ihrem Fenster unter **Verschleiß**.
+
+| Wert | Was er sagt |
+|---|---|
+| Vollzyklen | die abgegebene Energie in vollen Ladungen, von der Zyklenzahl, die der Hersteller angibt |
+| Tatsächliche Kapazität | was die Batterie wirklich speichert, verglichen mit dem Typenschild - aus Leistung und Ladung gemessen |
+| Wirkungsgrad Laden/Entladen | wie viel der geladenen Energie zurückkommt |
+| Bis zum Austausch | nach Zyklen bei heutiger Nutzung. Das Alter der Batterie kann die Zeit verkürzen |
+
+Kapazität und Wirkungsgrad erscheinen, sobald sich die Batterie um 25 % geladen und entladen hat, meist nach ein, zwei Tagen;
+die Zeit bis zum Austausch nach drei Tagen. Lief die Batterie schon vor Rasbora, tragen Sie ihre früheren Zyklen in den
+Einstellungen ein (**Für jede Batterie einzeln**).
+
+Rasbora warnt, wenn eine Batterie nur noch 70 % ihrer Kapazität hat, 10 % hinter den anderen liegt, deutlich mehr Energie
+verliert als sie oder wärmer als 45 °C wird.
+
+### Wie sich die Batterien die Arbeit teilen
+
+| Art | So funktioniert sie | Wann sie passt |
+|---|---|---|
+| Ausgewogen | jede Batterie arbeitet nach der Energie, die sie hat | die übliche Wahl |
+| Gleichmäßiger Verschleiß | weniger verschlissene arbeiten mehr | alle Batterien sollen gemeinsam ersetzt werden |
+| Schwache schonen | die stärkeren arbeiten mehr | eine alte Batterie soll länger halten |
+| Schwache zuerst | die älteren arbeiten mehr | ihr Austausch ist schon geplant |
+
+Gewählt wird in der Energieszene unter **Verschleiß und Nutzung**; dafür braucht man das Recht zu steuern. Die Wahl gilt, bis sie geändert wird. Der KI-Assistent kann eine andere Art vorschlagen, im Rahmen der Rechte, die Sie ihm geben.
+
+Die Gesamtleistung bleibt wie geplant, nur der Anteil jeder Batterie ändert sich. Am größten ist der Unterschied bei
+Teilzyklen. Werden die Batterien täglich von voll bis zur Reserve entladen, ist er kleiner: Dann wird die Energie aller
+gebraucht.
+
 ## Tagesnotizen
 
 Notizen erzählen dem Plan vom Tag: ein Feiertag oder ein Arbeitswochenende

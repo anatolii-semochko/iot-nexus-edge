@@ -15,3 +15,7 @@ permisos.
   cuánto tiempo, los registros para descargar o borrar hasta una fecha.
 - **Comandos** - apagar o reiniciar la máquina en la que funciona el sistema,
   cada uno con confirmación, si el host lo permite.
+
+![Servicio -> Configuración: el árbol de tarjetas del Panel](screen:service-config-dashboard)
+
+![Servicio -> Comandos](screen:service-commands)

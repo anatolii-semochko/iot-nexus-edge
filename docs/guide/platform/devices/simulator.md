@@ -11,6 +11,13 @@ watch the processes react - develop, test and demonstrate without the
 hardware. Simulation processes model the slower physics on their own (a tank
 warming, a battery charging).
 
+A simulation process opened - an aquarium. On the left, what the model really
+holds (what perfect sensors would read); in the middle, the faults you can
+switch on - a failed probe, a jammed pump, a leak; on the right, what a person
+would do - clean the filter, refill the bottles.
+
+![A tank's simulation: the model's values, the faults and the person's actions](screen:simulator-tank)
+
 ## One simulation layer
 
 A simulation has two parts, as in hardware-in-the-loop testing:

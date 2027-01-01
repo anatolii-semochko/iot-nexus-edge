@@ -16,6 +16,7 @@ processTypeRegistry.registerSettingsSection('weather-control', WeatherSettingsSe
 
 dashboardRegistry.registerComponent({
   key: 'weatherControl.panel',
+  help: 'weather',
   // draws the page's title itself, its data beside it (the Dashboard's pageTitle prop)
   ownTitle: true,
   title: t('Weather'),

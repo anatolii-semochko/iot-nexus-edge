@@ -37,6 +37,9 @@ COPY --from=build /workspace/apps/api/edgex ./apps/api/edgex
 # the AI Assistant's prompt packs (src/ai/prompts.ts) and the platform's own
 # documentation it searches (src/ai/docs.ts - source "core")
 COPY --from=build /workspace/apps/api/prompts ./apps/api/prompts
+# the notifications' words: their own, and the messages' the interface uses (src/notify/texts.ts)
+COPY --from=build /workspace/apps/api/locales ./apps/api/locales
+COPY apps/ui/src/i18n/locales ./locales-core
 COPY AGENTS.md README.md ./docs-core/
 COPY docs ./docs-core/docs
 # Library DNP api.ts plugins (extension points design, AGENTS_TO_DO.md

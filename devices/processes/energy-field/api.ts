@@ -6,6 +6,7 @@
  * The commands themselves are the core's (POST /processes/:id/commands,
  * processes.control) - process.ts applies them.
  */
+import { BATTERY_USES } from "./health.ts";
 
 const item = {
   nodeId: { type: "integer" },
@@ -69,6 +70,12 @@ const CONFIG_SCHEMA = {
           maxChargeKw: { type: "number", exclusiveMinimum: 0 },
           maxDischargeKw: { type: "number", exclusiveMinimum: 0 },
           nominalV: { type: "number", exclusiveMinimum: 0 },
+          // its own upper bound (never over the plant's) and its part of the array's power (1 - as an equal unit)
+          socMaxPct: { type: "number", minimum: 50, maximum: 100 },
+          loadShare: { type: "number", minimum: 0.5, maximum: 1.5 },
+          // the monitor: the maker's cycles to the end of life (6000), the ones made before it began to count
+          ratedCycles: { type: "number", minimum: 100, maximum: 50000 },
+          cyclesBefore: { type: "number", minimum: 0, maximum: 50000 },
           // a simulated unit's own: what it really stores against its nameplate, its one-way efficiency
           capacityFactor: { type: "number", minimum: 0.5, maximum: 1.2 },
           efficiency: { type: "number", minimum: 0.7, maximum: 1 },
@@ -119,6 +126,7 @@ const CONFIG_SCHEMA = {
         exportAllowed: { type: "boolean" },
         gridChargeAllowed: { type: "boolean" },
         manualBatteryKw: { type: "number" },
+        batteryUse: { enum: [...BATTERY_USES], description: "how the battery units share the work: balanced (by their energy), evenWear (the less worn more), spareWeak (the stronger more), weakFirst (the weaker more - before a planned replacement)" },
       },
       additionalProperties: false,
     },
@@ -144,6 +152,17 @@ const CONFIG_SCHEMA = {
       },
       additionalProperties: false,
     },
+    health: {
+      type: "object",
+      description: "The batteries' monitor: worn out at endOfLifePct (70) of the nameplate capacity; warned - capacityGapPct (10) / efficiencyGapPct (4) points under the other units' median, maxTemperatureC (45)",
+      properties: {
+        endOfLifePct: { type: "number", minimum: 40, maximum: 90 },
+        capacityGapPct: { type: "number", minimum: 1, maximum: 50 },
+        efficiencyGapPct: { type: "number", minimum: 1, maximum: 50 },
+        maxTemperatureC: { type: "number", minimum: 20, maximum: 80 },
+      },
+      additionalProperties: false,
+    },
     selfSufficiencyLevels: {
       type: "object",
       description: "the Ledger block's self-sufficiency today coloured: green from `good` (60) %, yellow from `fair` (30) %, red under it",
@@ -164,15 +183,31 @@ const CONFIG_SCHEMA = {
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a Library package is loaded at run time by the api and imports nothing from it
-export default async function energyFieldApi(_app: any, ctx: any): Promise<void> {
+export default async function energyFieldApi(app: any, ctx: any): Promise<void> {
   const { pool, registerConfigSchema, registerAiTool, processMetrics } = ctx;
   registerConfigSchema?.("energy-field", CONFIG_SCHEMA);
+
+  // the batteries' counters for their whole life (the monitor, health.ts) - the process's own, read once at its start
+  app.get("/energy-field/:processId/battery-health", { config: { permission: "service" } }, async (request: any) => {
+    const { rows } = await pool.query("SELECT node_id, counters, updated_at FROM battery_health WHERE process_id = $1", [Number(request.params.processId)]);
+    return rows.map((x: any) => ({ nodeId: x.node_id, counters: x.counters, at: x.updated_at.getTime() }));
+  });
+  app.put("/energy-field/:processId/battery-health", { config: { permission: "service" } }, async (request: any) => {
+    const units = (Array.isArray(request.body) ? request.body : []).filter((x: any) => Number.isInteger(x?.nodeId) && x.counters);
+    await pool.query(
+      `INSERT INTO battery_health (process_id, node_id, counters)
+       SELECT $1, x."nodeId", x.counters FROM jsonb_to_recordset($2::jsonb) AS x("nodeId" integer, counters jsonb)
+       ON CONFLICT (process_id, node_id) DO UPDATE SET counters = EXCLUDED.counters, updated_at = now()`,
+      [Number(request.params.processId), JSON.stringify(units)],
+    );
+    return { ok: true, units: units.length };
+  });
 
   registerAiTool?.({
     processKind: "energy-field",
     name: "energy.field",
     description:
-      "The energy field now (an energy-field process): the mode (auto / manual / island) and its current decision, the totals (PV, wind, consumption, battery + discharge / - charge, grid + import / - export, curtailed, the array's SoC), the price now and its rank in the day ahead, the weather it runs on, the groups (each a set of units: its PV blocks' and turbines' count and generation - a group is not a block), every PV block / turbine / battery (power, state, SoC), today's energy (PV, wind, consumption, charge / discharge, import / export, curtailed, self-sufficiency %). Changes go through the process's commands (setMode, setManualPower, setExport, setReserve, setEnabled) - propose them with the control tool.",
+      "The energy field now (an energy-field process): the mode (auto / manual / island) and its current decision, the totals (PV, wind, consumption, battery + discharge / - charge, grid + import / - export, curtailed, the array's SoC), the price now and its rank in the day ahead, the weather it runs on, the groups (each a set of units: its PV blocks' and turbines' count and generation - a group is not a block), every PV block / turbine / battery (power, state, SoC; a battery's health - full cycles made and rated, measured capacity and round-trip efficiency in % of the nameplate, null while still measuring, years left to the end of life at the present use, temperature, issues), how the battery units share the work (strategy.batteryUse), today's energy (PV, wind, consumption, charge / discharge, import / export, curtailed, self-sufficiency %). Changes go through the process's commands (setMode, setManualPower, setExport, setReserve, setBatteryUse {use: balanced | evenWear | spareWeak | weakFirst}, setEnabled) - propose them with the control tool.",
     input: {
       type: "object",
       properties: {
@@ -193,7 +228,7 @@ export default async function energyFieldApi(_app: any, ctx: any): Promise<void>
       if (!rows[0]) throw new Error("energy-field process not found");
       const m = ((await processMetrics?.(processId)) ?? {}) as Record<string, any>;
       if (!m.totals) return { name: rows[0].name, note: "no state yet - the process hasn't run" };
-      const { values: _values, pv, wind, batteries, ...rest } = m;
+      const { values: _values, healthCounters: _counters, hottest: _hottest, pv, wind, batteries, ...rest } = m;
       return input.items ? { name: rows[0].name, ...rest, pv, wind, batteries } : { name: rows[0].name, ...rest, batteries };
     },
   });

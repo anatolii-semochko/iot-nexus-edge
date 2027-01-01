@@ -9,6 +9,8 @@ kommen die Sensoren und Aktoren, über die das System sie sieht und steuert, und
 ein Knoten, der für sie spricht. Der Weg ist derselbe für eine Maschine wie für
 einen ganzen Standort.
 
+![Eine alte Maschine, ringsum neue Sensoren, ein Knoten und ein Bedienpanel](screen:pic-retrofit)
+
 ## Der Weg - fünf Schritte
 
 1. **Ihr Typ in der Bibliothek.** Jeder Knoten und jedes Gerät hat einen Typ:
@@ -25,8 +27,8 @@ einen ganzen Standort.
    ist.
 3. **Der Prozess, der ihn steuert.** Bibliothek -> eine Prozessart -> **Prozess
    hinzufügen**: Heizung, ein Energiefeld, Licht, ein Schwellwertmonitor... Er
-   nimmt seine Geräte über ihre Rollen; seine Einstellungen sagen, wie er läuft
-   - Zeitpläne, Grenzen, Schutzfunktionen.
+   nimmt seine Geräte über ihre Rollen; seine Einstellungen sagen, wie er läuft -
+   Zeitpläne, Grenzen, Schutzfunktionen.
 4. **In der Simulation erproben.** Die Seite Simulator bewegt die virtuellen
    Sensoren (eine Temperatur, einen Füllstand, einen Strom); die Prozesse
    reagieren, wie sie es vor Ort tun werden - Dashboard, Protokolle und Alarme
@@ -43,6 +45,16 @@ einen ganzen Standort.
 Die Schritte 2 und 3 kann der KI-Assistent übernehmen: Beschreiben Sie die
 Ausrüstung, er schlägt Knoten, Geräte und Prozesse vor (Installieren), und ein
 Mensch nimmt sie unter Protokolle -> KI-Vorschläge an.
+
+Die Schritte 2 bis 5 auf dem Bildschirm:
+
+![Schritt 2 - ein neuer Knoten: sein Name und seine Geräte](screen:library-add-node)
+
+![Schritt 3 - ein neuer Prozess: Name, Gruppe und Einstellungen](screen:library-add-process)
+
+![Schritt 4 - der Simulator: die Werte des Modells, die zuschaltbaren Fehler und die Handgriffe eines Menschen](screen:simulator-tank)
+
+![Schritt 5 - die Verbindung eines Geräts: Bus, Adresse und Register des echten](screen:device-connection)
 
 ## Was die Maschine bekommt
 

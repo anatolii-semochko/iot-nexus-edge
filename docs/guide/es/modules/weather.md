@@ -22,3 +22,9 @@ la base de calefacción).
 Los ajustes, en Procesos -> Weather Node -> el botón Ajustes del proceso: el
 lugar y sus coordenadas, los días y la actualización de la previsión, las zonas
 de luz, los dispositivos.
+
+La parte inferior de la escena: las últimas horas de cada lectura, las próximas
+24 horas y los días siguientes, con el sol que recibirán los paneles y el calor
+que necesitará un edificio.
+
+![Las próximas 24 horas y los días: temperatura, lluvia, viento, kWh/m² para la FV y los grados-día de la calefacción](screen:weather-forecast)

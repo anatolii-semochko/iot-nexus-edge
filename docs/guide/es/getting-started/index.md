@@ -11,6 +11,8 @@ contraseña. Si el invitado está activado, el sistema se abre sin iniciar
 sesión, en el rol del invitado; **Iniciar sesión** en el menú de usuario lleva
 a la página de inicio de sesión.
 
+![La página de inicio de sesión; con el invitado activado también se puede continuar como invitado](screen:login)
+
 ## La interfaz
 
 ![El Panel con el menú y la cabecera](screen:dashboard)
@@ -25,3 +27,10 @@ a la página de inicio de sesión.
   notificaciones), el idioma, el tema, su rol actual y el menú de usuario.
 - **Las páginas**: listas con búsqueda y filtros, filas desplegables,
   pestañas; una lista recuerda su página, filtros y orden en su navegador.
+
+![Una lista con una fila desplegada: los detalles se abren debajo](screen:devices-expanded)
+
+## A continuación
+
+- [Su primer sistema](first-system/): instalarlo y ver el primer resultado.
+- [Su equipo](your-equipment/): cómo entra una máquina real.

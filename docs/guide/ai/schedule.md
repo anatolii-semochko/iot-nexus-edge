@@ -17,3 +17,7 @@ run, **Run now**, **Delete**. An instance with no connection skips its runs -
 the calendar says so. The runs' tokens count in Logs -> AI usage as
 "Schedules".
 
+A finished run is an ordinary conversation: which tools it used, what it found,
+what it advises - and you can ask on from there.
+
+![A finished run of the day's plan: the tools it used, the summary and the details](screen:ai-conversation)

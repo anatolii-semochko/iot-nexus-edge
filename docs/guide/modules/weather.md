@@ -19,3 +19,9 @@ gusts, heavy rain, heat, a good / fair sun day, the heating base).
 ![The weather's settings](screen:config-weather)
 
 The settings - Processes -> Weather Node -> the settings button: the place and its coordinates, the forecast's days and refresh, the light's zones, the devices.
+
+The lower part of the scene: the last hours of each reading, the next 24 hours,
+and the days ahead with the sun for the panels and the heat a building will
+need.
+
+![The next 24 hours and the days: temperature, rain, wind, kWh/m² for the PV and the heating's degree-days](screen:weather-forecast)

@@ -27,3 +27,14 @@ order: 2
 - **Cuentas** - el consumo privado, de la empresa y de los inquilinos
   (electricidad y calor), con lo que consumió cada inquilino y lo que debe
   pagar.
+
+![Inquilinos: la electricidad y el calor de cada local en el mes y el importe a pagar](screen:ledger-tenants)
+
+## Lo que el plan debe saber de un día
+
+**Notas** en la tarjeta del día: un corte anunciado por la distribuidora, un
+festivo, un fin de semana laborable, un mantenimiento. Los festivos del país
+llegan solos del calendario; la IA añade lo que usted le cuente. Una nota
+cambia el plan del día en el acto.
+
+![Las notas de los próximos días y el formulario que añade una](screen:ledger-notes)

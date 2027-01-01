@@ -16,3 +16,7 @@ Dispositivos - Comunicación, en la pestaña Eventos.
 
 Un mensaje nombra su proceso y lleva a él; las notificaciones de la cabecera
 muestran lo que está abierto ahora.
+
+![Los mensajes: la hora, el proceso y el texto; el color es el nivel](screen:logs-messages)
+
+![Los tokens de la IA por día](screen:logs-ai-usage)

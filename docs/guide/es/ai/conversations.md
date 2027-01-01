@@ -17,3 +17,5 @@ order: 1
 
 Una conversación guarda sus tokens y su coste (Registros -> AI usage); una
 persona solo ve las conversaciones de los asistentes que su rol le abre.
+
+![Los tipos de trabajo de una instancia y, a la izquierda, las conversaciones anteriores](screen:ai-work-types)

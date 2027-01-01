@@ -9,6 +9,7 @@ import {
   CNavLink,
   CSpinner,
 } from '@coreui/react'
+import { HelpButton } from 'src/components/help/Help'
 import { api } from 'src/api/client'
 import NodeModel from './NodeModel'
 import TileMap from './TileMap'
@@ -91,12 +92,14 @@ const UnitPopup = ({
   // the caller's own tabs after Status (2026-11-09 - an overview's summed popups, no node):
   // [{ key, label, hint, content }]
   extraTabs = [],
+  // the tab open at first - an extra one's key (default - Status)
+  startTab,
   onClose,
 }) => {
   const hasStatus = children != null
   const [info, setInfo] = useState(null)
   const [error, setError] = useState(null)
-  const [tab, setTab] = useState(hasStatus ? 'status' : 'model')
+  const [tab, setTab] = useState(startTab ?? (hasStatus ? 'status' : 'model'))
   // the elements by callback refs - the modal mounts its body after the first effects
   const [row, setRow] = useState(null)
   const [rowPx, setRowPx] = useState(null)
@@ -167,6 +170,7 @@ const UnitPopup = ({
           />
           {title ?? info?.node?.name ?? t('Unit')}
         </CModalTitle>
+        <HelpButton topic="popup.unit" className="ms-3" />
       </CModalHeader>
       <CModalBody>
         {tabs.length > 1 && (

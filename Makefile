@@ -1,7 +1,9 @@
-.PHONY: rename-stack up down up-all down-all build logs ps restart edgex-up edgex-down sh new-project add-process-kind
+.PHONY: env rename-stack up down up-all down-all build logs ps restart edgex-up edgex-down sh new-project add-process-kind
 
-COMPOSE       := docker compose -f docker-compose.yml
-COMPOSE_FULL  := docker compose -f docker-compose.yml -f docker-compose.edgex.yml
+COMPOSE_FILES      := -f docker-compose.yml
+COMPOSE_FILES_FULL := -f docker-compose.yml -f docker-compose.edgex.yml
+COMPOSE            := docker compose $(COMPOSE_FILES)
+COMPOSE_FULL       := docker compose $(COMPOSE_FILES_FULL)
 
 ## Bootstrap a new target project from templates/target-project/
 ## (extension points design, AGENTS_TO_DO.md 2026-07-29 "Фаза В") - see
@@ -15,9 +17,15 @@ new-project:
 add-process-kind:
 	@sh scripts/add-process-kind.sh "$(KIND)" "$(TARGET)" "$(NEW_KIND)"
 
+## The settings file of a new installation: .env from .env.example with random secrets (an existing one stays)
+env:
+	@./scripts/first-env.sh
+
 ## Platform services only (postgres, redis, rabbitmq, orchestrator, api, ui)
-up: rename-stack
+up: env rename-stack
+	@./scripts/check-ports.sh $(COMPOSE_FILES)
 	$(COMPOSE) up -d --build
+	@./scripts/wait-ready.sh
 
 down:
 	$(COMPOSE) down
@@ -27,8 +35,10 @@ rename-stack:
 	@./scripts/rename-stack.sh nexus-edge rasbora
 
 ## Platform + EdgeX Foundry stack
-up-all: rename-stack
+up-all: env rename-stack
+	@./scripts/check-ports.sh $(COMPOSE_FILES_FULL)
 	$(COMPOSE_FULL) up -d --build
+	@./scripts/wait-ready.sh
 
 down-all:
 	$(COMPOSE_FULL) down

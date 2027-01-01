@@ -23,3 +23,13 @@ Browser.
 - **Nur relevante Fragen behalten** - eine Frage, die nichts mit dem System zu
   tun hat, wird nicht beantwortet und nicht gespeichert (ihre Tokens zählen
   trotzdem).
+
+Ist der Gast eingeschaltet, geht es auf der Anmeldeseite auch ohne Konto
+weiter:
+
+![Die Anmeldeseite mit „Als Gast fortfahren“](screen:login)
+
+Was der Besucher dann sieht, steht in der Tabelle seiner Rolle - zum Beispiel
+die Seiten:
+
+![Die Registerkarte „Seiten“ einer Rolle: welche Seiten sie zeigt und welches Recht jede braucht](screen:role-pages)

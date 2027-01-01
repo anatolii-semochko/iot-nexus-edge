@@ -1,7 +1,7 @@
-@use "@coreui/coreui/scss/coreui" as * with (
-  $enable-deprecation-messages: false,
+@use '@coreui/coreui/scss/coreui' as * with (
+  $enable-deprecation-messages: false
 );
-@use "vendors/simplebar";
+@use 'vendors/simplebar';
 
 body {
   background-color: var(--cui-tertiary-bg);
@@ -30,7 +30,7 @@ body {
   width: 100%;
   padding-inline: var(--cui-sidebar-occupy-start, 0) var(--cui-sidebar-occupy-end, 0);
   will-change: auto;
-  @include transition(padding .15s);
+  @include transition(padding 0.15s);
 }
 
 .header > .container-fluid,
@@ -185,7 +185,7 @@ body {
   will-change: transform, opacity;
 
   &::after {
-    content: "";
+    content: '';
     position: absolute;
     inset: 0;
     border-radius: 50%;
@@ -226,7 +226,6 @@ body {
   }
 }
 
-
 // A page without a frame: the routed view's own top card (AppContent's
 // `page-content` container) loses its border, its header band and its
 // side padding, and the container its max width - the page is one sheet
@@ -262,6 +261,13 @@ body {
       }
     }
   }
+}
+
+// A badge in a line of text: its smaller letters stand on the text's baseline, so its box hung below the line's middle
+// (reported again and again, fixed place by place; 2027-01-01 - here for all). Raised by half the difference of the two
+// font sizes the boxes' middles meet; a flex row centres by itself, this changes nothing there.
+.badge {
+  vertical-align: 0.17em;
 }
 
 // Badges in a table cell keep a small gap below, so several of them
@@ -507,7 +513,6 @@ body {
   }
 }
 
-
 // a phone (the first user's Samsung, 2026-11-07):
 // - a card's header with a row of controls wraps instead of widening the page (Live Events' "Clear" pushed
 //   the whole page to 470px - the header and the content then scrolled sideways)
@@ -550,6 +555,8 @@ html:has(.sidebar-backdrop.show) .app-scroll {
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
+  // absolute parts inside (the hidden labels) stay in it - else they lengthen the window's page: a second scrollbar
+  position: relative;
 }
 .app-scroll.is-bleed {
   overflow: hidden;
@@ -599,7 +606,6 @@ html:has(.sidebar-backdrop.show) .app-scroll {
 .dc-preview svg * {
   animation: none !important;
 }
-
 
 // A table row's columns hidden on a phone, shown in its expanded part (components/table/narrow.jsx):
 // label - value lines, the label muted, both wrapping
@@ -677,5 +683,308 @@ html:has(.sidebar-backdrop.show) .app-scroll {
     --cui-table-hover-color: var(--cui-body-color);
     --cui-table-active-bg: rgba(var(--cui-#{$state}-rgb), calc(var(--ne-row-tint) * 2));
     --cui-table-active-color: var(--cui-body-color);
+  }
+}
+
+// A Dashboard component's tabs (components/ViewTabs.jsx). The tabs' line is drawn under the title, the
+// other tabs, the tools and the rest of the row, not under the open tab.
+.view-tabs-box {
+  container-type: inline-size;
+}
+.view-tabs {
+  --vt-line: var(--cui-border-width) solid var(--cui-border-color);
+
+  display: flex;
+  flex-wrap: wrap;
+
+  &::after {
+    content: '';
+    flex: 1 0 0;
+    border-bottom: var(--vt-line);
+  }
+  .nav-tabs {
+    display: contents;
+  }
+  .nav-item,
+  .view-tabs-title,
+  .view-tabs-tools {
+    border-bottom: var(--vt-line);
+  }
+  .nav-item:has(.active),
+  .nav-link.active {
+    border-bottom-color: transparent;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 0;
+    white-space: nowrap;
+  }
+}
+.view-tabs-title {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 1rem;
+  font-style: italic;
+  font-weight: 600;
+  cursor: default;
+}
+.view-tabs-count {
+  color: var(--cui-secondary-color);
+  font-size: 0.875em;
+}
+.view-tabs-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline-start: 1rem;
+}
+// room for one row: the tools give way, never the tabs - the search narrows, then a button's word
+// (`view-tabs-word`) goes, its icon stays
+@container (min-width: 1000px) {
+  .view-tabs {
+    flex-wrap: nowrap;
+  }
+  .view-tabs-title,
+  .view-tabs .nav-item {
+    flex: none;
+    white-space: nowrap;
+  }
+  .view-tabs-tools {
+    flex: 0 1 auto;
+    min-width: 0;
+
+    .form-control {
+      flex: 0 1 auto;
+      min-width: 5rem;
+    }
+  }
+}
+@container (min-width: 1000px) and (max-width: 1150px) {
+  .view-tabs-word {
+    display: none;
+  }
+}
+// less - the tools in a row of their own
+@container (max-width: 999.98px) {
+  .view-tabs .view-tabs-tools {
+    flex: 1 0 100%;
+    padding: 0.5rem 0 0;
+    border-bottom: 0;
+  }
+}
+// a narrow place (a phone, a tablet): the tabs wrap into rows - a tab's shape can't join the content from an upper
+// row, so the open one is underlined instead
+@container (max-width: 840px) {
+  .view-tabs {
+    gap: 2px 4px;
+
+    &::after {
+      display: none;
+    }
+    .nav-item,
+    .nav-item:has(.active),
+    .view-tabs-title,
+    .view-tabs-tools {
+      border-bottom: 0;
+    }
+    .nav-link,
+    .nav-link.active {
+      padding: 6px 8px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+    }
+    .nav-link.active {
+      border-bottom-color: var(--cui-primary);
+      color: var(--cui-emphasis-color);
+    }
+  }
+  .view-tabs-title {
+    flex: 1 0 100%;
+    padding-inline: 0;
+  }
+  .view-tabs-tools .form-control {
+    flex: 1;
+  }
+}
+
+// The help (components/help/Help.jsx): one quiet "?", a small card, and - only while the card is open - a dot on what can be
+// explained.
+.help-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 1px solid var(--cui-border-color);
+  border-radius: 50%;
+  background: none;
+  color: var(--cui-secondary-color);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1;
+
+  // in the header - the size of the messages' icons beside it
+  &.wem-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.2rem;
+
+    @media (max-width: 575.98px) {
+      width: 2rem;
+      height: 2rem;
+    }
+  }
+
+  &:hover {
+    border-color: var(--cui-primary);
+    color: var(--cui-primary);
+  }
+  // on - filled: it must be plain why the page has changed
+  &.is-active {
+    border-color: var(--cui-primary);
+    background: var(--cui-primary);
+    color: #fff;
+  }
+}
+
+.help-card {
+  position: fixed;
+  bottom: 1rem;
+  z-index: 1065; // over the popups, under the AI's panel
+  display: flex;
+  flex-direction: column;
+  width: 22rem;
+  max-height: min(34rem, calc(100vh - 6rem));
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.75rem;
+  // the colour of the "?" that is on: one thing with it, apart from the page
+  background: var(--cui-primary);
+  color: #fff;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.22);
+
+  &.is-right {
+    right: 1rem;
+  }
+  &.is-left {
+    left: 1rem;
+  }
+}
+.help-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem 0.3rem;
+}
+.help-back {
+  padding: 0 0.4rem 0.15rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.help-card-body {
+  overflow-y: auto;
+  padding: 0.3rem 1rem;
+}
+.help-card-foot {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.3rem 0.5rem 0.6rem;
+}
+.help-card {
+  a {
+    color: inherit;
+  }
+  .help-text a {
+    font-weight: 600;
+  }
+  .help-dot {
+    background: #fff;
+    border-color: transparent;
+  }
+}
+.help-text {
+  p,
+  ul,
+  ol {
+    margin-bottom: 0.6rem;
+  }
+  ul,
+  ol {
+    padding-inline-start: 1.2rem;
+  }
+  li {
+    margin-bottom: 0.3rem;
+  }
+  li > p {
+    margin-bottom: 0;
+  }
+}
+// the focus ring of clickable blocks inside them too - a closed popup returns the focus, a scrolling parent cut the ring's edge
+:where(button, [role='button'], [tabindex='0']):focus-visible {
+  outline-offset: -2px;
+}
+// only where something has a dot
+.help-hint {
+  display: none;
+  margin: 0.2rem 0 0.4rem;
+  font-size: 0.875rem;
+}
+.help-dot,
+.help-on [data-help-dot]::after {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--cui-body-bg);
+  border-radius: 50%;
+  background: var(--cui-primary);
+}
+.help-on [data-help] {
+  cursor: help;
+
+  * {
+    cursor: help;
+  }
+  &:hover {
+    // inside the element: outside it a scrolling or clipping parent cuts an edge off
+    outline: 2px solid var(--cui-primary);
+    outline-offset: -2px;
+  }
+}
+body:has([data-help-dot]) .help-hint {
+  display: block;
+}
+.help-on [data-help-dot] {
+  position: relative;
+
+  &::after {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    z-index: 2;
+    content: '';
+  }
+}
+// a tab strip - the dot after its last tab, not at the page's far edge
+.help-on .nav[data-help-dot]::after {
+  position: static;
+  align-self: center;
+  margin-left: 0.4rem;
+}
+@media (max-width: 575.98px) {
+  .help-card {
+    right: 0 !important;
+    bottom: 0;
+    left: 0 !important;
+    width: auto;
+    max-height: 50vh;
+    border-width: 1px 0 0;
+    border-radius: 0.75rem 0.75rem 0 0;
   }
 }

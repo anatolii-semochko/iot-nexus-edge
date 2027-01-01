@@ -15,3 +15,7 @@ componente, muévalos, edite una tarjeta: su imagen, fondo y marco (vea
 **AI** - las conexiones a modelos, los niveles de acceso de las instancias, el
 calendario de ejecuciones programadas, los tokens MCP (vea
 [el asistente de IA](../../../../ai/)).
+
+![Una tarjeta del Panel en su formulario](screen:dashboard-card-form)
+
+![Una nueva conexión de modelo](screen:ai-connection)

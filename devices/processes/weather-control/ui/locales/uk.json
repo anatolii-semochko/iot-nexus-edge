@@ -163,5 +163,7 @@
   "radiation": "сонце",
   "temperature": "температура",
   "humidity": "вологість",
-  "wind": "вітер"
+  "wind": "вітер",
+  "Illuminance": "Освітленість",
+  "Dark": "Темно"
 }

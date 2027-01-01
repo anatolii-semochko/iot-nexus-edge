@@ -198,3 +198,5 @@ Reiter herunterlädt. Ein Schreibzugriff des Masters wird abgelehnt (Abort
 0x06010002), bis die Karte Schreibzugriffe erlaubt; dann geht er als Befehl
 der Person, für die der Prozess handelt. Ein Stack ohne CAN-Schnittstelle
 nutzt den Software-Bus (`tcp://can-hub:7000`), wie die Demo.
+
+Etwas funktioniert nicht? Jede Meldung und was zu tun ist: [Fehler und Lösungen](../../../troubleshooting/).

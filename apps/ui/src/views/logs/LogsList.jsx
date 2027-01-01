@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { CCard, CCardBody, CCardHeader, CTab, CTabList, CTabs } from '@coreui/react'
+import { helpFor } from 'src/components/help/Help'
 import { api } from '../../api/client'
 import { usePersistedState } from '../../hooks/usePersistedState'
 import AiLogsTab from './AiLogsTab'
@@ -145,7 +146,7 @@ const LogsList = () => {
       </CCardHeader>
       <CCardBody>
         <CTabs activeItemKey={activeTab} onChange={setActiveTab}>
-          <CTabList variant="tabs" className="mb-3">
+          <CTabList variant="tabs" className="mb-3" {...helpFor('logs.tabs')}>
             {tabs.map((tab) => (
               <CTab key={tab.key} itemKey={tab.key}>
                 {tab.label}

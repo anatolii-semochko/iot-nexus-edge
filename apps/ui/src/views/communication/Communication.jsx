@@ -1,6 +1,7 @@
 import React from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CCard, CCardBody, CCardHeader, CTab, CTabList, CTabs } from '@coreui/react'
+import { helpFor } from 'src/components/help/Help'
 import PageTitle from '../../components/PageTitle'
 import { usePersistedState } from '../../hooks/usePersistedState'
 import BusesTab from './BusesTab'
@@ -48,7 +49,7 @@ const Communication = () => {
       </CCardHeader>
       <CCardBody>
         <CTabs activeItemKey={activeTab} onChange={setActiveTab}>
-          <CTabList variant="tabs" className="mb-3">
+          <CTabList variant="tabs" className="mb-3" {...helpFor('communication.tabs')}>
             {TABS.map((tab) => (
               <CTab key={tab.key} itemKey={tab.key}>
                 {tab.label()}

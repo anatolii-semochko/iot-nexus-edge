@@ -1320,7 +1320,7 @@ touching `TableSearchInput`'s debounce logic.
 ## 20. Running the stack
 
 ```
-cp .env.example .env      # adjust values
+make env                  # .env from .env.example with random secrets (up / up-all run it; an existing one stays)
 make up                   # platform only: postgres, redis, rabbitmq, orchestrator, api, ui
 make edgex-up             # EdgeX Foundry core stack only
 make up-all                # both together
@@ -1331,6 +1331,18 @@ make down / make down-all
 No service is expected to run outside Docker. See `Makefile` for all
 available targets.
 
+`scripts/first-env.sh` (2026-12-31): a clean checkout did not start -
+`SERVICE_API_TOKEN` is empty in the example and three services refuse to run
+without it. `new-project.sh` fills a new project's `.env` with it too
+(`--fill`). The guide's `getting-started/first-system.md` follows this start
+step by step; its frames `first-*` are taken from a new, empty installation.
+`make up` / `make up-all` first ask whether another program holds a published
+port (`scripts/check-ports.sh` - the ports come from `docker compose config`,
+the stack's own containers do not count) and stop before the build; after the
+start `scripts/wait-ready.sh [folder]` waits for the API and the interface and
+prints the address (a target project's `make up-all` calls it too).
+`CONTRIBUTING.md` holds the first tasks: take a done one out, keep each true.
+
 Postgres is reachable from the host (not just from other containers) at
 `127.0.0.1:${POSTGRES_HOST_PORT}` (default `55432`, e.g. `psql -h
 127.0.0.1 -p 55432 -U $POSTGRES_USER -d $POSTGRES_DB`) - a separate .env
@@ -1340,6 +1352,20 @@ non-standard so it doesn't collide with a Postgres already running
 natively on the host's own `5432`. Redis/RabbitMQ don't have an
 equivalent - their host-side `ports:` mappings in `docker-compose.yml`
 still reuse `REDIS_PORT`/`RABBITMQ_PORT` directly, unchanged.
+
+**Battery units that differ** (2026-12-31, `energy-field/model.ts`, `devices/lib/batteryLimits.ts`): a unit's `loadShare`
+weighs its part of the array's power, its `socMaxPct` bounds it under the plant's. The reserve and the plan's floor hold for
+the array's mean (`dischargeAbove`), never unit by unit - else the fullest unit pulls the array under the reserve. The
+Energy Ledger plans up to `arraySocMaxPct` of the units.
+
+**The batteries' monitor and use** (2026-12-31, `energy-field/health.ts`, its README): counters per unit in `battery_health`
+(core migration 120), figures null until measured, `strategy.batteryUse` weighs the units' parts; the UI -
+`ui/BatteryHealth.jsx` (a year's chart, not `SeriesChart`'s day). `UnitPopup` opens on `startTab`.
+
+**The guide's "Errors and fixes"** (`docs/guide/troubleshooting.md`, four languages, 2026-12-31): the messages a person
+meets, word for word, with what to do - by place (start, sign-in, each bus, commands, the AI, a board of one's own), plus
+the cases without a message from our own journal. A new or reworded message a person may see changes the row there too;
+a problem that cost us time and can happen to others gets a row. No error numbers of our own - a message says it in words.
 
 ## 21. Resource Monitor (`resource-monitor` process kind)
 
@@ -10634,3 +10660,40 @@ device - `backend: virtual`, the API's cache - stays for the demo's mass of devi
 - node.yaml's `bus` of these node types - `canopen` with the heartbeat's `timeoutMs` (CiA 301's 0x700 + node-ID,
   no `canId`).
 
+
+### Notifications outside the interface (2027-01-01)
+
+`docs/NOTIFICATIONS.md` - the rules, the setup, the webhook's format. `apps/api/src/notify/`: `rules.ts` (pure - who is told
+what and when), `engine.ts` (every 15 s: the log's open messages -> problems -> the queue -> sending), `channels.ts` (email,
+Telegram, webhook), `telegram.ts` (the bot's incoming side), `message.ts` + `apps/api/locales/` (the words; `notify.test.ts`
+checks that each has its translation), `store.ts`. Rights: `service.notify` - the channels; one's own settings - any signed-in
+person; taking a problem - `processes.control`. UI: `views/notifications/`, `views/service/NotifyConfigTab.jsx`.
+
+### Names in the languages
+
+`components/TitlesInput.jsx` - one field per language (the Dashboard's folders and cards, the aquarium park's groups); shown with
+`localized(titles, fallback)` from `views/dashboard/pageTitle.jsx`: the user's language, else the base name.
+
+### The help (2027-01-01)
+
+`apps/ui/src/components/help/Help.jsx` - one quiet "?" (the header when the page has help - `usePageHelp(topic)`, a large popup's
+title - `HelpButton`), a small card, and while it is open a dot on what has an explanation (`helpFor(topic)`): a click there
+explains. Its hover ring, and the focus ring of clickable blocks, lie inside the element (`outline-offset: -2px`, style.scss) - a
+scrolling or clipping parent cut an edge off an outer one. Nothing else of it is ever seen on a page. The texts are sections of the guide: `<!-- help: <topic> -->` on the line
+before a heading (`src/guide.js` `helpTopic`); a topic ending with "_" covers all that begins with it. A message's
+explanation - the topic `message:<code>`.
+Where it is: every page (`PAGE_TOPICS` in Help.jsx - by the address's first part), the Dashboard - the topic of the component it
+shows (`help:` in `registerComponent`, a folder - its component under the cards, else `page.dashboard`), the large popups.
+The mark's second word is the guide's page that "More in the guide" opens: `<!-- help: page.nodes platform/devices/nodes -->`; the
+core's short texts are all on one page, `docs/guide/platform/help.md`, a package's - on its own pages. Every link of the card opens
+a new tab - the popup or the form the person is at keeps its state (the user). A page or a component without a text shows no "?".
+Check: `node scripts/help-check.mjs --part ../rasbora-aquarium` - every topic the code names is told in four languages, no
+text is unused, every target page exists.
+
+### Saved states (Service -> Database, 2027-01-01)
+
+`apps/api/src/systemStamps.ts`. Apply makes the configuration equal to the saved one row by row (upsert by the primary key,
+delete what the state lacks, parents first, one transaction) - it used to TRUNCATE ... CASCADE, which took the history, the logs,
+the AI conversations and the Dashboard with it. Roles, role members, the Dashboard's cards and the light templates are in a state;
+one saved before them leaves them alone. A state is applied only with the same migrations (`compatible` in the list), else kept,
+downloaded or deleted. Plugins have `ctx.systemStates` (`list`, `save(name, createdAt?)`, `remove`).

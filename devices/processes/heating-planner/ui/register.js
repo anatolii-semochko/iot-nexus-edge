@@ -14,6 +14,7 @@ processTypeRegistry.registerPanel('heating-planner', HeatingPlanScene)
 
 dashboardRegistry.registerComponent({
   key: 'heatingPlanner.plan',
+  help: 'heating.plan',
   // draws the page's title itself, its data beside it (the Dashboard's pageTitle prop)
   ownTitle: true,
   title: t('Heating plan'),

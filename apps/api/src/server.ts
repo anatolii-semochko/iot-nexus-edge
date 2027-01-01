@@ -51,6 +51,11 @@ import { nodeRoutes } from "./routes/nodes.js";
 import { processGroupRoutes } from "./routes/processGroups.js";
 import { dayNoteRoutes } from "./routes/dayNotes.js";
 import { processRoutes } from "./routes/processes.js";
+import { fleetRoutes } from "./routes/fleet.js";
+import { notifyRoutes } from "./routes/notify.js";
+import { startNotifications } from "./notify/engine.js";
+import { startLinkSender } from "./link/sender.js";
+import { startTaskWatch } from "./link/tasks.js";
 import { seriesRoutes } from "./routes/series.js";
 import { serviceRoutes } from "./routes/service.js";
 import { serviceDatabaseRoutes } from "./routes/serviceDatabase.js";
@@ -138,6 +143,8 @@ export async function startApiServer(): Promise<FastifyInstance> {
   await app.register(tabGroupRoutes);
   await app.register(dashboardCardRoutes);
   await app.register(seriesRoutes);
+  await app.register(fleetRoutes);
+  await app.register(notifyRoutes);
   await app.register(dnpRoutes);
   await app.register(aiRoutes);
   await app.register(messageGroupRoutes);
@@ -212,6 +219,11 @@ export async function startApiServer(): Promise<FastifyInstance> {
 
   // the nightly jobs: the guests' conversations and the ended sessions, the logs' retention, the samples' policy (maintenance.ts)
   startMaintenance();
+  // the link to another system, if this one reports to it (link/sender.ts)
+  startLinkSender();
+  startTaskWatch();
+  // email, Telegram, webhooks (notify/engine.ts)
+  startNotifications();
 
   // a physical node's heartbeat onto its devices in EdgeX - the nodes installed before, a
   // migration's bus_config.heartbeat included (PLAN_LIVENESS.md)

@@ -19,7 +19,7 @@ computer, with no cloud needed. Formerly Nexus Edge.
 - **Documentation** - [rasbora.org/docs](https://rasbora.org/docs/):
   the user guide (English, Ukrainian, German, Spanish) and the
   [system examples](https://rasbora.org/docs/examples/).
-- **Quick start** - `cp .env.example .env && make up-all` ([below](#quick-start)).
+- **Quick start** - `make up-all` ([below](#quick-start)).
 
 Designed and built end to end by one engineer - from the CAN node's firmware
 to the UI and the AI ([the author](#author)).
@@ -48,6 +48,7 @@ to the UI and the AI ([the author](#author)).
 - [Quick start](#quick-start)
 - [The code](#the-code)
 - [Tech stack](#tech-stack)
+- [Contributing](CONTRIBUTING.md) - first tasks, how a change gets in
 - [Status](#status) - [License](#license) - [Author](#author)
 
 ## A constructor, not a product
@@ -74,7 +75,7 @@ the zones as strips - built by the demo project, not by the core:
   <img alt="The demo's navigator - a Dashboard component of a target project" src="https://rasbora.org/docs-screens/demo-navigator-light.webp">
 </picture>
 
-### The AI Assistant - at every step, under control
+### The AI Assistant - at every step, with the permissions you give it
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/guide/_screens/ai-assistant-dark.webp">
@@ -195,14 +196,17 @@ Requirements: Docker with Compose v2. Everything builds and runs in
 containers.
 
 ```
-cp .env.example .env
 make up-all
 ```
 
 It starts the platform (PostgreSQL, Redis, RabbitMQ, orchestrator, api,
 messaging-gateway, ui) with the EdgeX core and the device-service. The first
-login is `admin` with `ADMIN_DEFAULT_PASSWORD` from `.env` - change it before
-running anywhere reachable. Every value (ports, keys, limits) is in `.env`;
+run makes `.env` from `.env.example` with random secrets (`make env` - only
+that). A port taken by another program stops the start at once and names the
+setting to change; when everything answers, the command prints the address.
+Open http://localhost:8080 (`UI_PORT`) and sign in as `admin` with
+`ADMIN_DEFAULT_PASSWORD` from `.env`; the steps with pictures -
+[your first system](https://rasbora.org/docs/getting-started/first-system/). Every value (ports, keys, limits) is in `.env`;
 every target - in the `Makefile`. A project of your own on the
 core: `make new-project` ([extending](https://rasbora.org/docs/extending/),
 `docs/CREATING_A_TARGET_PROJECT.md`). Installing on a server or a Pi, backups,
