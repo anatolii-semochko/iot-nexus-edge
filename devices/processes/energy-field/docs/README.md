@@ -14,7 +14,7 @@ project seeds its instance (the nodes and one process).
 |---|---|---|
 | `pvBlocks[]` | `pv-inverter` (SMA Sunny Tripower 10.0) | `kWp`, `acKw`, `yieldFactor` (orientation, shading, a roof) |
 | `turbines[]` | `wind-turbine` (Braun ANTARIS 3.5 / 6.5 kW, NPS 100C-24) | `ratedKw`, `cutInMs`, `ratedMs`, `cutOutMs`, `ratedRpm`, `hubHeightM`, `yieldFactor` (the spot, neighbours' turbulence, age) |
-| `batteries[]` | `battery-storage` (TESVOLT TS HV 70 + SMA Sunny Tripower Storage 60) | `capacityKwh`, `maxChargeKw`, `maxDischargeKw`, `nominalV`; a simulated unit's own: `capacityFactor` (what it really stores against its nameplate), `efficiency` (one way, 0.97) |
+| `batteries[]` | `battery-storage` (TESVOLT TS HV 70 + SMA Sunny Tripower Storage 60) | `capacityKwh`, `maxChargeKw`, `maxDischargeKw`, `nominalV`; optional `socMaxPct` (its own upper bound, never over the plant's - an aged unit kept lower), `loadShare` (its part of the array's power against an equal unit's, 1), `cyclesBefore` (made before the monitor began, 0), `ratedCycles` (6000); a simulated unit's own: `capacityFactor` (what it really stores against its nameplate), `efficiency` (one way, 0.97) |
 | `consumer` | `power-meter` (Janitza UMG 96-PA) | `profile` - `baseKw`, `weekdayPeakKw`, `weekendPeakKw`, `workFrom`, `workTo` |
 | `loadProcessIds` | - | processes whose electricity is part of the site's consumption - their metrics' `electricKw` added to a simulated consumer's profile (e.g. `heating-control`) |
 | `ledgerProcessId` | - | the `energy-ledger` whose plan Auto follows - its slot's battery power (discharge above the reserve, within the array's limits); no fresh plan - the rules on the prices |
@@ -57,7 +57,8 @@ distribution over buildings is a later package's.
    more charge, then the PV held back (curtailed); over the import limit -
    more discharge. The array's power is split over the enabled units by
    the energy each still has to give / the room it has to take (a fuller one
-   gives more, an emptier one takes more), never over a unit's own power; a
+   gives more, an emptier one takes more) and its `loadShare`, never over a
+   unit's own power. The reserve holds for the array as a whole; a
    simulated unit's SoC follows by its own `capacityFactor` and `efficiency`,
    its DC voltage / current / temperature with it - no two units run alike.
 3. The site's balance (`gridKw` - + import / - export) is written to the
@@ -74,10 +75,23 @@ distribution over buildings is a later package's.
    %); time series `field.pvKw`, `windKw`, `loadKw`, `batteryKw`, `gridKw`,
    `socPct` (5-minute means).
 
+## The batteries' monitor (`health.ts`)
+
+Per unit, from its power and state of charge: full cycles (`cyclesBefore` + the energy given / nameplate), the real capacity
+(kWh per % both ways, their geometric mean), the round-trip efficiency, the years left - by the cycles only, an upper bound.
+A figure is null until measured: 25 % of the charge moved each way, three days for the cycles a day.
+
+- The counters live in `battery_health` (GET / PUT `/energy-field/:id/battery-health`, service only), saved every 5 minutes.
+- `metrics.batteries[].health`; time series `field.battery.<nodeId>.{socPct,kw,capacityPct,efficiencyPct}`.
+- Warnings by the config's `health`: `endOfLifePct` 70, `capacityGapPct` 10, `efficiencyGapPct` 4 (against the others'
+  median, from three units), `maxTemperatureC` 45.
+- `strategy.batteryUse` weighs the units' parts (`useWeights`, times `loadShare`); the array's power is never changed by it.
+
 ## Commands (POST /processes/:id/commands - processes.control)
 
 `setMode {mode}`, `setManualPower {kw}`, `setExport {allowed}`,
-`setReserve {pct}`, `setEnabled {nodeId, enabled}` - each patches the
+`setReserve {pct}`, `setBatteryUse {use}` (balanced | evenWear | spareWeak |
+weakFirst), `setEnabled {nodeId, enabled}` - each patches the
 config (kept) and takes effect at once.
 
 With an Energy Ledger linked (`ledgerProcessId`) the reserve and selling

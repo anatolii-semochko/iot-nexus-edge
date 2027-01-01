@@ -91,12 +91,14 @@ const UnitPopup = ({
   // the caller's own tabs after Status (2026-11-09 - an overview's summed popups, no node):
   // [{ key, label, hint, content }]
   extraTabs = [],
+  // the tab open at first - an extra one's key (default - Status)
+  startTab,
   onClose,
 }) => {
   const hasStatus = children != null
   const [info, setInfo] = useState(null)
   const [error, setError] = useState(null)
-  const [tab, setTab] = useState(hasStatus ? 'status' : 'model')
+  const [tab, setTab] = useState(startTab ?? (hasStatus ? 'status' : 'model'))
   // the elements by callback refs - the modal mounts its body after the first effects
   const [row, setRow] = useState(null)
   const [rowPx, setRowPx] = useState(null)

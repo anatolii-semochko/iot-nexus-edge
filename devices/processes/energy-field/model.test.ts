@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batteryTerminals, nextSoc, splitBattery, type BatteryState, type Strategy } from "./model.ts";
+import { batteryTerminals, dispatch, nextSoc, splitBattery, type BatteryState, type Strategy } from "./model.ts";
 
 const s = { socMinPct: 10, socMaxPct: 95 } as Strategy;
 const unit = (socPct: number, over: Partial<BatteryState> = {}): BatteryState => ({ capacityKwh: 67, socPct, maxChargeKw: 60, maxDischargeKw: 60, enabled: true, ...over });
@@ -43,6 +43,22 @@ describe("the array's power split over its units", () => {
     }
     expect(widest).toBeGreaterThan(1);
     expect(widest).toBeLessThan(15);
+  });
+});
+
+describe("units with a part of the power and an upper bound of their own", () => {
+  it("gives a unit with a greater share more, and charges none over its own bound", () => {
+    const out = splitBattery([unit(50, { loadShare: 1.1 }), unit(50, { loadShare: 0.9 })], 40, s, TICK_H);
+    expect(out[0]).toBeCloseTo(22);
+    expect(out[1]).toBeCloseTo(18);
+    expect(splitBattery([unit(93, { socMaxPct: 93 }), unit(80)], -20, s, TICK_H)).toEqual([0, -20]);
+  });
+
+  it("holds the reserve for the array as a whole: units on both sides of it, the mean at it", () => {
+    const auto = { ...s, mode: "auto", reservePct: 20, exportAllowed: true, maxImportKw: null, maxExportKw: null } as Strategy;
+    const prices = { buyNow: 1, sellNow: 1, rankNow: 0.5 };
+    expect(dispatch(0, 100, [unit(24), unit(16)], auto, prices, TICK_H, 50, 20).batteryKw).toBeCloseTo(0);
+    expect(dispatch(0, 100, [unit(24), unit(18)], auto, prices, TICK_H, 50, 20).batteryKw).toBeCloseTo(50);
   });
 });
 

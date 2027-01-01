@@ -28,6 +28,13 @@ const BLOCKS = [
   ['generation', t('Generation'), t('PV blocks and wind turbines')],
   ['batteries', t('Batteries'), t('Battery units')],
 ]
+// a battery's own values: key, label, placeholder (the default), min, max, step
+const OWN = [
+  ['socMaxPct', t('Highest charge, %'), '', 50, 100, 1],
+  ['loadShare', t('Share of the power'), '1', 0.5, 1.5, 0.01],
+  ['cyclesBefore', t('Cycles before'), '0', 0, 50000, 1],
+  ['ratedCycles', t('Rated cycles'), '6000', 100, 50000, 100],
+]
 const numberOr = (text) => (text.trim() === '' ? undefined : Number(text))
 const keyOf = (name, taken) => {
   const base =
@@ -224,10 +231,11 @@ const EnergyFieldSettingsSection = ({ process, extraConfigRef }) => {
         </CTableBody>
       </CTable>
 
-      <h6>The batteries&apos; limits</h6>
+      <h6>{t("The batteries' limits")}</h6>
       <p className="small text-body-secondary mb-2">
-        The plant&apos;s hard band - never left by any mode or plan. The outage reserve and selling
-        are the operator&apos;s - on the Energy scene (kept by the Energy Ledger).
+        {t(
+          "The plant's hard band - never left by any mode or plan. The outage reserve and selling are the operator's - on the Energy scene (kept by the Energy Ledger).",
+        )}
       </p>
       <CRow className="g-3 mb-4">
         <CCol sm={4}>
@@ -254,11 +262,61 @@ const EnergyFieldSettingsSection = ({ process, extraConfigRef }) => {
         </CCol>
       </CRow>
 
+      {units.batteries.length > 0 && (
+        <>
+          <h6>{t("Each battery's own")}</h6>
+          <p className="small text-body-secondary mb-2">
+            {t(
+              "Empty - as the others. The highest charge never goes over the plant's; the share - a unit's part of the power against an equal one's (1). The cycles before - what the battery made before Rasbora began to count.",
+            )}
+          </p>
+          <CTable small responsive className="mb-4">
+            <CTableHead>
+              <CTableRow>
+                <CTableHeaderCell>{t('Unit')}</CTableHeaderCell>
+                {OWN.map(([key, label]) => (
+                  <CTableHeaderCell key={key}>{label}</CTableHeaderCell>
+                ))}
+              </CTableRow>
+            </CTableHead>
+            <CTableBody>
+              {units.batteries.map((x, i) => (
+                <CTableRow key={x.nodeId}>
+                  <CTableDataCell className="text-nowrap">{x.name}</CTableDataCell>
+                  {OWN.map(([key, label, placeholder, min, max, step]) => (
+                    <CTableDataCell key={key}>
+                      <CFormInput
+                        size="sm"
+                        type="number"
+                        aria-label={`${x.name} - ${label}`}
+                        min={min}
+                        max={max}
+                        step={step}
+                        placeholder={placeholder}
+                        value={x[key] ?? ''}
+                        onChange={(e) =>
+                          saveUnits(
+                            'batteries',
+                            units.batteries.map((y, j) =>
+                              j === i ? { ...y, [key]: numberOr(e.target.value) } : y,
+                            ),
+                          )
+                        }
+                      />
+                    </CTableDataCell>
+                  ))}
+                </CTableRow>
+              ))}
+            </CTableBody>
+          </CTable>
+        </>
+      )}
+
       <h6>{t('Critical states (red on the scene)')}</h6>
       <p className="small text-body-secondary mb-2">
-        The import or the consumption over the plan&apos;s by both the share and the kW below; a
-        unit over its model&apos;s rating by the share. The import at the connection&apos;s limit is
-        always critical.
+        {t(
+          "The import or the consumption over the plan's by both the share and the kW below; a unit over its model's rating by the share. The import at the connection's limit is always critical.",
+        )}
       </p>
       <CRow className="g-3">
         <CCol sm={4}>
@@ -293,10 +351,11 @@ const EnergyFieldSettingsSection = ({ process, extraConfigRef }) => {
         </CCol>
       </CRow>
 
-      <h6 className="mt-3">Self-sufficiency&apos;s colour</h6>
+      <h6 className="mt-3">{t("Self-sufficiency's colour")}</h6>
       <p className="small text-body-secondary mb-2">
-        Today&apos;s self-sufficiency in the Energy Ledger&apos;s block: green from the first share,
-        yellow from the second, red under it.
+        {t(
+          "Today's self-sufficiency in the Energy Ledger's block: green from the first share, yellow from the second, red under it.",
+        )}
       </p>
       <CRow className="g-3">
         <CCol sm={4}>

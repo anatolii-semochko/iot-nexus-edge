@@ -1353,6 +1353,15 @@ natively on the host's own `5432`. Redis/RabbitMQ don't have an
 equivalent - their host-side `ports:` mappings in `docker-compose.yml`
 still reuse `REDIS_PORT`/`RABBITMQ_PORT` directly, unchanged.
 
+**Battery units that differ** (2026-12-31, `energy-field/model.ts`, `devices/lib/batteryLimits.ts`): a unit's `loadShare`
+weighs its part of the array's power, its `socMaxPct` bounds it under the plant's. The reserve and the plan's floor hold for
+the array's mean (`dischargeAbove`), never unit by unit - else the fullest unit pulls the array under the reserve. The
+Energy Ledger plans up to `arraySocMaxPct` of the units.
+
+**The batteries' monitor and use** (2026-12-31, `energy-field/health.ts`, its README): counters per unit in `battery_health`
+(core migration 120), figures null until measured, `strategy.batteryUse` weighs the units' parts; the UI -
+`ui/BatteryHealth.jsx` (a year's chart, not `SeriesChart`'s day). `UnitPopup` opens on `startTab`.
+
 **The guide's "Errors and fixes"** (`docs/guide/troubleshooting.md`, four languages, 2026-12-31): the messages a person
 meets, word for word, with what to do - by place (start, sign-in, each bus, commands, the AI, a board of one's own), plus
 the cases without a message from our own journal. A new or reworded message a person may see changes the row there too;

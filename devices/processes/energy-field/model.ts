@@ -9,6 +9,7 @@
  * `batteryKw` + discharge (to the site) / - charge; the grid `gridKw` +
  * import / - export (the grid meter's own convention, energy-grid).
  */
+import { unitSocMaxPct } from "../../lib/batteryLimits.ts";
 
 // --- PV ----------------------------------------------------------------------
 
@@ -99,6 +100,8 @@ export interface BatteryState {
   maxChargeKw: number;
   maxDischargeKw: number;
   enabled: boolean;
+  socMaxPct?: number; // its own upper bound, under the plant's
+  loadShare?: number; // its part of the array's power against an equal unit's (1)
 }
 
 export interface Strategy {
@@ -139,9 +142,18 @@ function arrayLimits(batteries: BatteryState[], s: Strategy, floorPct: number, h
   for (const b of batteries) {
     if (!b.enabled) continue;
     discharge += Math.max(0, Math.min(b.maxDischargeKw, ((b.socPct - floorPct) / 100) * b.capacityKwh / hours));
-    charge += Math.max(0, Math.min(b.maxChargeKw, ((s.socMaxPct - b.socPct) / 100) * b.capacityKwh / hours));
+    charge += Math.max(0, Math.min(b.maxChargeKw, ((unitSocMaxPct(b, s.socMaxPct) - b.socPct) / 100) * b.capacityKwh / hours));
   }
   return { discharge, charge };
+}
+
+/**
+ * What the array gives while it stays at `floorPct` or above - as a whole: its units differ, so some stand a little under
+ * the reserve and some over it (counted unit by unit, the fullest one would pull the array below).
+ */
+function dischargeAbove(batteries: BatteryState[], s: Strategy, floorPct: number, hours: number): number {
+  const kwh = batteries.reduce((a, b) => a + (b.enabled ? ((b.socPct - floorPct) / 100) * b.capacityKwh : 0), 0);
+  return Math.max(0, Math.min(arrayLimits(batteries, s, s.socMinPct, hours).discharge, kwh / hours));
 }
 
 /**
@@ -156,7 +168,7 @@ export function dispatch(generationKw: number, loadKw: number, batteries: Batter
   const surplus = generationKw - loadKw;
   const lim = arrayLimits(batteries, s, s.socMinPct, hours);
   const floor = planKw !== null && planFloorPct !== null ? Math.max(s.socMinPct, planFloorPct) : Math.max(s.socMinPct, s.reservePct);
-  const aboveReserve = arrayLimits(batteries, s, floor, hours).discharge;
+  const aboveReserve = dischargeAbove(batteries, s, floor, hours);
   let battery = 0;
   let decision: string;
 
@@ -239,21 +251,23 @@ export function dispatch(generationKw: number, loadKw: number, batteries: Batter
 /**
  * Splits the array's power between its enabled batteries - by the energy each still has to give / room it has to take
  * (a fuller one gives more, an emptier one takes more: they reach the bound together), never over a unit's own power;
- * what a unit at its limit can't carry goes to the others.
+ * what a unit at its limit can't carry goes to the others. A unit's `loadShare` - its converter takes that much more or
+ * less than an equal one's, both ways.
  */
 export function splitBattery(batteries: BatteryState[], arrayKw: number, s: Strategy, hours: number): number[] {
   const out = batteries.map(() => 0);
   const energy = batteries.map((b) =>
-    !b.enabled ? 0 : (Math.max(0, arrayKw >= 0 ? b.socPct - s.socMinPct : s.socMaxPct - b.socPct) / 100) * b.capacityKwh,
+    !b.enabled ? 0 : (Math.max(0, arrayKw >= 0 ? b.socPct - s.socMinPct : unitSocMaxPct(b, s.socMaxPct) - b.socPct) / 100) * b.capacityKwh,
   );
+  const weight = energy.map((kwh, i) => kwh * (batteries[i].loadShare ?? 1));
   const cap = batteries.map((b, i) => Math.min(arrayKw >= 0 ? b.maxDischargeKw : b.maxChargeKw, energy[i] / hours));
   let open = batteries.map((_, i) => i).filter((i) => cap[i] > 0);
   let rest = Math.abs(arrayKw);
   while (rest > 1e-9 && open.length) {
-    const total = open.reduce((a, i) => a + energy[i], 0);
-    const full = open.filter((i) => (rest * energy[i]) / total >= cap[i]);
+    const total = open.reduce((a, i) => a + weight[i], 0);
+    const full = open.filter((i) => (rest * weight[i]) / total >= cap[i]);
     if (!full.length) {
-      for (const i of open) out[i] = (rest * energy[i]) / total;
+      for (const i of open) out[i] = (rest * weight[i]) / total;
       break;
     }
     for (const i of full) {

@@ -96,6 +96,9 @@ The text stands in Communication -> Buses, in the frame monitor and in the devic
 | `invalid config: …` | A value does not fit the package's own limits. The field and the limit are named after the colon |
 | `Pending restart` | The process exists, its code is not loaded yet. Packages are read at the start: check that the package's folder is in the project, then `make up-all` |
 | `the process acts for no one` | A process that takes commands from outside needs a person in whose name it acts. Fill the field **Acts as** in its settings |
+| `… ages faster than the others`, `… loses more than the others` | A battery stores or returns noticeably less than the rest. Compare them in **Wear and use** on the energy scene: look for a warmer place or a weak module, and spare the battery with **Spare the weak** |
+| `… of its capacity left - due for replacement` | The battery is worn out by the limit in the settings (70 %). It still works, but holds less: plan its replacement |
+| `… too hot, it ages faster` | The battery is above 45 °C. Check its ventilation and what stands beside it |
 
 ## No message, but something is wrong
 

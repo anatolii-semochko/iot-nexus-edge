@@ -96,6 +96,9 @@ Der Text steht unter Kommunikation -> Busse, im Frame-Monitor und im Log des dev
 | `invalid config: …` | Ein Wert liegt außerhalb der Grenzen des Pakets. Feld und Grenze stehen nach dem Doppelpunkt |
 | `Pending restart` | Der Prozess ist da, sein Code noch nicht geladen. Pakete werden beim Start gelesen: Prüfen Sie, ob der Ordner des Pakets im Projekt liegt, dann `make up-all` |
 | `the process acts for no one` | Ein Prozess, der Befehle von außen annimmt, braucht eine Person, in deren Namen er handelt. Füllen Sie in seinen Einstellungen das Feld **Handelt als** aus |
+| `… altert schneller als die anderen`, `… verliert mehr als die anderen` | Eine Batterie speichert deutlich weniger als die übrigen oder gibt weniger zurück. Vergleichen Sie sie in der Energieszene unter **Verschleiß und Nutzung**: Vielleicht steht sie wärmer oder hat ein schwaches Modul. Mit **Schwache schonen** arbeitet sie weniger |
+| `… der Kapazität - Austausch fällig` | Die Batterie ist bis zur Grenze aus den Einstellungen (70 %) verschlissen. Sie arbeitet noch, speichert aber weniger: Planen Sie den Austausch |
+| `… zu heiß, so altert sie schneller` | Die Batterie ist wärmer als 45 °C. Prüfen Sie die Lüftung und was daneben steht |
 
 ## Keine Meldung, aber etwas stimmt nicht
 

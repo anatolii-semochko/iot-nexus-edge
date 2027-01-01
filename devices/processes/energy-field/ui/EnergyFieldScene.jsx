@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { CFormCheck } from '@coreui/react'
+import { CButton, CFormCheck } from '@coreui/react'
 import { api } from 'src/api/client'
 import { useCan } from 'src/access'
 import { useNow } from 'src/hooks/useNow'
@@ -26,6 +26,7 @@ import { useFlowLimits } from './useFlowLimits'
 import SeriesChart from 'src/components/charts/SeriesChart'
 import StatTile from 'src/components/StatTile'
 import LedgerBlock from './LedgerBlock'
+import { ArrayHealth, UnitHealth } from './BatteryHealth'
 import { LEVEL_COLOR, priceHoursOf, priceLevel } from './priceLevels'
 import { packageT } from 'src/i18n'
 // the package's words (its own locales/, then the core's)
@@ -802,7 +803,20 @@ const EnergyFieldScene = ({ process, pageTitle }) => {
             { v: fmt(batteryKwh, 0) },
             tr('of {{fmt}} kWh', { fmt: fmt(capacity.kWh, 0) }),
           ]}
-        />
+        >
+          {(m.batteries ?? []).some((b) => b.health) && (
+            <CButton
+              size="sm"
+              color="secondary"
+              variant="outline"
+              className="ms-2"
+              title={tr('The units side by side and how they share the work')}
+              onClick={() => setPopup({ kind: 'batteries', tab: 'health' })}
+            >
+              {tr('Wear and use')}
+            </CButton>
+          )}
+        </SummaryLine>
         {batteryGroups.map((g) => {
           const on = g.items.filter((b) => b.on)
           const capOf = (b) =>
@@ -937,9 +951,14 @@ export const DevicePopup = ({
             [gridSeries ?? seriesKey('gridKw')]: kind === 'grid' ? flowLimits.grid : [],
             [seriesKey('loadKw')]: kind === 'consumer' ? flowLimits.load : [],
           }}
-          signed={[seriesKey('batteryKw'), seriesKey('gridKw'), gridSeries]}
+          signed={[
+            seriesKey('batteryKw'),
+            seriesKey(`battery.${item?.nodeId}.kw`),
+            seriesKey('gridKw'),
+            gridSeries,
+          ]}
           // the charge up, the discharge down (the series is + discharge)
-          negate={[seriesKey('batteryKw')]}
+          negate={[seriesKey('batteryKw'), seriesKey(`battery.${item?.nodeId}.kw`)]}
           keys={
             kind === 'pv'
               ? [seriesKey('pvKw')]
@@ -947,11 +966,16 @@ export const DevicePopup = ({
                 ? [seriesKey('windKw')]
                 : kind === 'generation'
                   ? [seriesKey('pvKw'), seriesKey('windKw')]
-                  : kind === 'battery' || kind === 'batteries'
-                    ? [seriesKey('socPct'), seriesKey('batteryKw')]
-                    : kind === 'grid'
-                      ? [gridSeries ?? seriesKey('gridKw')]
-                      : [seriesKey('loadKw')]
+                  : kind === 'battery'
+                    ? [
+                        seriesKey(`battery.${item.nodeId}.socPct`),
+                        seriesKey(`battery.${item.nodeId}.kw`),
+                      ]
+                    : kind === 'batteries'
+                      ? [seriesKey('socPct'), seriesKey('batteryKw')]
+                      : kind === 'grid'
+                        ? [gridSeries ?? seriesKey('gridKw')]
+                        : [seriesKey('loadKw')]
           }
           labels={
             kind === 'pv'
@@ -960,14 +984,16 @@ export const DevicePopup = ({
                 ? [tr("The field's wind today, kW (all turbines)")]
                 : kind === 'generation'
                   ? [tr('PV today, kW'), tr('Wind today, kW')]
-                  : kind === 'battery' || kind === 'batteries'
-                    ? [
-                        tr('The array - state of charge, %'),
-                        tr('The array - power, kW (+ charge / - discharge)'),
-                      ]
-                    : kind === 'grid'
-                      ? [tr('The grid today, kW (+ import / - export)')]
-                      : [tr('Consumption today, kW')]
+                  : kind === 'battery'
+                    ? [tr('State of charge, %'), tr('Power, kW (+ charge / - discharge)')]
+                    : kind === 'batteries'
+                      ? [
+                          tr('The array - state of charge, %'),
+                          tr('The array - power, kW (+ charge / - discharge)'),
+                        ]
+                      : kind === 'grid'
+                        ? [tr('The grid today, kW (+ import / - export)')]
+                        : [tr('Consumption today, kW')]
           }
         />
       }
@@ -976,6 +1002,38 @@ export const DevicePopup = ({
       processId={process.id}
       picture={picture}
       footer={footer}
+      startTab={popup.tab}
+      extraTabs={
+        kind === 'battery' && live?.health
+          ? [
+              {
+                key: 'health',
+                label: tr('Wear'),
+                hint: tr('The cycles, the measured capacity, the time left to replacement'),
+                content: (
+                  <UnitHealth health={live.health} seriesKey={seriesKey} nodeId={item.nodeId} />
+                ),
+              },
+            ]
+          : kind === 'batteries' && (m.batteries ?? []).some((b) => b.health)
+            ? [
+                {
+                  key: 'health',
+                  label: tr('Wear and use'),
+                  hint: tr('The units side by side and how they share the work'),
+                  content: (
+                    <ArrayHealth
+                      batteries={m.batteries}
+                      seriesKey={seriesKey}
+                      use={m.strategy?.batteryUse ?? 'balanced'}
+                      control={control}
+                      send={send}
+                    />
+                  ),
+                },
+              ]
+            : []
+      }
       className="ef-colors"
       onClose={onClose}
     >

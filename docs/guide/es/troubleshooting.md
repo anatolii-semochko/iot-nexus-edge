@@ -95,6 +95,9 @@ El texto aparece en Comunicación -> Buses, en el monitor de tramas y en el regi
 | `invalid config: …` | Un valor no cabe en los límites del paquete. El campo y el límite se indican tras los dos puntos |
 | `Pending restart` | El proceso existe, pero su código aún no está cargado. Los paquetes se leen al arrancar: compruebe que la carpeta del paquete está en el proyecto y ejecute `make up-all` |
 | `the process acts for no one` | Un proceso que recibe órdenes de fuera necesita una persona en cuyo nombre actúa. Rellene el campo **Actúa como** en sus ajustes |
+| `… envejece antes que las demás`, `… pierde más que las demás` | Una batería almacena o devuelve bastante menos que el resto. Compárelas en **Desgaste y uso**, en la escena de energía: quizá está en un lugar más cálido o tiene un módulo débil. Con **Cuidar las débiles** trabajará menos |
+| `… de su capacidad; hay que cambiarla` | La batería se ha gastado hasta el límite de los ajustes (70 %). Sigue funcionando, pero almacena menos: planifique el cambio |
+| `… demasiado caliente: así envejece antes` | La batería supera los 45 °C. Revise la ventilación y lo que tiene al lado |
 
 ## No hay mensaje, pero algo va mal
 

@@ -5,6 +5,10 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 
 ## Unreleased
 
+- Energy field: the batteries' monitor - cycles, measured capacity and efficiency, time to replacement, warnings - and four ways
+  the units share the work (`setBatteryUse`). New table `battery_health` (core migration 120).
+- Energy field: a battery's own `socMaxPct` and `loadShare`; the outage reserve holds for the array as a whole (batteries that
+  differ pulled it below the reserve); the Energy Ledger plans up to what the units together reach.
 - The guide: "Errors and fixes" - every message a person meets and what to do about it, in four languages.
 - `make up` / `make up-all` make `.env` with random secrets on a clean checkout (`make env`); before, the API, the
   orchestrator and the interface-service did not start until `SERVICE_API_TOKEN` was filled by hand. A project made

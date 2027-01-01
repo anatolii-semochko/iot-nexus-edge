@@ -30,6 +30,7 @@
  */
 import { alertsOf, type AlertConfig } from "./alerts.ts";
 import { batteryTerminals, dispatch, loadAt, nextSoc, pvPower, splitBattery, turbinePower, windAtHub, type BatteryState, type Strategy } from "./model.ts";
+import { BATTERY_USES, count, healthOf, HEALTH_DEFAULTS, issuesOf, newCounters, useWeights, type BatteryUse, type HealthConfig, type UnitCounters } from "./health.ts";
 import { localParts } from "../../lib/localTime.ts";
 import { wem } from "../../lib/wem.ts";
 import { selfSufficiencyPct as selfSufficiencyOf } from "../../lib/energyShares.ts";
@@ -40,6 +41,8 @@ const DEFAULT_INTERVAL_S = 30;
 const DEVICES_TTL_MS = 5 * 60_000;
 const WEATHER_TTL_MS = 10 * 60_000;
 const PRICES_TTL_MS = 10 * 60_000;
+// the batteries' counters written to the database - and once more from the metrics after a restart
+const HEALTH_SAVE_MS = 5 * 60_000;
 const DAY_AHEAD_MS = 24 * 3_600_000;
 
 interface Item {
@@ -49,8 +52,8 @@ interface Item {
 }
 interface PvItem extends Item { kWp: number; acKw: number; yieldFactor?: number }
 interface TurbineItem extends Item { model?: string; ratedKw: number; cutInMs: number; ratedMs: number; cutOutMs: number; ratedRpm: number; hubHeightM: number; yieldFactor?: number }
-// capacityFactor / efficiency - a simulated unit's own: what it really stores against its nameplate, its one-way efficiency
-interface BatteryItem extends Item { capacityKwh: number; maxChargeKw: number; maxDischargeKw: number; nominalV?: number; capacityFactor?: number; efficiency?: number }
+// socMaxPct / loadShare - its own upper bound and its part of the power; capacityFactor / efficiency - a simulated unit's own: what it really stores against its nameplate, its one-way efficiency
+interface BatteryItem extends Item { capacityKwh: number; maxChargeKw: number; maxDischargeKw: number; nominalV?: number; capacityFactor?: number; efficiency?: number; socMaxPct?: number; loadShare?: number; ratedCycles?: number; cyclesBefore?: number }
 interface SubMeterItem extends Item { share?: number; withLoads?: boolean | number[]; of?: number[] }
 interface FieldConfig {
   timeZone?: string;
@@ -73,7 +76,10 @@ interface FieldConfig {
   loadProcessIds?: number[];
   // the energy-ledger whose plan Auto follows (its metrics' planNow); none / no fresh plan - the rules on the prices
   ledgerProcessId?: number;
-  strategy?: Partial<Strategy>;
+  // `batteryUse` - how the units share the array's power (health.ts useWeights)
+  strategy?: Partial<Strategy> & { batteryUse?: BatteryUse };
+  // when a unit is worn out / worse than the others / hot (health.ts)
+  health?: Partial<HealthConfig>;
   disabled?: number[];
   // `pvLosses` - a simulated fault the forecast doesn't know (soiling, a failed string): nodeId -> the
   // share a simulated PV block really gives (e.g. 0.8) - the learning and the AI report find it
@@ -114,6 +120,10 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
       units: { date: string; kwh: Record<string, number>; eur: Record<string, number> };
       today: { date: string; pvKwh: number; windKwh: number; loadKwh: number; chargeKwh: number; dischargeKwh: number; importKwh: number; exportKwh: number; curtailedKwh: number };
       declared: boolean;
+      // each battery's counters (null - not read yet), its last charge and today's highest temperature
+      health: { savedAt: number; units: Map<number, UnitCounters> } | null;
+      lastSoc: Map<number, number>;
+      hottest: { date: string; c: Record<string, number> };
     }
   >();
 
@@ -159,6 +169,7 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
       else if (cmd.action === "setManualPower" && Number.isFinite(Number(p.kw))) patch = { strategy: { ...strategy, manualBatteryKw: Number(p.kw) } };
       else if (cmd.action === "setExport" && typeof p.allowed === "boolean") patch = { strategy: { ...strategy, exportAllowed: p.allowed } };
       else if (cmd.action === "setReserve" && Number(p.pct) >= 0 && Number(p.pct) <= 100) patch = { strategy: { ...strategy, reservePct: Number(p.pct) } };
+      else if (cmd.action === "setBatteryUse" && (BATTERY_USES as readonly string[]).includes(p.use)) patch = { strategy: { ...strategy, batteryUse: p.use } };
       else if (cmd.action === "setEnabled" && Number.isInteger(p.nodeId) && typeof p.enabled === "boolean") {
         const disabled = new Set(next.disabled ?? []);
         if (p.enabled) disabled.delete(p.nodeId);
@@ -206,12 +217,16 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
         units: process.metrics?.units?.date === local.date ? { date: local.date, kwh: { ...process.metrics.units.kwh }, eur: { ...(process.metrics.units.eur ?? {}) } } : { date: local.date, kwh: {}, eur: {} },
         today: saved?.date === local.date ? { ...saved } : { date: local.date, pvKwh: 0, windKwh: 0, loadKwh: 0, chargeKwh: 0, dischargeKwh: 0, importKwh: 0, exportKwh: 0, curtailedKwh: 0 },
         declared: false,
+        health: null,
+        lastSoc: new Map(),
+        hottest: process.metrics?.hottest?.date === local.date ? { date: local.date, c: { ...process.metrics.hottest.c } } : { date: local.date, c: {} },
       };
       states.set(process.id, st);
     }
     const hours = st.lastRun ? Math.min(intervalMs * 3, now - st.lastRun) / 3_600_000 : intervalMs / 3_600_000;
     st.lastRun = now;
     if (st.units.date !== local.date) st.units = { date: local.date, kwh: {}, eur: {} };
+    if (st.hottest.date !== local.date) st.hottest = { date: local.date, c: {} };
     if (st.today.date !== local.date) st.today = { date: local.date, pvKwh: 0, windKwh: 0, loadKwh: 0, chargeKwh: 0, dischargeKwh: 0, importKwh: 0, exportKwh: 0, curtailedKwh: 0 };
 
     // --- the items' devices ------------------------------------------------
@@ -336,12 +351,25 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
     // a unit whose SoC isn't readable now (a device not ready, a read error)
     // sits this round out - never dispatched or integrated on a guess
     const socs = batteryItems.map((b) => num(dev(b.nodeId, "state-of-charge")));
+    // the batteries' counters: the database's, or the metrics' if newer (a restart between two saves)
+    if (!st.health) {
+      const saved: { nodeId: number; counters: UnitCounters; at: number }[] = await apiClient.request(`/energy-field/${process.id}/battery-health`);
+      const live = process.metrics?.healthCounters as { at: number; units: Record<string, UnitCounters> } | undefined;
+      const units = new Map(saved.map((x) => [x.nodeId, live && live.at > x.at && live.units[x.nodeId] ? live.units[x.nodeId] : x.counters]));
+      st.health = { savedAt: now, units };
+    }
+    for (const b of batteryItems) if (!st.health.units.has(b.nodeId)) st.health.units.set(b.nodeId, newCounters(now));
+    const healthConfig: HealthConfig = { ...HEALTH_DEFAULTS, ...(config.health ?? {}) };
+    const batteryUse: BatteryUse = config.strategy?.batteryUse ?? "balanced";
+    const weights = useWeights(batteryUse, batteryItems.map((b) => healthOf(st!.health!.units.get(b.nodeId)!, b, healthConfig, now)));
     const batteries: BatteryState[] = batteryItems.map((b, i) => ({
       capacityKwh: b.capacityKwh,
       socPct: socs[i] ?? 0,
       maxChargeKw: b.maxChargeKw,
       maxDischargeKw: b.maxDischargeKw,
       enabled: !disabled.has(b.nodeId) && socs[i] !== null,
+      socMaxPct: b.socMaxPct,
+      loadShare: (b.loadShare ?? 1) * weights[i],
     }));
     const d = dispatch(generation, loadKw, batteries, strategy, { buyNow: slotNow?.buyCtKwh ?? null, sellNow: slotNow?.sellCtKwh ?? null, rankNow }, Math.max(hours, intervalMs / 3_600_000), planKw, planFloorPct);
     const shares = splitBattery(batteries, d.batteryKw, strategy, Math.max(hours, intervalMs / 3_600_000));
@@ -379,8 +407,24 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
         write(dev(b.nodeId, "current"), current);
         write(dev(b.nodeId, "temperature"), temperatureC);
       }
-      return { item: b, on: !disabled.has(b.nodeId), kw, soc, voltage, current };
+      // the monitor counts what the unit did: a simulated one - this interval; a real one - its own power and the
+      // charge since the last run
+      const before = simulated(b) ? socs[i] : (st!.lastSoc.get(b.nodeId) ?? null);
+      const doneKw = simulated(b) ? kw : num(dev(b.nodeId, "power"));
+      const tempC = simulated(b) ? temperatureC : num(dev(b.nodeId, "temperature"));
+      if (socs[i] !== null && doneKw !== null) st!.health!.units.set(b.nodeId, count(st!.health!.units.get(b.nodeId)!, doneKw, hours, before, soc));
+      if (socs[i] !== null) st!.lastSoc.set(b.nodeId, soc);
+      if (tempC !== null) st!.hottest.c[b.nodeId] = Math.max(st!.hottest.c[b.nodeId] ?? -Infinity, tempC);
+      return { item: b, on: !disabled.has(b.nodeId), kw, soc, voltage, current, tempC };
     });
+    const health = batteryView.map((b) => ({ ...healthOf(st!.health!.units.get(b.item.nodeId)!, b.item, healthConfig, now), temperatureC: b.tempC }));
+    const issues = health.map((_, i) => issuesOf(i, health, healthConfig));
+    if (batteryItems.length && now - st.health.savedAt >= HEALTH_SAVE_MS) {
+      st.health.savedAt = now;
+      await apiClient
+        .request(`/energy-field/${process.id}/battery-health`, { method: "PUT", body: JSON.stringify(batteryItems.map((b) => ({ nodeId: b.nodeId, counters: st!.health!.units.get(b.nodeId) }))) })
+        .catch((err: unknown) => logger.warn({ processId: process.id, err }, "energy-field: the batteries' counters not saved"));
+    }
     if (consumer && simulated(consumer)) {
       write(dev(consumer.nodeId, "power"), loadKw);
       write(dev(consumer.nodeId, "energy"), (num(dev(consumer.nodeId, "energy")) ?? 0) + loadKw * hours);
@@ -437,6 +481,14 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
     if (socPct !== null && socPct < strategy.reservePct - RESERVE_MARGIN_PCT && strategy.mode !== "island")
       warnings.push({ code: "below_reserve", level: 1, ...wem("Batteries at {{socPct}} % - below the {{reservePct}} % outage reserve", { socPct: socPct.toFixed(1), reservePct: strategy.reservePct }) });
     for (const x of wind) if (x.state === "storm") warnings.push({ code: `storm_${x.item.nodeId}`, level: 1, ...wem("{{name}}: braked - the wind is over its cut-out speed", { name: x.item.name }) });
+    batteryItems.forEach((b, i) => {
+      const h = health[i];
+      const name = b.name;
+      if (issues[i].includes("worn")) warnings.push({ code: `battery_worn_${b.nodeId}`, level: 1, ...wem("{{name}}: {{pct}} % of its capacity left - due for replacement", { name, pct: h.capacityPct!.toFixed(0) }) });
+      if (issues[i].includes("weaker")) warnings.push({ code: `battery_weaker_${b.nodeId}`, level: 1, ...wem("{{name}} ages faster than the others: {{pct}} % of its capacity", { name, pct: h.capacityPct!.toFixed(0) }) });
+      if (issues[i].includes("losses")) warnings.push({ code: `battery_losses_${b.nodeId}`, level: 1, ...wem("{{name}} loses more than the others: {{pct}} % comes back", { name, pct: h.efficiencyPct!.toFixed(0) }) });
+      if (issues[i].includes("hot")) warnings.push({ code: `battery_hot_${b.nodeId}`, level: 1, ...wem("{{name}}: {{temp}} °C - too hot, it ages faster", { name, temp: h.temperatureC!.toFixed(0) }) });
+    });
     if (d.curtailedKw > 0.01) warnings.push({ code: "curtailed", level: 1, ...wem("{{curtailedKw}} kW of generation held back - no room in the batteries{{v}}", { curtailedKw: d.curtailedKw.toFixed(1), v: strategy.exportAllowed ? " and the export at its limit" : ", export not allowed" }) });
     if (config.weatherProcessId && !weather) warnings.push({ code: "no_forecast", level: 1, ...wem("No weather forecast - the simulated generation is 0") });
     // the state reports together - independent of each other
@@ -468,6 +520,15 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
     };
     if (socPct !== null) values["field.socPct"] = r(socPct, 1);
     for (const x of subMeters) values[`field.meter.${x.item.nodeId}.kw`] = r(x.kw, 3);
+    // each battery's own history - its charge and power, its measured capacity and efficiency
+    batteryView.forEach((b, i) => {
+      const k = `field.battery.${b.item.nodeId}`;
+      if (socs[i] === null) return;
+      values[`${k}.socPct`] = r(b.soc, 1);
+      values[`${k}.kw`] = r(b.kw, 2);
+      if (health[i].capacityPct !== null) values[`${k}.capacityPct`] = r(health[i].capacityPct!, 1);
+      if (health[i].efficiencyPct !== null) values[`${k}.efficiencyPct`] = r(health[i].efficiencyPct!, 1);
+    });
     if (!st.declared) {
       try {
         await apiClient.declareSeries(process.id, [
@@ -477,6 +538,12 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
           { valueKey: "field.batteryKw", name: "Battery (+ discharge / - charge)", unit: "kW", kind: "gauge", mode: "period", periodS: 300 },
           { valueKey: "field.gridKw", name: "Grid (+ import / - export)", unit: "kW", kind: "gauge", mode: "period", periodS: 300 },
           { valueKey: "field.socPct", name: "Battery state of charge", unit: "%", kind: "gauge", mode: "period", periodS: 300 },
+          ...batteryItems.flatMap((b) => [
+            { valueKey: `field.battery.${b.nodeId}.socPct`, name: `${b.name} - state of charge`, unit: "%", kind: "gauge", mode: "period", periodS: 300 },
+            { valueKey: `field.battery.${b.nodeId}.kw`, name: `${b.name} - power (+ discharge / - charge)`, unit: "kW", kind: "gauge", mode: "period", periodS: 300 },
+            { valueKey: `field.battery.${b.nodeId}.capacityPct`, name: `${b.name} - measured capacity`, unit: "%", kind: "gauge", mode: "period", periodS: 3600 },
+            { valueKey: `field.battery.${b.nodeId}.efficiencyPct`, name: `${b.name} - round-trip efficiency`, unit: "%", kind: "gauge", mode: "period", periodS: 3600 },
+          ]),
           ...subMeters.map((x) => ({ valueKey: `field.meter.${x.item.nodeId}.kw`, name: `${x.item.name} - power`, unit: "kW", kind: "gauge", mode: "period", periodS: 300 })),
         ]);
         st.declared = true;
@@ -487,7 +554,7 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
     await apiClient.setMetrics(process.id, {
       mode: strategy.mode,
       decision: d.decision,
-      strategy: { reservePct: strategy.reservePct, exportAllowed: strategy.exportAllowed, gridChargeAllowed: strategy.gridChargeAllowed, manualBatteryKw: strategy.manualBatteryKw },
+      strategy: { reservePct: strategy.reservePct, exportAllowed: strategy.exportAllowed, gridChargeAllowed: strategy.gridChargeAllowed, manualBatteryKw: strategy.manualBatteryKw, batteryUse },
       totals: { pvKw: values["field.pvKw"], windKw: values["field.windKw"], loadKw: values["field.loadKw"], batteryKw: values["field.batteryKw"], gridKw: values["field.gridKw"], curtailedKw: r(d.curtailedKw), shedKw: r(d.shedKw), socPct: socPct === null ? null : r(socPct, 1) },
       price: slotNow ? { buyCtKwh: slotNow.buyCtKwh, sellCtKwh: slotNow.sellCtKwh, rank: rankNow === null ? null : r(rankNow) } : null,
       weather: weather ? { radiationWm2: r(weather.radiation, 0), temperatureC: r(weather.temperature, 1), windMs: r(weather.wind, 1) } : null,
@@ -502,7 +569,20 @@ export default function registerEnergyField(register: any, { apiClient, logger, 
         todayKwh: r(st!.units.kwh[x.item.nodeId] ?? 0),
         todayEur: r(st!.units.eur[x.item.nodeId] ?? 0),
       })),
-      batteries: batteryView.map((b) => ({ nodeId: b.item.nodeId, name: b.item.name, group: b.item.group ?? null, kw: r(b.kw), socPct: r(b.soc, 1), voltage: r(b.voltage, 0), currentA: r(b.current, 1), on: b.on })),
+      hottest: st.hottest,
+      healthCounters: { at: now, units: Object.fromEntries(batteryItems.map((b) => [b.nodeId, st!.health!.units.get(b.nodeId)])) },
+      batteries: batteryView.map((b, i) => ({ nodeId: b.item.nodeId, name: b.item.name, group: b.item.group ?? null, kw: r(b.kw), socPct: r(b.soc, 1), voltage: r(b.voltage, 0), currentA: r(b.current, 1), on: b.on, health: {
+        cycles: r(health[i].cycles, 1),
+        ratedCycles: health[i].ratedCycles,
+        cyclesPerDay: health[i].cyclesPerDay === null ? null : r(health[i].cyclesPerDay!, 2),
+        capacityPct: health[i].capacityPct === null ? null : r(health[i].capacityPct!, 1),
+        efficiencyPct: health[i].efficiencyPct === null ? null : r(health[i].efficiencyPct!, 1),
+        measuredPct: r(health[i].measuredPct, 0),
+        yearsLeft: health[i].yearsLeft === null ? null : r(health[i].yearsLeft!, 1),
+        temperatureC: b.tempC === null ? null : r(b.tempC, 0),
+        hottestTodayC: st!.hottest.c[b.item.nodeId] === undefined ? null : r(st!.hottest.c[b.item.nodeId], 0),
+        issues: issues[i],
+      } })),
       consumer: consumer ? { nodeId: consumer.nodeId, name: consumer.name, kw: r(loadKw), loadsKw: r(loadsKw), shedKw: r(d.shedKw) } : null,
       today: { ...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, typeof v === "number" ? r(v, 2) : v])), selfSufficiencyPct: selfSufficiencyPct === null ? null : r(selfSufficiencyPct, 1) },
       // the critical states (alerts.ts) - the scene shows them red
