@@ -19,6 +19,7 @@ import {
   CTableHeaderCell,
   CTableRow,
 } from '@coreui/react'
+import { helpFor } from 'src/components/help/Help'
 import { api } from '../../api/client'
 import { useCan } from '../../access'
 import { formatBytes, formatSmartDateTime } from '../../utils/format'
@@ -268,7 +269,14 @@ const StampRow = ({ stamp, onApply, onDeleted, onError, may }) => {
 
   return (
     <CTableRow>
-      <CTableDataCell>{stamp.name}</CTableDataCell>
+      <CTableDataCell>
+        {stamp.name}
+        {!stamp.compatible && (
+          <div className="small text-body-secondary">
+            {t('Saved by another version - can be kept or deleted, not applied')}
+          </div>
+        )}
+      </CTableDataCell>
       <CTableDataCell>{formatSmartDateTime(stamp.createdAt)}</CTableDataCell>
       <CTableDataCell>{formatBytes(stamp.sizeBytes)}</CTableDataCell>
       <CTableDataCell className="text-end">
@@ -277,7 +285,7 @@ const StampRow = ({ stamp, onApply, onDeleted, onError, may }) => {
             size="sm"
             color="primary"
             variant="outline"
-            disabled={busy || !may.apply}
+            disabled={busy || !may.apply || !stamp.compatible}
             onClick={() => onApply(stamp)}
           >
             {t('Apply')}
@@ -485,7 +493,7 @@ const DatabaseTab = () => {
         <CAlert color="info">{t('No saved states yet.')}</CAlert>
       ) : (
         <CTable small responsive>
-          <CTableHead>
+          <CTableHead {...helpFor('service.states')}>
             <CTableRow>
               <CTableHeaderCell scope="col">{t('Name')}</CTableHeaderCell>
               <CTableHeaderCell scope="col">{t('Created')}</CTableHeaderCell>

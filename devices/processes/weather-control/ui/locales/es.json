@@ -163,5 +163,7 @@
   "radiation": "sol",
   "temperature": "temperatura",
   "humidity": "humedad",
-  "wind": "viento"
+  "wind": "viento",
+  "Illuminance": "Luminosidad",
+  "Dark": "Oscuro"
 }

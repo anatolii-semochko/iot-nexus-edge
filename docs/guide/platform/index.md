@@ -32,3 +32,4 @@ The platform's own pages, the same in every Rasbora system; the modules
   database, the people and their roles, the Library.
 - **[Common elements](common/)** - the tables, the lists and the popups that
   every page shares.
+- **[Help in the interface](help/)** - the "?" in the header: what a page is and what its parts mean.

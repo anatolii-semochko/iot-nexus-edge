@@ -10,6 +10,7 @@ const t = packageT('metal-shop')
 
 dashboardRegistry.registerComponent({
   key: 'metalShop.panel',
+  help: 'metalshop',
   title: t('Metal shop'),
   description: t(
     'The whole shop on one plan: the blanks, the CNC machines, the anodizing line, the oven, QC and the utilities - each with its live figures; the bars in work',

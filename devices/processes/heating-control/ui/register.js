@@ -17,6 +17,7 @@ processTypeRegistry.registerSettingsSection('heating-control', HeatingSettingsSe
 
 dashboardRegistry.registerComponent({
   key: 'heatingControl.scene',
+  help: 'heating.system',
   // draws the page's title itself, its data beside it (the Dashboard's pageTitle prop)
   ownTitle: true,
   title: t('Heating'),
@@ -38,6 +39,7 @@ dashboardRegistry.registerComponent({
 // component card)
 dashboardRegistry.registerComponent({
   key: 'heatingControl.overview',
+  help: 'heating.overview',
   title: t('Heating - the overview'),
   description: t(
     'Every heating system together: the outdoor air, the heat pumps, the heat storage, the rooms - with the heat flows between them',
@@ -47,6 +49,7 @@ dashboardRegistry.registerComponent({
 
 dashboardRegistry.registerComponent({
   key: 'heatingControl.room',
+  help: 'heating.room',
   title: t('Heating - a room'),
   description: t(
     "One room's climate: its fan coil and valve, the temperature, humidity and setpoint",

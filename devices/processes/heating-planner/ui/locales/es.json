@@ -82,5 +82,6 @@
   "No Energy Ledger linked - nothing to plan on (the heatings keep their own band control)": "No hay Energy Ledger vinculado - nada que planificar (las calefacciones mantienen su propio control por banda)",
   "The Energy Ledger has no plan ahead - nothing planned (the heatings keep their own band control)": "El Energy Ledger no tiene un plan por delante - nada planificado (las calefacciones mantienen su propio control por banda)",
   "Balanced": "Equilibrada",
-  "At each plan the strategy with the least electricity, the heat pumps’ wear and the rooms’ comfort counted at their weights": "En cada plan, la estrategia con la menor suma de electricidad, desgaste de las bombas de calor y confort de las salas, cada uno con su peso"
+  "At each plan the strategy with the least electricity, the heat pumps’ wear and the rooms’ comfort counted at their weights": "En cada plan, la estrategia con la menor suma de electricidad, desgaste de las bombas de calor y confort de las salas, cada uno con su peso",
+  "off the setpoint": "de desviación"
 }

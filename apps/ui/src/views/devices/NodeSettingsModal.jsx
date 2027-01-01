@@ -13,6 +13,7 @@ import {
   CModalTitle,
   CSpinner,
 } from '@coreui/react'
+import { HelpButton } from 'src/components/help/Help'
 import { api } from '../../api/client'
 import { t } from 'src/i18n'
 
@@ -119,6 +120,7 @@ const NodeSettingsModal = ({ visible, onClose, node, nodes = [], nodeGroups, onS
         <CModalTitle>
           {node?.name} {t('settings')}
         </CModalTitle>
+        <HelpButton topic="popup.node" className="ms-3" />
       </CModalHeader>
       <CModalBody>
         {error && <CAlert color="danger">{error}</CAlert>}

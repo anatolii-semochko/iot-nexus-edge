@@ -34,6 +34,7 @@ dashboardRegistry.registerComponent({
 })
 dashboardRegistry.registerComponent({
   key: 'resourceMonitor.panel',
+  help: 'resources',
   title: t('Resource monitor'),
   description: t('CPU, RAM and disk of the host'),
   processKind: 'resource-monitor',

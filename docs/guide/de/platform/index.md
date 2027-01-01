@@ -34,3 +34,4 @@ hinzu.
   Datenbank, die Menschen und ihre Rollen, die Bibliothek.
 - **[Gemeinsame Elemente](common/)** - Tabellen, Listen und Fenster, die auf
   allen Seiten gleich sind.
+- **[Hilfe in der Oberfläche](help/)** - das „?“ in der Kopfzeile: was eine Seite ist und was ihre Teile bedeuten.

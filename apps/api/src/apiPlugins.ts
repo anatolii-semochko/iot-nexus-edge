@@ -14,6 +14,7 @@ import { pool } from "./db.js";
 import { holidaysOf } from "./holidays.js";
 import { dayNotesOf } from "./dayNotes.js";
 import { resizeJpeg } from "./images.js";
+import { createStampFile, deleteStampFile, listStampFiles } from "./systemStamps.js";
 import {
   contentTypeForPart,
   extensionForMimeType,
@@ -123,6 +124,8 @@ export interface ApiPluginContext {
   dayNotesOf: typeof dayNotesOf;
   // the package's objects for a park's panel and for the link to another system (link/types.ts)
   registerLinkKind: typeof registerLinkKind;
+  // the system's saved states (Service -> Database, systemStamps.ts)
+  systemStates: { list: typeof listStampFiles; save: typeof createStampFile; remove: typeof deleteStampFile };
 }
 
 const pluginContext: ApiPluginContext = {
@@ -153,6 +156,7 @@ const pluginContext: ApiPluginContext = {
   holidaysOf,
   dayNotesOf,
   registerLinkKind,
+  systemStates: { list: listStampFiles, save: createStampFile, remove: deleteStampFile },
 };
 
 interface ApiPluginSource {

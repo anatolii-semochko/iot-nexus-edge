@@ -13,6 +13,7 @@ import {
   CModalTitle,
   CSpinner,
 } from '@coreui/react'
+import { HelpButton } from 'src/components/help/Help'
 import { api } from '../../api/client'
 import { t } from 'src/i18n'
 import BindingFields, { bindingOut, bindingReady } from './BindingFields'
@@ -116,6 +117,7 @@ const DeviceSettingsModal = ({ visible, onClose, device, deviceGroups, nodes, on
         <CModalTitle>
           {device?.name} {t('settings')}
         </CModalTitle>
+        <HelpButton topic="popup.device" className="ms-3" />
       </CModalHeader>
       <CModalBody>
         {error && <CAlert color="danger">{error}</CAlert>}

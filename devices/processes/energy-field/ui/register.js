@@ -17,6 +17,7 @@ processTypeRegistry.registerSettingsSection('energy-field', EnergyFieldSettingsS
 
 dashboardRegistry.registerComponent({
   key: 'energyField.scene',
+  help: 'energy.field',
   // draws the page's title itself, its data beside it (the Dashboard's pageTitle prop)
   ownTitle: true,
   title: t('Energy'),
@@ -37,6 +38,7 @@ dashboardRegistry.registerComponent({
 // the whole picture at a glance - made for a folder's full width under its blocks (a component card)
 dashboardRegistry.registerComponent({
   key: 'energyField.overview',
+  help: 'energy.overview',
   title: t('Energy - the overview'),
   description: t(
     'The generation and the grid, the Energy Ledger, the batteries and the consumption - with the flows between them',
@@ -47,6 +49,7 @@ dashboardRegistry.registerComponent({
 
 dashboardRegistry.registerComponent({
   key: 'energyField.meter',
+  help: 'energy.meter',
   title: t('Energy - a meter'),
   description: t(
     "One room's / area's electricity meter: its power now, today's kWh and cost, the chart",

@@ -33,3 +33,4 @@ módulos (energía, calefacción, acuario ...) les añaden sus escenas y ajustes
   de datos, las personas y sus roles, la Biblioteca.
 - **[Elementos comunes](common/)**: las tablas, las listas y las ventanas que
   comparten todas las páginas.
+- **[Ayuda en la interfaz](help/)** - el «?» de la cabecera: qué es una página y qué significan sus partes.

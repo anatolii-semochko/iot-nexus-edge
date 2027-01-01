@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { request } from 'src/api/client'
 import { useNow } from 'src/hooks/useNow'
 import AnemometerIcon from './anemometer/AnemometerIcon'
-import SkyIcon from './SkyIcon'
+import SkyIcon, { skyAspect } from './SkyIcon'
 import { currentHour, fmt } from './WeatherWidgets'
 import { DropIcon, RainIcon, ThermoIcon } from './weatherIcons'
 import { packageT } from 'src/i18n'
@@ -83,7 +83,7 @@ const WeatherSummaryAvatar = ({ process }) => {
       }}
     >
       <Row
-        icon={<SkyIcon {...sky} height={ICON * 0.85} />}
+        icon={<SkyIcon {...sky} height={Math.min(ICON * 0.85, ICON / skyAspect(sky))} />}
         value={`${fmt(h.temperatureC, 1)} °C`}
         sub={in3h ? tr('{{fmt}} °C in 3 h', { fmt: fmt(in3h.temperatureC, 1) }) : tr('Temperature')}
       />

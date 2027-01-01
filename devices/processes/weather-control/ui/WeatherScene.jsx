@@ -604,7 +604,7 @@ const WeatherScene = ({ process, params, pageTitle }) => {
         </Tile>
         <Tile
           icon={level ? <CIcon icon={level.icon} style={{ color: level.defaultColor }} /> : null}
-          title={tr('Light')}
+          title={tr('Illuminance')}
           hint={tr("The station's light sensor - its level by the configured zones")}
         >
           <div className="fs-4 fw-bold" style={{ lineHeight: 1.2 }}>

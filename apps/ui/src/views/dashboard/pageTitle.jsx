@@ -9,7 +9,8 @@ import i18n, { t } from 'src/i18n'
 // beside it (`ownTitle` in its registration - the energy, heating, weather scenes) gets it as its
 // `pageTitle` prop ({ text } - shown, null - hidden) and keeps its data; any other gets this one over it.
 
-const localized = (titles, fallback) => titles?.[i18n.resolvedLanguage] || fallback
+/** A text a person wrote in the interface's languages - the viewer's one, else the base. */
+export const localized = (titles, fallback) => titles?.[i18n.resolvedLanguage] || fallback
 
 /** A card's title in the viewer's language. */
 export const cardTitle = (card) => localized(card.titles, card.title)

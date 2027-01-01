@@ -583,7 +583,7 @@ const LedgerScene = ({ process, params, pageTitle }) => {
         {VIEWS.map(([key, label, hint]) => (
           <CButton
             key={key}
-            color="dark"
+            color="primary"
             variant={view === key ? undefined : 'outline'}
             title={hint}
             onClick={() => setView(key)}

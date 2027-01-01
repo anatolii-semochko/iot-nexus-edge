@@ -16,6 +16,7 @@ import {
   CTabList,
   CTabs,
 } from '@coreui/react'
+import { HelpButton } from 'src/components/help/Help'
 import { api, request } from '../../api/client'
 import SchemaConfigSection from './SchemaConfigSection'
 import { useCan } from '../../access'
@@ -301,6 +302,7 @@ const ProcessSettingsModal = ({ visible, onClose, process, tabGroups, messageGro
         <CModalTitle>
           {process?.name} {t('settings')}
         </CModalTitle>
+        <HelpButton topic="popup.process" className="ms-3" />
       </CModalHeader>
       <CModalBody>
         {error && <CAlert color="danger">{error}</CAlert>}

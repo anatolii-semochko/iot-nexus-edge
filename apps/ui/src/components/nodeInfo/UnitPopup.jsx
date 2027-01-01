@@ -9,6 +9,7 @@ import {
   CNavLink,
   CSpinner,
 } from '@coreui/react'
+import { HelpButton } from 'src/components/help/Help'
 import { api } from 'src/api/client'
 import NodeModel from './NodeModel'
 import TileMap from './TileMap'
@@ -169,6 +170,7 @@ const UnitPopup = ({
           />
           {title ?? info?.node?.name ?? t('Unit')}
         </CModalTitle>
+        <HelpButton topic="popup.unit" className="ms-3" />
       </CModalHeader>
       <CModalBody>
         {tabs.length > 1 && (

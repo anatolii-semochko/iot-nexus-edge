@@ -139,7 +139,7 @@ const HeatingPlanScene = ({ process, params, pageTitle }) => {
         >
           {slotNow?.roomOffsetK > 0.05 ? (
             <>
-              <KeyValue value={fmt(slotNow.roomOffsetK, 1)} unit="K" /> {tr('off')}
+              <KeyValue value={fmt(slotNow.roomOffsetK, 1)} unit="K" /> {tr('off the setpoint')}
             </>
           ) : (
             tr('at setpoint')

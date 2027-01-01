@@ -1241,5 +1241,10 @@
   "Which objects": "Які об'єкти",
   "You are on it": "Цим займаєтеся ви",
   "Quiet hours": "Тихі години",
-  "The day's summary": "Підсумок дня"
+  "The day's summary": "Підсумок дня",
+  "Ask the AI": "Запитати ШІ",
+  "Click anything with a dot to see what it is.": "Клацніть будь-що з крапкою, щоб дізнатися, що це.",
+  "Help": "Довідка",
+  "More in the guide": "Докладніше в гіді",
+  "Saved by another version - can be kept or deleted, not applied": "Збережено іншою версією - можна тримати чи видалити, але не застосувати"
 }

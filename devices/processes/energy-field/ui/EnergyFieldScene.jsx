@@ -28,6 +28,7 @@ import StatTile from 'src/components/StatTile'
 import LedgerBlock from './LedgerBlock'
 import { ArrayHealth, UnitHealth } from './BatteryHealth'
 import { LEVEL_COLOR, priceHoursOf, priceLevel } from './priceLevels'
+import { helpFor } from 'src/components/help/Help'
 import { packageT } from 'src/i18n'
 // the package's words (its own locales/, then the core's)
 const tr = packageT('energy-field')
@@ -573,7 +574,7 @@ const EnergyFieldScene = ({ process, pageTitle }) => {
         />
       </div>
 
-      <section className="ef-card">
+      <section className="ef-card" {...helpFor('energy.field')}>
         <div className="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
           <SummaryLine
             title={tr('Generation')}
@@ -790,7 +791,7 @@ const EnergyFieldScene = ({ process, pageTitle }) => {
 
       <div className="ef-wide-only">{batteryFlow}</div>
 
-      <section className="ef-card">
+      <section className="ef-card" {...helpFor('energy.batteries')}>
         <div className="ef-narrow-only mb-2">{batteryFlow}</div>
         <SummaryLine
           className="mb-2"

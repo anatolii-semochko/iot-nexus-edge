@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { PageHelp, helpFor } from 'src/components/help/Help'
 import { isSwitchLanding } from '../../roleSwitch'
 import {
   CAlert,
@@ -513,6 +514,7 @@ const Level = ({ cards, items, layout, scale = 1, processes }) => {
           // the folder's cards larger or smaller - their width and their picture's block
           '--dc-scale': scale,
         }}
+        {...helpFor('dashboard.cards')}
       >
         {blocks.map((c) => (
           <BlockCard key={c.id} card={c} processes={processes} />
@@ -619,6 +621,7 @@ const Dashboard = () => {
     if (dashboardContent.main) return <dashboardContent.main />
     return (
       <CCard className="mb-4">
+        <PageHelp topic="page.dashboard" />
         <CCardHeader>
           <strong>{t('Dashboard')}</strong>
         </CCardHeader>
@@ -686,6 +689,19 @@ const Dashboard = () => {
       </CBreadcrumbItem>
     )
   const opened = card && card.type !== 'folder'
+  // the help explains what the page shows: the opened component, a level's own one under the cards
+  const pageHelp = (
+    <PageHelp
+      topic={
+        (opened
+          ? [card]
+          : childrenOf(cards, card?.id ?? null).filter((c) => c.type === 'component')
+        )
+          .map((c) => dashboardComponents[c.componentKey]?.help)
+          .find(Boolean) ?? 'page.dashboard'
+      }
+    />
+  )
   // the card's `view` - the default; with "Viewer can switch the fit" - the viewer's own choice, kept
   const view = (opened && card.userFit && viewed.fit?.[card.id]) || card?.view
   const fitSwitch = opened && card.userFit && (
@@ -734,6 +750,7 @@ const Dashboard = () => {
     // pushed the rest out of view); what still can't shrink scrolls sideways
     return (
       <div>
+        {pageHelp}
         {breadcrumb}
         {title.show && !own && <DashboardPageTitle text={title.text} process={process} />}
         {view === 'fit-width' ? (
@@ -759,6 +776,7 @@ const Dashboard = () => {
 
   return (
     <div>
+      {pageHelp}
       {breadcrumb}
       {title.show && <DashboardPageTitle text={title.text} />}
       <Level

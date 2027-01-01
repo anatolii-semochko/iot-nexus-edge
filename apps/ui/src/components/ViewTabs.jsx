@@ -1,5 +1,6 @@
 import React from 'react'
-import { CNav, CNavItem, CNavLink } from '@coreui/react'
+import { CNav, CNavLink } from '@coreui/react'
+import { helpFor } from './help/Help'
 import { usePersistedState } from '../hooks/usePersistedState'
 
 /**
@@ -9,9 +10,10 @@ import { usePersistedState } from '../hooks/usePersistedState'
  * a button's word in `view-tabs-word` gives way to its icon when the row is short).
  * `tabs` - [{key, label, hint?, mark?, count?}] (`mark` - a node before the label, e.g. a status dot);
  * `tab` - the open one's key; `onChange(key)`. Narrow - the tabs wrap, the open one underlined.
+ * `help` - the help's topic of the tabs (components/help).
  * The open tab is kept in the browser - useSavedTab, or the component's own usePersistedState.
  */
-const ViewTabs = ({ title, hint, tabs, tab, onChange, children }) => (
+const ViewTabs = ({ title, hint, help, tabs, tab, onChange, children }) => (
   <div className="view-tabs-box mb-3">
     <div className="view-tabs">
       {title && (
@@ -20,8 +22,14 @@ const ViewTabs = ({ title, hint, tabs, tab, onChange, children }) => (
         </div>
       )}
       <CNav variant="tabs" role="tablist">
-        {tabs.map((x) => (
-          <CNavItem key={x.key} role="presentation">
+        {tabs.map((x, i) => (
+          // a plain item: CNavItem gives no attributes on
+          <li
+            key={x.key}
+            className="nav-item"
+            role="presentation"
+            {...(help ? helpFor(help, i === tabs.length - 1) : {})}
+          >
             <CNavLink
               as="button"
               type="button"
@@ -35,7 +43,7 @@ const ViewTabs = ({ title, hint, tabs, tab, onChange, children }) => (
               {x.label}
               {x.count !== undefined && <span className="view-tabs-count">{x.count}</span>}
             </CNavLink>
-          </CNavItem>
+          </li>
         ))}
       </CNav>
       {children && <div className="view-tabs-tools">{children}</div>}

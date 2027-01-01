@@ -10668,3 +10668,32 @@ what and when), `engine.ts` (every 15 s: the log's open messages -> problems -> 
 Telegram, webhook), `telegram.ts` (the bot's incoming side), `message.ts` + `apps/api/locales/` (the words; `notify.test.ts`
 checks that each has its translation), `store.ts`. Rights: `service.notify` - the channels; one's own settings - any signed-in
 person; taking a problem - `processes.control`. UI: `views/notifications/`, `views/service/NotifyConfigTab.jsx`.
+
+### Names in the languages
+
+`components/TitlesInput.jsx` - one field per language (the Dashboard's folders and cards, the aquarium park's groups); shown with
+`localized(titles, fallback)` from `views/dashboard/pageTitle.jsx`: the user's language, else the base name.
+
+### The help (2027-01-01)
+
+`apps/ui/src/components/help/Help.jsx` - one quiet "?" (the header when the page has help - `usePageHelp(topic)`, a large popup's
+title - `HelpButton`), a small card, and while it is open a dot on what has an explanation (`helpFor(topic)`): a click there
+explains. Its hover ring, and the focus ring of clickable blocks, lie inside the element (`outline-offset: -2px`, style.scss) - a
+scrolling or clipping parent cut an edge off an outer one. Nothing else of it is ever seen on a page. The texts are sections of the guide: `<!-- help: <topic> -->` on the line
+before a heading (`src/guide.js` `helpTopic`); a topic ending with "_" covers all that begins with it. A message's
+explanation - the topic `message:<code>`.
+Where it is: every page (`PAGE_TOPICS` in Help.jsx - by the address's first part), the Dashboard - the topic of the component it
+shows (`help:` in `registerComponent`, a folder - its component under the cards, else `page.dashboard`), the large popups.
+The mark's second word is the guide's page that "More in the guide" opens: `<!-- help: page.nodes platform/devices/nodes -->`; the
+core's short texts are all on one page, `docs/guide/platform/help.md`, a package's - on its own pages. Every link of the card opens
+a new tab - the popup or the form the person is at keeps its state (the user). A page or a component without a text shows no "?".
+Check: `node scripts/help-check.mjs --part ../rasbora-aquarium` - every topic the code names is told in four languages, no
+text is unused, every target page exists.
+
+### Saved states (Service -> Database, 2027-01-01)
+
+`apps/api/src/systemStamps.ts`. Apply makes the configuration equal to the saved one row by row (upsert by the primary key,
+delete what the state lacks, parents first, one transaction) - it used to TRUNCATE ... CASCADE, which took the history, the logs,
+the AI conversations and the Dashboard with it. Roles, role members, the Dashboard's cards and the light templates are in a state;
+one saved before them leaves them alone. A state is applied only with the same migrations (`compatible` in the list), else kept,
+downloaded or deleted. Plugins have `ctx.systemStates` (`list`, `save(name, createdAt?)`, `remove`).

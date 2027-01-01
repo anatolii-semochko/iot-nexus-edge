@@ -21,6 +21,8 @@
 //                                       // (in its tabs' row - components/ViewTabs.jsx, the standard)
 //   })
 //
+//     help: 'energy.field',             // optional - the help's topic of the page it is on (components/help/Help.jsx)
+//
 // Without `processKind` the component is a system one (no process).
 // Avatars (2026-10-16): the custom - a DNP brings, beside its components,
 // their versions adapted to the Dashboard: a card's picture (its avatar)

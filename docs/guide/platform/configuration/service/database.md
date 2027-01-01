@@ -7,7 +7,7 @@ order: 2
 ![Service - Database](screen:service-database)
 
 - **System stamps** - save the configuration (devices, nodes, processes,
-  users, groups) as a state; download it as a file; apply a saved one or upload
+  users, roles, groups, the Dashboard's cards) as a state; download it as a file; apply a saved one or upload
   one back - with a compatibility check first. Applying replaces the whole
   configuration; the logs stay.
 - **Logs** - download them, or clear them up to a date (per object, with the
@@ -20,3 +20,6 @@ order: 2
 Save a stamp before every larger change - new packages, many settings at once,
 an update. If something goes wrong, applying it brings the configuration back;
 the logs and the time series stay as they are.
+
+Keep several, each with a name that says why: `Stable version`, `Before the update`, `Trial settings`. A state saved by
+another version of the system stays in the list and can be downloaded or deleted, but not applied.

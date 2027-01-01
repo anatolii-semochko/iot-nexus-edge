@@ -15,6 +15,7 @@ import {
   CRow,
   CSpinner,
 } from '@coreui/react'
+import { HelpButton } from 'src/components/help/Help'
 import { request } from '../../api/client'
 import { t as tr } from 'src/i18n'
 
@@ -146,6 +147,7 @@ const BusModal = ({ visible, link, onClose, onSaved }) => {
     <CModal visible={visible} onClose={onClose} alignment="center">
       <CModalHeader>
         <CModalTitle>{id === null ? tr('New bus') : tr('Bus settings')}</CModalTitle>
+        <HelpButton topic="popup.bus" className="ms-3" />
       </CModalHeader>
       <CModalBody>
         {error && <CAlert color="danger">{error}</CAlert>}

@@ -5,6 +5,16 @@ them - `docs/DEVELOPMENT_LOG.md`; how everything works - `AGENTS.md`.
 
 ## Unreleased
 
+- Remote systems (`docs/LINK.md`): another Rasbora, or a controller of any make, reports its objects here and is configured
+  from here over a connection that comes and goes; its site opens no port. New process `remote-system`, `LINK_*` settings,
+  core migration 121.
+- Notifications by email, Telegram and webhook (`docs/NOTIFICATIONS.md`): one message per problem, hold time, quiet hours, the
+  day's summary, a backup person; who took a problem. `NOTIFY_SEND=off` keeps every message inside. Core migration 122.
+- The interface explains itself: a quiet "?" on pages and popups opens a short card with a link into the guide
+  (`scripts/help-check.mjs` checks the topics in four languages).
+- Saved states (Service -> Database): applied row by row in one transaction, the roles and the Dashboard included; kept in
+  their own volume (`api-system-stamps`).
+- Dashboard components: the shared tabs `ViewTabs`, a component's own title and settings form.
 - Energy field: the batteries' monitor - cycles, measured capacity and efficiency, time to replacement, warnings - and four ways
   the units share the work (`setBatteryUse`). New table `battery_health` (core migration 120).
 - Energy field: a battery's own `socMaxPct` and `loadShare`; the outage reserve holds for the array as a whole (batteries that
