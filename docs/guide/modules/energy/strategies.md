@@ -27,3 +27,21 @@ by the Ledger's AI access level (Auto / Confirm / Off).
 The plan is made again every few minutes, on new prices, on a change of the
 day's notes, and when the batteries' charge drifts from the plan.
 
+## The plan on the screen
+
+Energy Ledger -> **Plan**: the prices, the generation and the consumption
+expected, when the batteries charge and discharge, their charge. Under it -
+every strategy counted on the same hours ahead: what the day would cost, the
+import, the peak, the lowest charge. Here you also choose between fixed,
+proposed and similar days.
+
+![The plan for the hours ahead and the five strategies compared](screen:ledger-plan)
+
+## The settings
+
+Processes -> Energy Ledger -> the settings button: the reserve for an outage,
+whether selling and charging from the grid are allowed, the reserve level, the
+peak limit, the price to sell above, how often the plan is made again, the
+batteries' wear in cents per kWh, the country of the holidays.
+
+![The Energy Ledger's settings](screen:config-ledger)

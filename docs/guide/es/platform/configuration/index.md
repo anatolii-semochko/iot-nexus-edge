@@ -16,3 +16,7 @@ instalados.
   ver, controlar o configurar qué parte del sitio.
 - **Biblioteca** - los paquetes: los tipos de nodo y de dispositivo y los
   procesos instalados, y los que se pueden añadir.
+
+![Las personas y sus roles](screen:users)
+
+![La Biblioteca](screen:library)

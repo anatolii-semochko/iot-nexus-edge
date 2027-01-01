@@ -14,3 +14,11 @@ order: 2
 - **Protokolle** - herunterladen oder bis zu einem Datum löschen (je Objekt,
   mit vorheriger Anzeige der Volumen). Aktive Warnungen und offene Vorschläge
   bleiben erhalten.
+
+![Einen Stempel speichern: der Name ist Datum und Uhrzeit, wenn Sie keinen eigenen eingeben](screen:state-save)
+
+![Protokolle löschen: bis zu einem Datum, für die angekreuzten Objekte; die Größe steht vorher da](screen:logs-clear)
+
+Speichern Sie vor jeder größeren Änderung einen Stempel - neue Pakete, viele
+Einstellungen auf einmal, ein Update. Geht etwas schief, bringt er die
+Konfiguration zurück; Protokolle und Zeitreihen bleiben, wie sie sind.

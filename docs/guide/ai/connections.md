@@ -9,6 +9,8 @@ OpenAI-compatible local server (Ollama, LM Studio, vLLM - the data stays on
 site); the key is stored encrypted and never shown; an answer limit and a
 daily token limit per connection; tokens per person a day (Users).
 
+![A new connection: the type, the address, the model, the key and the limits](screen:ai-connection)
+
 ## MCP - your own agents
 
 ![MCP access - the tokens, their accounts and levels](screen:service-config-mcp)
@@ -36,3 +38,7 @@ only its hash is stored. Its row: the account and its roles, the levels (they
 can be changed there), the last use, enabled, revoke (the account goes with
 it). An agent can never change anyone's roles, its own included, and never
 accepts proposals. Every call it makes - Logs -> MCP calls.
+
+![A new token: the client's name, the roles of its account and the three levels](screen:mcp-token)
+
+Something does not work? Each message and what to do about it - [Errors and fixes](../../troubleshooting/).

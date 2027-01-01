@@ -1,0 +1,14 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://rasbora.org/docs/
+    about: The guide with pictures, in four languages
+  - name: First tasks
+    url: https://github.com/anatolii-semochko/rasbora/blob/main/CONTRIBUTING.md#first-tasks
+    about: Small tasks with a clear end
+  - name: A security problem
+    url: https://github.com/anatolii-semochko/rasbora/blob/main/SECURITY.md
+    about: Please write to the author, not in a public issue
+  - name: Errors and fixes
+    url: https://rasbora.org/docs/troubleshooting/
+    about: What each message means and what to do - your answer may be there already

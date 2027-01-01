@@ -12,9 +12,12 @@ order: 9
 ## Der erste Start
 
 ```
-cp .env.example .env
 make up-all
 ```
+
+Der erste Start legt `.env` aus `.env.example` mit zufälligen Passwörtern und
+Schlüsseln an (`make env` - nur das); eine vorhandene `.env` wird nie geändert.
+Mit Bildern und bis zum ersten Ergebnis - [Ihr erstes System](../getting-started/first-system/).
 
 Damit startet die Plattform (PostgreSQL mit TimescaleDB, Redis, RabbitMQ, der
 Orchestrator, die API, das Messaging-Gateway, die UI) mit dem EdgeX-Kern und
@@ -36,6 +39,8 @@ Knoten am CAN-Bus brauchen den CAN-Adapter des Hosts am Device-Service;
 Netzwerkknoten nutzen den MQTT-Broker. Solange ein Knoten nicht verdrahtet
 ist, betreiben Sie ihn simuliert - Knoten -> seine Zeile -> simuliert.
 
+![Kommunikation -> Busse: Zustand, Fehler und Geräte jeder Linie](screen:communication-buses)
+
 ## Sicherungen und Updates
 
 - Service -> Datenbank -> **Systemstempel**: die Konfiguration (Geräte,
@@ -44,3 +49,9 @@ ist, betreiben Sie ihn simuliert - Knoten -> seine Zeile -> simuliert.
 - Protokolle: herunterladen oder bis zu einem Datum löschen.
 - Ein Update: die neue Version holen und erneut `make up-all` - die
   Migrationen laufen beim Start der API; die Daten bleiben.
+
+![Service -> Datenbank: was die Datenbank enthält, Stempel und Protokolle](screen:service-database)
+
+![Protokolle löschen: ein Datum, die Objekte und der Platz, den jedes belegt](screen:logs-clear)
+
+Etwas funktioniert nicht? Jede Meldung und was zu tun ist: [Fehler und Lösungen](../troubleshooting/).

@@ -11,6 +11,8 @@ password. If the guest is switched on, the system opens without signing in,
 in the guest's role; **Sign in** in the user menu takes you to the sign-in
 page.
 
+![The sign-in page; with the guest switched on it also offers to continue as a guest](screen:login)
+
 ## The interface
 
 ![The Dashboard with the menu and the header](screen:dashboard)
@@ -24,3 +26,10 @@ page.
   language, the theme, your role now and the user menu.
 - **The pages** - lists with a search and filters, expandable rows, tabs; a
   list remembers its page, filters and sorting in your browser.
+
+![A list opened on a row: the details unfold under it](screen:devices-expanded)
+
+## Next
+
+- [Your first system](first-system/) - install it and see the first result.
+- [Your equipment](your-equipment/) - how a real machine comes in.

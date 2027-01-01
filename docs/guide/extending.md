@@ -9,6 +9,8 @@ packages (DNP), migrations, commands, process kinds, UI and AI support - and
 can build on another target project in turn (e.g. a project on top of the
 aquarium packages).
 
+![An old machine with new sensors, a node and a control panel around it](screen:pic-retrofit)
+
 ## A new project
 
 ```
@@ -37,6 +39,16 @@ make up-all
   components; its texts are translated in its own `ui/locales/`.
 - **AI support** - a package's manifest declares the work types its instances
   get and which of them may run on a schedule; its prompts and tools.
+
+A package shows up in the Library at the next start: its description, its
+documentation and its technical data come from its own files.
+
+![A package opened in the Library: the overview, the documentation, the compatibility and the technical data](screen:library-package)
+
+A new process kind gets its **Add process** button there too - the form below
+comes from the template `example-threshold-monitor`.
+
+![The form that adds a process: the name, the group, the type and the settings](screen:library-add-process)
 
 ## Translations
 

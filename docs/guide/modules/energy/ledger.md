@@ -26,3 +26,14 @@ order: 2
   forecast's accuracy.
 - **Accounts** - the private, business and tenants' consumption (electricity
   and heat), with what each tenant consumed and is to pay.
+
+![Tenants: electricity and heat of every rented unit for the month, and the sum to pay](screen:ledger-tenants)
+
+## What the plan should know about a day
+
+**Notes** on the day's card: an outage announced by the grid operator, a
+holiday, a working weekend, maintenance. The country's holidays come from the
+calendar by themselves; the AI adds what you tell it. A note changes the day's
+plan at once.
+
+![The notes of the coming days, with the form that adds one](screen:ledger-notes)

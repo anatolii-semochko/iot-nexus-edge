@@ -10,6 +10,8 @@ Daten bleiben vor Ort); der Schlüssel wird verschlüsselt gespeichert und nie
 angezeigt; ein Antwortlimit und ein Tageslimit an Tokens pro Verbindung;
 Tokens pro Person und Tag (Benutzer).
 
+![Eine neue Verbindung: Typ, Adresse, Modell, Schlüssel und Grenzen](screen:ai-connection)
+
 ## MCP - Ihre eigenen Agenten
 
 ![MCP-Zugriff - die Tokens, ihre Konten und Stufen](screen:service-config-mcp)
@@ -39,3 +41,7 @@ Rollen, die Stufen (dort änderbar), die letzte Nutzung, aktiviert, widerrufen
 (das Konto geht mit). Ein Agent kann nie jemandes Rollen ändern, auch die eigenen
 nicht, und nimmt nie Vorschläge an. Jeder seiner Aufrufe - Protokolle ->
 MCP-Aufrufe.
+
+![Ein neuer Token: der Name des Clients, die Rollen seines Kontos und die drei Stufen](screen:mcp-token)
+
+Etwas funktioniert nicht? Jede Meldung und was zu tun ist: [Fehler und Lösungen](../../troubleshooting/).

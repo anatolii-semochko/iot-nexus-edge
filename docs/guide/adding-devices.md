@@ -173,3 +173,5 @@ You can start before the board exists:
   becomes DOWN and a message comes.
 - For an actuator, check its safe state separately: what it does when the
   controller or the bus is gone.
+
+Something does not work? Each message and what to do about it - [Errors and fixes](../troubleshooting/).

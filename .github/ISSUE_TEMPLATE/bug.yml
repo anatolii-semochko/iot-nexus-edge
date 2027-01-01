@@ -1,0 +1,39 @@
+name: Something does not work
+description: An error, a wrong value, a start that fails
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you saw. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The tag or the commit (git describe --tags)
+    validations:
+      required: true
+  - type: dropdown
+    id: equipment
+    attributes:
+      label: Equipment
+      options:
+        - Simulated
+        - Real
+        - Not related to equipment
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Computer
+      description: For example Raspberry Pi 4, 4 GB, or a laptop with Ubuntu
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The part of `make logs` around the error. Remove passwords and tokens first.
+      render: text

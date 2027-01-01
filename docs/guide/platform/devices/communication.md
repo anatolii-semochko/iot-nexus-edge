@@ -176,3 +176,5 @@ master, which imports the node's **EDS** file from this tab. A master's write
 is refused (abort 0x06010002) until the map allows writes; then it goes as a
 command of the person the process acts for. A stack without a CAN interface
 uses the software bus (`tcp://can-hub:7000`), as the demo does.
+
+Something does not work? Each message and what to do about it - [Errors and fixes](../../../troubleshooting/).

@@ -38,6 +38,8 @@ und Gruppen grenzen die Liste ein.
 - **Position auf der Karte** - Breite und Länge (beide oder keine), zu sehen auf
   der Registerkarte Karte des Fensters.
 
+![Die Einstellungen eines Knotens](screen:node-settings)
+
 ## Wie ein Knoten überwacht wird
 
 Der Zustand eines Knotens ist der seiner Geräte - einen eigenen Zähler hat er
@@ -51,8 +53,8 @@ installierter Knoten bekommt den Heartbeat seines Typs beim Systemstart auf
 seine Geräte.
 
 Den Alarm für einen überwachten Knoten löst Heartbeating Control (Prozesse)
-aus: **Einige Geräte nicht erreichbar** und **Alle Geräte nicht erreichbar**
-- jeweils aus oder eine Meldungsstufe, ohne eigene Zeit. Die Meldung nennt,
+aus: **Einige Geräte nicht erreichbar** und **Alle Geräte nicht erreichbar** -
+jeweils aus oder eine Meldungsstufe, ohne eigene Zeit. Die Meldung nennt,
 wie viele Geräte des Knotens nicht antworten.
 
 ## Was bei einer Unterbrechung verloren ging
@@ -69,3 +71,5 @@ Sie die Zeile eines solchen Knotens auf, dann sehen Sie:
 Das System zählt verlorene Messwerte, stellt sie aber nicht wieder her: Der
 Knoten speichert sie nicht. Wie viele er kurz vor dem Neustart gemessen hat,
 lässt sich nicht feststellen.
+
+![Ein aufgeklappter Knoten: 18 verlorene Messwerte und drei Neustarts in 24 Stunden, jede Unterbrechung mit ihrer Zeit](screen:node-gaps)

@@ -11,6 +11,14 @@ conmute una entrada y vea cómo reaccionan los procesos; desarrollar, probar y
 mostrar sin el hardware. Los procesos de simulación modelan por sí mismos la
 física más lenta (un acuario que se calienta, una batería que carga).
 
+Un proceso de simulación desplegado: un acuario. A la izquierda, lo que hay
+realmente en el modelo (lo que leerían unos sensores perfectos); en el centro,
+los fallos que se pueden activar: una sonda averiada, una bomba atascada, una
+fuga; a la derecha, lo que haría una persona: limpiar el filtro, rellenar las
+botellas.
+
+![La simulación de un acuario: los valores del modelo, los fallos y las acciones de una persona](screen:simulator-tank)
+
 ## Una sola capa de simulación
 
 Una simulación tiene dos partes, como en las pruebas hardware in the loop:

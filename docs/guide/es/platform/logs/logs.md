@@ -28,3 +28,9 @@ Las pestañas:
 
 En cada una, un filtro por fecha, objeto y texto; descargar o borrar los
 registros en Servicio -> Base de datos.
+
+![La pestaña «Mensajes» con sus filtros: el tipo, el proceso, parte del texto, desde y hasta](screen:logs-messages)
+
+![La pestaña de propuestas de la IA: cada cambio con su motivo y su resultado](screen:ai-proposals)
+
+¿Algo no funciona? Cada mensaje y qué hacer con él: [Errores y soluciones](../../../troubleshooting/).

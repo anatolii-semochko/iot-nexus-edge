@@ -9,6 +9,8 @@ a heat pump or an aquarium stays as it is; around it come the sensors and the
 actuators the system needs to see it and act on it, and a node that speaks for
 them. The same path holds for one machine and for a whole site.
 
+![An old machine with new sensors, a node and a control panel around it](screen:pic-retrofit)
+
 ## The path - five steps
 
 1. **Its type in the Library.** Every node and device has a type: what it
@@ -39,6 +41,16 @@ them. The same path holds for one machine and for a whole site.
 The AI assistant can do steps 2 and 3 for you: describe the equipment, it
 proposes the nodes, devices and processes (Install), and a person accepts
 them in Logs -> AI Proposals.
+
+Steps 2 to 5 on the screen:
+
+![Step 2 - adding a node: its name and the devices it carries](screen:library-add-node)
+
+![Step 3 - adding a process: the name, the group and the settings](screen:library-add-process)
+
+![Step 4 - the Simulator: what the model holds, the faults you can switch on, what a person would do](screen:simulator-tank)
+
+![Step 5 - a device's connection: the bus, the address and the registers of the real one](screen:device-connection)
 
 ## What the machine gets
 

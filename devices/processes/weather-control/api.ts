@@ -23,7 +23,7 @@
  */
 
 // How often the due fetches are looked for.
-const SCAN_MS = 60_000;
+const SCAN_MS = 10_000; // a place just set shows its forecast within seconds
 const DEFAULT_REFRESH_MINUTES = 60;
 const DEFAULT_DAYS = 3;
 // After a failed fetch - the next try no sooner than this (or the refresh

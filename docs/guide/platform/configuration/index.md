@@ -15,3 +15,7 @@ the database, the host), the people and their rights, the installed packages.
   control or configure which part of the site.
 - **Library** - the packages: the node and device types and the processes
   installed, and those that can be added.
+
+![The people and their roles](screen:users)
+
+![The Library](screen:library)

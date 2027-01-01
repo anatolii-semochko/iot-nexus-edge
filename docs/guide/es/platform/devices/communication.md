@@ -194,3 +194,5 @@ escritura del maestro se rechaza (abort 0x06010002) hasta que el mapa permite
 escrituras; entonces va como el comando de la persona en cuyo nombre actúa el
 proceso. Un stack sin interfaz CAN usa el bus software (`tcp://can-hub:7000`),
 como la demo.
+
+¿Algo no funciona? Cada mensaje y qué hacer con él: [Errores y soluciones](../../../troubleshooting/).

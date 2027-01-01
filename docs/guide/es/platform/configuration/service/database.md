@@ -14,3 +14,11 @@ order: 2
 - **Registros** - descárguelos o bórrelos hasta una fecha (por objeto,
   mostrando antes los volúmenes). Los avisos activos y las propuestas
   pendientes se conservan.
+
+![Guardar una instantánea: su nombre es la fecha y la hora si no escribe otro](screen:state-save)
+
+![Borrar los registros: hasta una fecha, para los objetos marcados; antes se ve cuánto ocupa cada uno](screen:logs-clear)
+
+Guarde una instantánea antes de cada cambio grande: paquetes nuevos, muchos
+ajustes a la vez, una actualización. Si algo sale mal, al aplicarla vuelve la
+configuración; los registros y las series temporales quedan como estaban.

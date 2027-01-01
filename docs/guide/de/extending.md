@@ -9,6 +9,8 @@ Pakete (DNP), Migrationen, Befehle, Prozessarten, UI und KI-Unterstützung -
 und darauf kann wiederum ein weiteres aufbauen (z. B. ein Projekt auf den
 Aquarium-Paketen).
 
+![Eine alte Maschine, ringsum neue Sensoren, ein Knoten und ein Bedienpanel](screen:pic-retrofit)
+
 ## Ein neues Projekt
 
 ```
@@ -39,6 +41,16 @@ make up-all
 - **KI-Unterstützung** - das Manifest eines Pakets deklariert die
   Arbeitsarten seiner Instanzen und welche davon nach Zeitplan laufen dürfen;
   seine Prompts und Werkzeuge.
+
+Beim nächsten Start erscheint das Paket in der Bibliothek: Beschreibung,
+Dokumentation und technische Daten kommen aus seinen eigenen Dateien.
+
+![Ein in der Bibliothek geöffnetes Paket: Übersicht, Dokumentation, Kompatibilität und technische Daten](screen:library-package)
+
+Auch eine neue Prozessart bekommt dort ihre Schaltfläche zum Hinzufügen - das
+Formular unten gehört zur Vorlage `example-threshold-monitor`.
+
+![Das Formular für einen neuen Prozess: Name, Gruppe, Typ und Einstellungen](screen:library-add-process)
 
 ## Übersetzungen
 

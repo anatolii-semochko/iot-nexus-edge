@@ -170,3 +170,5 @@ Se puede empezar antes de que exista la placa:
   que pasa a DOWN y que llega un mensaje.
 - En un actuador, compruebe aparte el estado seguro: qué hace cuando falta el
   controlador o el bus.
+
+¿Algo no funciona? Cada mensaje y qué hacer con él: [Errores y soluciones](../troubleshooting/).

@@ -10,6 +10,8 @@ se quedan en el sitio); la clave se guarda cifrada y nunca se muestra; un
 límite de respuesta y un límite diario de tokens por conexión; tokens por
 persona al día (Usuarios).
 
+![Una conexión nueva: el tipo, la dirección, el modelo, la clave y los límites](screen:ai-connection)
+
 ## MCP: sus propios agentes
 
 ![Acceso MCP - los tokens, sus cuentas y niveles](screen:service-config-mcp)
@@ -38,3 +40,7 @@ conectarse; solo se guarda su hash. Su fila: la cuenta y sus roles, los niveles
 (se pueden cambiar ahí mismo), el último uso, activado, revocar (la cuenta se va
 con él). Un agente nunca cambia los roles de nadie, tampoco los suyos, y nunca
 acepta propuestas. Cada llamada suya, en Registros -> Llamadas MCP.
+
+![Un token nuevo: el nombre del cliente, los roles de su cuenta y los tres niveles](screen:mcp-token)
+
+¿Algo no funciona? Cada mensaje y qué hacer con él: [Errores y soluciones](../../troubleshooting/).

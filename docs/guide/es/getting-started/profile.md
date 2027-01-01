@@ -15,3 +15,5 @@ antigua queda fuera. El nombre de usuario en sí lo cambia un administrador
 El idioma y el tema que elija en la cabecera se guardan en su perfil y le
 siguen a otro navegador. El mismo menú muestra el rol con el que actúa ahora y,
 si tiene varios, cambia entre ellos.
+
+![El menú de usuario: la cuenta, el perfil y el cierre de sesión](screen:user-menu)

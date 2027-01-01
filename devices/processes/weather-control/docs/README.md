@@ -39,7 +39,7 @@ means for them.
   shortwave radiation, wind speed / direction / gusts (m/s), day / night;
   daily: sunrise / sunset, min / max temperature, precipitation, radiation,
   max wind.
-- Fetched by the API every `refreshMinutes` (a scan each minute); the last
+- Fetched by the API every `refreshMinutes` (a scan every 10 s); the last
   good forecast is stored (`weather_forecasts`, core migration 078) and
   kept when a later fetch fails - the error is stored next to it, the next
   try after 15 minutes. A changed location is fetched at once.

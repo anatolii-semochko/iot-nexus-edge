@@ -174,3 +174,5 @@ Anfangen kann man, bevor es die Platine gibt:
   prüfen Sie, dass es DOWN wird und eine Meldung kommt.
 - Bei einem Aktor prüfen Sie den sicheren Zustand gesondert: was er tut, wenn die
   Steuerung oder der Bus weg ist.
+
+Etwas funktioniert nicht? Jede Meldung und was zu tun ist: [Fehler und Lösungen](../troubleshooting/).

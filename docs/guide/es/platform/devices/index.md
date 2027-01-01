@@ -24,3 +24,9 @@ ellos y el simulador, que puede sustituir a cualquiera de ellos.
 Cada lista tiene los mismos filtros - el estado, el grupo, una búsqueda por
 cualquier parte del nombre - y en el móvil conserva las columnas que se buscan
 primero.
+
+![Los nodos de la instalación](screen:nodes)
+
+![Comunicación -> Buses](screen:communication-buses)
+
+![El simulador](screen:simulator)

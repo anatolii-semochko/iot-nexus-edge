@@ -20,3 +20,11 @@ the language) stay in their own browser.
 - **Kept, days** - how long a visitor's conversations stay (empty - always).
 - **Only relevant questions kept** - a question off the system's topic is not
   answered and not stored (its tokens still count).
+
+With the guest on, the sign-in page offers to continue without an account:
+
+![The sign-in page with "Continue as a guest"](screen:login)
+
+What the visitor then sees is the role's own table - its pages, for example:
+
+![The Pages tab of a role: which pages it shows, and the right each one needs](screen:role-pages)

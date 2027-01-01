@@ -23,3 +23,13 @@ navegador.
   (vacío: siempre).
 - **Solo se mantienen las preguntas relevantes** - una pregunta ajena al sistema
   no se responde ni se guarda (sus tokens cuentan igual).
+
+Con el invitado activado, la página de inicio de sesión permite continuar sin
+cuenta:
+
+![La página de inicio de sesión con «Continuar como invitado»](screen:login)
+
+Lo que el visitante ve después lo fija la tabla de su rol; por ejemplo, las
+páginas:
+
+![La pestaña «Páginas» de un rol: qué páginas muestra y qué permiso necesita cada una](screen:role-pages)

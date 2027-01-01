@@ -499,7 +499,7 @@
   "OpenAI": "OpenAI",
   "OpenAI-compatible (a local model: Ollama, LM Studio, vLLM)": "Сумісний з OpenAI (локальна модель: Ollama, LM Studio, vLLM)",
   "Opened": "Відкрито",
-  "Operate it - ON / OFF, setpoints, commands, manual values": "Керувати - УВІМК. / ВИМК., уставки, команди, ручні значення",
+  "Operate it - ON / OFF, setpoints, commands, manual values": "Керувати - УВІМК. / ВИМК., задані значення, команди, ручні значення",
   "Operational days": "Робочі дні",
   "Operator": "Оператор",
   "Orchestration": "Оркестрація",

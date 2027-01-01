@@ -18,12 +18,16 @@ Cada dispositivo tiene un valor, la hora en que se leyó y, si se puede
 comandar, un objetivo. Una lectura más antigua que el límite de su
 dispositivo está **atrasada**.
 
+![La página «Nodos»: cada nodo, su tipo y cuántos de sus dispositivos responden](screen:nodes)
+
 ## El bus y la pasarela
 
 Los nodos hablan por un bus físico (hoy CAN, MQTT para nodos de red). Una
 sola pasarela - EdgeX Foundry con el device-service de Rasbora - lleva cada
 bus al mismo modelo, así que al resto del sistema no le importa por qué cable
 llegó un valor. Un bus nuevo es un paquete de transporte nuevo.
+
+![Un solo bus: a la izquierda el controlador, bajo cada acuario un nodo, un cable para todos](screen:pic-bus)
 
 ## Físico y simulado
 
@@ -46,11 +50,15 @@ Las **reglas de seguridad** pertenecen a los tipos de dispositivo: una
 combinación físicamente prohibida (calentar y enfriar la misma zona) se
 rechaza antes de llegar al hardware, la pida quien la pida.
 
+![La página «Procesos»: el estado, el encendido y los ajustes de cada proceso](screen:processes)
+
 ## La biblioteca
 
 Paquetes de dispositivos, nodos y procesos - **DNP**. La página «Biblioteca»
 lista los instalados con su documentación. Un sistema se compone de ellos; un
 proyecto destino añade sus propios paquetes sin cambiar el núcleo.
+
+![La Biblioteca: los tipos de nodo, con un botón que añade uno al sistema](screen:library-nodes)
 
 ## Avisos, errores y mensajes (WEM)
 
@@ -59,8 +67,12 @@ Los procesos y dispositivos generan **avisos** y **errores** y publican
 sonido y los LED del nodo del operador; los grupos, quién los ve. Los iconos
 de la cabecera muestran los activos; Registros guarda el historial.
 
+![El centro de notificaciones: los errores activos, cada uno con el proceso que lo generó](screen:notifications-errors)
+
 ## Datos
 
 Cada valor puede registrarse en series temporales (por período, al cambiar,
 con banda muerta), agregadas por hora y día para gráficos largos. Los
 comandos y cambios se registran con su autor: una persona, un proceso, la IA.
+
+![La ventana de una unidad: sus valores actuales y su historial](screen:common-unit-popup)

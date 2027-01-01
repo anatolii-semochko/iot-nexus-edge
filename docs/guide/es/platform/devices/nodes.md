@@ -36,6 +36,8 @@ aviso, simulación) y los grupos acotan la lista.
 - **Posición en el mapa** - latitud y longitud (las dos o ninguna), visible en la
   pestaña Mapa de la ventana.
 
+![Los ajustes de un nodo](screen:node-settings)
+
 ## Cómo se vigila un nodo
 
 El estado de un nodo es el de sus dispositivos: no tiene un contador propio.
@@ -64,3 +66,5 @@ fila de uno de ellos se ve:
 
 El sistema cuenta las muestras perdidas, pero no las recupera: el nodo no las
 guarda. No se puede saber cuántas tomó justo antes de reiniciarse.
+
+![Un nodo desplegado: 18 muestras perdidas y tres reinicios en 24 horas, cada interrupción con su hora](screen:node-gaps)

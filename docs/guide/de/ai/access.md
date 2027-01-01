@@ -63,3 +63,6 @@ seines eigenen Kontos (Verbindungen und MCP).
 Rollen begrenzen, was eine Person - und der für sie arbeitende Assistent -
 sehen und tun kann.
 
+![Die Grenzen für die Steuerung eines Diskusbeckens: der Heizer zwischen 24 und 30 °C, ein Grad je Schritt; der Stopp ohne Durchfluss - nicht für die KI](screen:ai-limits)
+
+![Protokolle -> KI-Vorschläge: was vorgeschlagen wurde und warum, alte und neue Werte, was daraus wurde](screen:ai-proposals)

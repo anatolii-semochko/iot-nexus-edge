@@ -22,3 +22,9 @@ Heizgrenze).
 Die Einstellungen - Prozesse -> Weather Node -> die Schaltfläche
 Prozesseinstellungen: der Ort und seine Koordinaten, Tage und Aktualisierung der
 Vorhersage, die Zonen des Lichts, die Geräte.
+
+Der untere Teil der Szene: die letzten Stunden jedes Messwerts, die nächsten 24
+Stunden und die kommenden Tage - wie viel Sonne die Module bekommen und wie
+viel Wärme ein Gebäude braucht.
+
+![Die nächsten 24 Stunden und die Tage: Temperatur, Regen, Wind, kWh/m² für die PV und die Gradtage der Heizung](screen:weather-forecast)

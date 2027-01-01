@@ -16,3 +16,5 @@ Sprache und Design, die Sie in der Kopfzeile wählen, werden in Ihrem Profil
 gespeichert und folgen Ihnen in einen anderen Browser. Dasselbe Menü zeigt die
 Rolle, in der Sie gerade handeln, und wechselt zwischen ihnen, wenn Sie mehrere
 haben.
+
+![Das Benutzermenü: das Konto, das Profil und die Abmeldung](screen:user-menu)

@@ -25,3 +25,9 @@ The tabs:
 
 A filter by date, object and text on each; download the logs or clear them in
 Service -> Database.
+
+![The Messages tab with its filters: the type, the process, a part of the text, from and to](screen:logs-messages)
+
+![The AI Proposals tab: each change with its reason and its outcome](screen:ai-proposals)
+
+Something does not work? Each message and what to do about it - [Errors and fixes](../../../troubleshooting/).

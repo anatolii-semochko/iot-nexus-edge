@@ -11,6 +11,8 @@ Benutzername und Passwort an. Ist der Gast eingeschaltet, öffnet sich das
 System ohne Anmeldung in der Rolle des Gastes; **Anmelden** im Benutzermenü
 führt zur Anmeldeseite.
 
+![Die Anmeldeseite; ist der Gast eingeschaltet, geht es dort auch als Gast weiter](screen:login)
+
 ## Die Oberfläche
 
 ![Das Dashboard mit Menü und Kopfzeile](screen:dashboard)
@@ -26,3 +28,12 @@ führt zur Anmeldeseite.
 - **Die Seiten** - Listen mit Suche und Filtern, aufklappbare Zeilen,
   Registerkarten; eine Liste merkt sich Seite, Filter und Sortierung in Ihrem
   Browser.
+
+![Eine Liste mit aufgeklappter Zeile: die Einzelheiten stehen darunter](screen:devices-expanded)
+
+## Weiter
+
+- [Ihr erstes System](first-system/) - installieren und das erste Ergebnis
+  sehen.
+- [Ihre Ausrüstung](your-equipment/) - wie eine echte Maschine ins System
+  kommt.

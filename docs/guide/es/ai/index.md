@@ -11,3 +11,13 @@ paquete (un campo energético, un sistema de calefacción, un acuario). Lee el
 sistema mediante herramientas - estados, avisos y errores, registros, series
 temporales, configuraciones, esta documentación - y propone o hace cambios
 dentro de sus niveles de acceso.
+
+![Una instancia elegida: los tipos de trabajo para el Energy Ledger](screen:ai-work-types)
+
+- **[Conversaciones](conversations/)**: en su propia página o junto a cualquier
+  objeto.
+- **[Niveles de acceso](access/)**: qué puede cambiar el asistente y hasta
+  dónde.
+- **[Ejecuciones programadas](schedule/)**: el plan del día, los informes.
+- **[Conexiones y MCP](connections/)**: qué modelo responde y sus propios
+  agentes.

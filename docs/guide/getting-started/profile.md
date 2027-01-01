@@ -14,3 +14,5 @@ out. The username itself is an administrator's to change (Users).
 The language and the theme you choose in the header are kept in your profile,
 so they follow you to another browser. The same menu shows the role you act in
 now and, when you have several, switches between them.
+
+![The user menu: the account, the profile and the sign-out](screen:user-menu)

@@ -16,3 +16,7 @@ Devices - Communication, its Events tab.
 
 A message names its process and links to it; the notifications in the header
 show what is open now.
+
+![The messages: the time, the process and the text; the colour is the level](screen:logs-messages)
+
+![The AI's tokens by day](screen:logs-ai-usage)

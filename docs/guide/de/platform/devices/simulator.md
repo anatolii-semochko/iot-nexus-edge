@@ -11,6 +11,14 @@ einen Eingang schalten und zusehen, wie die Prozesse reagieren - entwickeln,
 testen und vorführen ohne Hardware. Die langsamere Physik bilden die
 Simulationsprozesse selbst ab (ein Becken erwärmt sich, eine Batterie lädt).
 
+Ein aufgeklappter Simulationsprozess - ein Aquarium. Links steht, was im Modell
+wirklich gilt (was perfekte Sensoren messen würden); in der Mitte die Fehler,
+die Sie einschalten können: eine defekte Sonde, eine blockierte Pumpe, ein
+Leck; rechts, was ein Mensch tun würde: den Filter reinigen, die Flaschen
+auffüllen.
+
+![Die Simulation eines Beckens: die Werte des Modells, die Fehler und die Handgriffe](screen:simulator-tank)
+
 ## Eine Simulationsschicht
 
 Eine Simulation besteht aus zwei Teilen, wie bei Hardware-in-the-Loop-Tests:

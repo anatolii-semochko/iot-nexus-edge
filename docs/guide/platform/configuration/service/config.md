@@ -14,3 +14,7 @@ component, move them, edit a card - its picture, background and frame (see
 
 **AI** - the model connections, the instances' access levels, the calendar of
 scheduled runs, the MCP tokens (see [the AI Assistant](../../../../ai/)).
+
+![A Dashboard card in its form](screen:dashboard-card-form)
+
+![A new model connection](screen:ai-connection)

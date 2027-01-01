@@ -57,3 +57,6 @@ account's roles (Connections and MCP).
 Roles limit what a person - and the assistant working for them - can see and
 do.
 
+![The limits of a discus tank's control: the heater between 24 and 30 °C, one degree at a time; the stop without flow - not for the AI](screen:ai-limits)
+
+![Logs -> AI Proposals: what was proposed and why, the old and the new values, what became of it](screen:ai-proposals)

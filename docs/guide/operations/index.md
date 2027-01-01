@@ -12,9 +12,12 @@ order: 9
 ## The first start
 
 ```
-cp .env.example .env
 make up-all
 ```
+
+The first run makes `.env` from `.env.example` with random passwords and keys
+(`make env` - only that); an `.env` that exists is never changed. With pictures
+and up to the first result - [Your first system](../getting-started/first-system/).
 
 This starts the platform (PostgreSQL with TimescaleDB, Redis, RabbitMQ, the
 orchestrator, the API, the messaging gateway, the UI) with the EdgeX core and
@@ -34,6 +37,8 @@ Nodes on the CAN bus need the host's CAN adapter attached to the
 device-service; network nodes use the MQTT broker. Until a node is wired, run
 it simulated - Nodes -> its row -> simulated.
 
+![Communication -> Buses: each line's state, errors and devices](screen:communication-buses)
+
 ## Backups and updates
 
 - Service -> Database -> **System stamps**: save the configuration (devices,
@@ -42,3 +47,9 @@ it simulated - Nodes -> its row -> simulated.
 - Logs: download them, or clear them up to a date.
 - An update: pull the new version and `make up-all` again - the migrations run
   at the API's start; the data stays.
+
+![Service -> Database: what the database holds, the stamps and the logs](screen:service-database)
+
+![Clearing the logs: a date, the objects, and how much each one takes](screen:logs-clear)
+
+Something does not work? Each message and what to do about it - [Errors and fixes](../troubleshooting/).

@@ -42,6 +42,7 @@ down:
 ## Platform + EdgeX Foundry stack
 up-all: check-version check-ports
 	$(COMPOSE_FULL) up -d --build
+	@"$$(grep -m1 '^RASBORA_SOURCE_PATH=' .env | cut -d= -f2-)/scripts/wait-ready.sh" .
 
 down-all:
 	$(COMPOSE_FULL) down

@@ -1320,7 +1320,7 @@ touching `TableSearchInput`'s debounce logic.
 ## 20. Running the stack
 
 ```
-cp .env.example .env      # adjust values
+make env                  # .env from .env.example with random secrets (up / up-all run it; an existing one stays)
 make up                   # platform only: postgres, redis, rabbitmq, orchestrator, api, ui
 make edgex-up             # EdgeX Foundry core stack only
 make up-all                # both together
@@ -1331,6 +1331,18 @@ make down / make down-all
 No service is expected to run outside Docker. See `Makefile` for all
 available targets.
 
+`scripts/first-env.sh` (2026-12-31): a clean checkout did not start -
+`SERVICE_API_TOKEN` is empty in the example and three services refuse to run
+without it. `new-project.sh` fills a new project's `.env` with it too
+(`--fill`). The guide's `getting-started/first-system.md` follows this start
+step by step; its frames `first-*` are taken from a new, empty installation.
+`make up` / `make up-all` first ask whether another program holds a published
+port (`scripts/check-ports.sh` - the ports come from `docker compose config`,
+the stack's own containers do not count) and stop before the build; after the
+start `scripts/wait-ready.sh [folder]` waits for the API and the interface and
+prints the address (a target project's `make up-all` calls it too).
+`CONTRIBUTING.md` holds the first tasks: take a done one out, keep each true.
+
 Postgres is reachable from the host (not just from other containers) at
 `127.0.0.1:${POSTGRES_HOST_PORT}` (default `55432`, e.g. `psql -h
 127.0.0.1 -p 55432 -U $POSTGRES_USER -d $POSTGRES_DB`) - a separate .env
@@ -1340,6 +1352,11 @@ non-standard so it doesn't collide with a Postgres already running
 natively on the host's own `5432`. Redis/RabbitMQ don't have an
 equivalent - their host-side `ports:` mappings in `docker-compose.yml`
 still reuse `REDIS_PORT`/`RABBITMQ_PORT` directly, unchanged.
+
+**The guide's "Errors and fixes"** (`docs/guide/troubleshooting.md`, four languages, 2026-12-31): the messages a person
+meets, word for word, with what to do - by place (start, sign-in, each bus, commands, the AI, a board of one's own), plus
+the cases without a message from our own journal. A new or reworded message a person may see changes the row there too;
+a problem that cost us time and can happen to others gets a row. No error numbers of our own - a message says it in words.
 
 ## 21. Resource Monitor (`resource-monitor` process kind)
 

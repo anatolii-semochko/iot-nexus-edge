@@ -22,3 +22,9 @@ and the simulator that can stand in for any of them.
 
 Every list has the same filters - the status, the group, a search by any part
 of a name - and on a phone keeps the columns you look for first.
+
+![The nodes of the installation](screen:nodes)
+
+![Communication -> Buses](screen:communication-buses)
+
+![The Simulator](screen:simulator)

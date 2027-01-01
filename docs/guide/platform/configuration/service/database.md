@@ -12,3 +12,11 @@ order: 2
   configuration; the logs stay.
 - **Logs** - download them, or clear them up to a date (per object, with the
   volumes shown first). Active warnings and pending proposals are kept.
+
+![Saving a stamp: its name - the date and the time unless you type your own](screen:state-save)
+
+![Clearing the logs: up to a date, for the objects you tick; the size of each is shown first](screen:logs-clear)
+
+Save a stamp before every larger change - new packages, many settings at once,
+an update. If something goes wrong, applying it brings the configuration back;
+the logs and the time series stay as they are.

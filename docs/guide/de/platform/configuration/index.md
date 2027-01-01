@@ -16,3 +16,7 @@ installierten Pakete.
   welchen Teil des Standorts sehen, steuern oder einrichten darf.
 - **Bibliothek** - die Pakete: die installierten Knoten- und Gerätetypen und
   Prozesse und die, die sich hinzufügen lassen.
+
+![Die Menschen und ihre Rollen](screen:users)
+
+![Die Bibliothek](screen:library)

@@ -1,0 +1,16 @@
+name: An idea or a question
+description: New equipment, a new process, an unclear place in the documentation
+labels: [enhancement]
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: The task
+      description: What you want to control or see, and with what equipment
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How it is done now
+      description: What you have tried, or what does the job today
