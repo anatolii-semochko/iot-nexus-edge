@@ -14,6 +14,7 @@ import React from 'react'
 import CIcon from '@coreui/icons-react'
 import {
   cilBell,
+  cilBellExclamation,
   cilBug,
   cilCog,
   cilDescription,
@@ -100,6 +101,12 @@ const _nav = [
     name: tKey('Logs'),
     to: '/logs',
     icon: <CIcon icon={cilHistory} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: tKey('Notifications'),
+    to: '/notifications',
+    icon: <CIcon icon={cilBellExclamation} customClassName="nav-icon" />,
   },
   {
     component: CNavTitle,

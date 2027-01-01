@@ -27,6 +27,7 @@ import { onProjectMigrationsApplied } from "./extraMigrations.js";
 import type { DnpAction } from "./ai/dnpActions.js";
 import { registerDnpAction, registerTool, type Tool } from "./ai/tools.js";
 import { processStateEvents } from "./processStateEvents.js";
+import { registerLinkKind } from "./link/objects.js";
 import { timeSeries } from "./timeSeries.js";
 
 /**
@@ -120,6 +121,8 @@ export interface ApiPluginContext {
   holidaysOf: typeof holidaysOf;
   // the operational days' notes of processes (dayNotes.ts - the table `day_notes`)
   dayNotesOf: typeof dayNotesOf;
+  // the package's objects for a park's panel and for the link to another system (link/types.ts)
+  registerLinkKind: typeof registerLinkKind;
 }
 
 const pluginContext: ApiPluginContext = {
@@ -149,6 +152,7 @@ const pluginContext: ApiPluginContext = {
   proposeConfig: proposeProcessConfig,
   holidaysOf,
   dayNotesOf,
+  registerLinkKind,
 };
 
 interface ApiPluginSource {

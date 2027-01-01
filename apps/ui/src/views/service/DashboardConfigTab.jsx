@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { Suspense, useEffect, useState } from 'react'
 import {
   CAlert,
   CButton,
@@ -642,6 +642,19 @@ const CardModal = ({ draft, cards, options, processes = [], rootScale = 1, onClo
                   </Row>
                 ))}
               </>
+            )}
+            {def?.ParamsEditor && (
+              // the component's own form of its parameters, at the form's full width
+              <div style={{ gridColumn: '1 / -1' }}>
+                <div className="dc-group mb-3" />
+                <Suspense fallback={<CSpinner size="sm" />}>
+                  <def.ParamsEditor
+                    process={process}
+                    params={params}
+                    onChange={(next) => set({ params: next })}
+                  />
+                </Suspense>
+              </div>
             )}
             {!block && (
               <>

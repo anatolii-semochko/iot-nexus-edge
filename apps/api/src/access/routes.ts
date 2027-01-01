@@ -22,6 +22,8 @@ const EXACT: Record<string, RoutePermission> = {
   "POST /auth/context": "authenticated",
   // what a role's rights table gives - reading, for whoever sees the roles
   "POST /access/rights/preview": "users.view",
+  // a remote system's report - by its own key (routes/fleet.ts)
+  "POST /link/v1/report": "public",
   "GET /mcp": "public",
   "POST /mcp": "public",
   "DELETE /mcp": "public",
@@ -135,6 +137,7 @@ const PREFIX: [string, RoutePermission, RoutePermission][] = [
   ["/interfaces", "devices.view", "devices.manage"],
   ["/device-groups", "devices.view", "devices.manage"],
   ["/processes", "processes.view", "processes.manage"],
+  ["/fleet", "processes.view", "processes.control"],
   ["/process-groups", "processes.view", "processes.manage"],
   ["/process-kinds", "processes.view", "processes.manage"],
   ["/tab-groups", "processes.view", "processes.manage"],
@@ -153,6 +156,10 @@ const PREFIX: [string, RoutePermission, RoutePermission][] = [
   ["/service/commands", "service.view", "service.system"],
   ["/service", "service.view", "service.database.restore"],
   ["/dnp", "service.view", "service.dnp"],
+  // the channels hold addresses and names - their list too is for whoever sets them up
+  ["/notify", "service.notify", "service.notify"],
+  ["/notify/me", "authenticated", "authenticated"],
+  ["/notify/problems", "processes.view", "processes.control"],
   ["/users", "users.view", "users.manage"],
   // the person's own profile (routes/users.ts profileRoutes - not the guest's, checked there)
   ["/profile", "authenticated", "authenticated"],

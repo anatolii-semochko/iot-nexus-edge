@@ -58,7 +58,7 @@ export const SYSTEM_SECTIONS: SystemSection[] = [
     levels: {
       view: ["service.view"],
       control: ["service.database.backup"],
-      config: ["service.database.restore", "service.database.clear-logs", "service.system", "service.dnp"],
+      config: ["service.database.restore", "service.database.clear-logs", "service.system", "service.dnp", "service.notify"],
     },
   },
   // which units are simulated (the rows' tint, the badge) - an engineer's sight, apart from changing things;

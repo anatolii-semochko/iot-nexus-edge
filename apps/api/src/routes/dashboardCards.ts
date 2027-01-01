@@ -268,7 +268,8 @@ async function wouldCycle(
   return false;
 }
 
-const MAX_PARAMS_CHARS = 2000;
+// a component's own settings - a park's list of objects is the longest
+const MAX_PARAMS_CHARS = 10000;
 
 const problemOf = (body: CardBody, type: string | undefined): string | null => {
   if (body.title !== undefined && !body.title.trim())

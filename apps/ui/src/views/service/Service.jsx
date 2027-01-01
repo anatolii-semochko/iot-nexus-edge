@@ -27,6 +27,7 @@ import { usePersistedState } from '../../hooks/usePersistedState'
 import SubTabs, { SubTabIcon } from '../../components/SubTabs'
 import AiConfigTab from './AiConfigTab'
 import DashboardConfigTab from './DashboardConfigTab'
+import NotifyConfigTab from './NotifyConfigTab'
 import DatabaseTab from './DatabaseTab'
 import PageTitle from '../../components/PageTitle'
 import { t as tr } from 'src/i18n'
@@ -39,7 +40,11 @@ import { t as tr } from 'src/i18n'
 // card tree, DashboardConfigTab, 2026-10-16); Database and Commands.
 // `permissions` - any of them opens the tab (access.js)
 const TABS = [
-  { key: 'config', label: tr('Config'), permissions: ['dashboard.manage', 'ai.configure'] },
+  {
+    key: 'config',
+    label: tr('Config'),
+    permissions: ['dashboard.manage', 'ai.configure', 'service.notify'],
+  },
   {
     key: 'database',
     label: tr('Database'),
@@ -83,6 +88,18 @@ const CONFIG_TABS = [
       </SubTabIcon>
     ),
   },
+  {
+    key: 'notify',
+    label: tr('Notifications'),
+    permission: 'service.notify',
+    // a bell
+    icon: (
+      <SubTabIcon>
+        <path d="M6 16.5V10.5a6 6 0 0 1 12 0v6l1.8 1.8H4.2z" />
+        <path d="M10 20.8h4" />
+      </SubTabIcon>
+    ),
+  },
 ]
 
 const ConfigTab = () => {
@@ -95,6 +112,7 @@ const ConfigTab = () => {
       <SubTabs tabs={tabs} tab={tab} onChange={setTab} />
       {tab === 'dashboard' && <DashboardConfigTab />}
       {tab === 'ai' && <AiConfigTab />}
+      {tab === 'notify' && <NotifyConfigTab />}
     </div>
   )
 }

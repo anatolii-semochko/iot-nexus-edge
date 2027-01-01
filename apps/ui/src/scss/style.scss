@@ -550,6 +550,8 @@ html:has(.sidebar-backdrop.show) .app-scroll {
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
+  // absolute parts inside (the hidden labels) stay in it - else they lengthen the window's page: a second scrollbar
+  position: relative;
 }
 .app-scroll.is-bleed {
   overflow: hidden;
@@ -677,5 +679,130 @@ html:has(.sidebar-backdrop.show) .app-scroll {
     --cui-table-hover-color: var(--cui-body-color);
     --cui-table-active-bg: rgba(var(--cui-#{$state}-rgb), calc(var(--ne-row-tint) * 2));
     --cui-table-active-color: var(--cui-body-color);
+  }
+}
+
+// A Dashboard component's tabs (components/ViewTabs.jsx). The tabs' line is drawn under the title, the
+// other tabs, the tools and the rest of the row, not under the open tab.
+.view-tabs-box {
+  container-type: inline-size;
+}
+.view-tabs {
+  --vt-line: var(--cui-border-width) solid var(--cui-border-color);
+
+  display: flex;
+  flex-wrap: wrap;
+
+  &::after {
+    content: '';
+    flex: 1 0 0;
+    border-bottom: var(--vt-line);
+  }
+  .nav-tabs {
+    display: contents;
+  }
+  .nav-item,
+  .view-tabs-title,
+  .view-tabs-tools {
+    border-bottom: var(--vt-line);
+  }
+  .nav-item:has(.active),
+  .nav-link.active {
+    border-bottom-color: transparent;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 0;
+    white-space: nowrap;
+  }
+}
+.view-tabs-title {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 1rem;
+  font-style: italic;
+  font-weight: 600;
+  cursor: default;
+}
+.view-tabs-count {
+  color: var(--cui-secondary-color);
+  font-size: 0.875em;
+}
+.view-tabs-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline-start: 1rem;
+}
+// room for one row: the tools give way, never the tabs - the search narrows, then a button's word
+// (`view-tabs-word`) goes, its icon stays
+@container (min-width: 1000px) {
+  .view-tabs {
+    flex-wrap: nowrap;
+  }
+  .view-tabs-title,
+  .view-tabs .nav-item {
+    flex: none;
+    white-space: nowrap;
+  }
+  .view-tabs-tools {
+    flex: 0 1 auto;
+    min-width: 0;
+
+    .form-control {
+      flex: 0 1 auto;
+      min-width: 5rem;
+    }
+  }
+}
+@container (min-width: 1000px) and (max-width: 1150px) {
+  .view-tabs-word {
+    display: none;
+  }
+}
+// less - the tools in a row of their own
+@container (max-width: 999.98px) {
+  .view-tabs .view-tabs-tools {
+    flex: 1 0 100%;
+    padding: 0.5rem 0 0;
+    border-bottom: 0;
+  }
+}
+// a narrow place (a phone, a tablet): the tabs wrap into rows - a tab's shape can't join the content from an upper
+// row, so the open one is underlined instead
+@container (max-width: 840px) {
+  .view-tabs {
+    gap: 2px 4px;
+
+    &::after {
+      display: none;
+    }
+    .nav-item,
+    .nav-item:has(.active),
+    .view-tabs-title,
+    .view-tabs-tools {
+      border-bottom: 0;
+    }
+    .nav-link,
+    .nav-link.active {
+      padding: 6px 8px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+    }
+    .nav-link.active {
+      border-bottom-color: var(--cui-primary);
+      color: var(--cui-emphasis-color);
+    }
+  }
+  .view-tabs-title {
+    flex: 1 0 100%;
+    padding-inline: 0;
+  }
+  .view-tabs-tools .form-control {
+    flex: 1;
   }
 }

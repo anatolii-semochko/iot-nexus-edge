@@ -15,6 +15,7 @@ import CIcon from '@coreui/icons-react'
 import { cilChevronRight, cilResizeHeight, cilResizeWidth } from '@coreui/icons'
 import { usePersistedState } from '../../hooks/usePersistedState'
 import { api } from '../../api/client'
+import { useCan } from 'src/access'
 import { dashboardComponents, dashboardContent } from '../../dashboardRegistry'
 import { cardIcon } from '../../dashboardIcons'
 import { t } from 'src/i18n'
@@ -84,7 +85,8 @@ const resolve = (card, processes) => {
   return { def, process, problem }
 }
 
-const ComponentView = ({ card, processes, scale, pageTitle }) => {
+const ComponentView = ({ card, processes, scale, pageTitle, title }) => {
+  const can = useCan()
   const { def, process, problem } = resolve(card, processes)
   if (problem)
     return (
@@ -93,13 +95,20 @@ const ComponentView = ({ card, processes, scale, pageTitle }) => {
       </CAlert>
     )
   const Component = def.Component
+  // a component with a form of its own settings may save them from its place on the page
+  const settings =
+    def.ParamsEditor && !scale && can('dashboard.manage')
+      ? { onParams: (params) => api.updateDashboardCard(card.id, { params }) }
+      : {}
   const view = (
     <Suspense fallback={<CSpinner size="sm" />}>
       <Component
         process={process}
         params={card.params ?? {}}
+        {...settings}
         {...(scale ? { preview: true } : {})}
         {...(pageTitle !== undefined ? { pageTitle } : {})}
+        {...(title !== undefined ? { title } : {})}
       />
     </Suspense>
   )
@@ -427,17 +436,45 @@ export const BlockCard = ({ card, processes, linked = true }) => {
 // A level's components (migration 100) - each at the level's full width under its blocks, its title
 // over it (unless its frame's `title` is off - the user, 2026-10-30), laid out in the width (a component
 // on the whole page is an avatar's)
-const InlineComponents = ({ items, processes }) =>
-  items.map((c) => (
-    <section key={c.id} className="mt-4" aria-label={cardTitle(c)}>
-      {c.frame?.title !== false && (
-        <div className="fw-semibold fst-italic mb-2">{cardTitle(c)}</div>
-      )}
-      <div style={{ width: '100%', overflowX: 'auto', overflowY: 'hidden' }}>
-        <ComponentView card={c} processes={processes} />
-      </div>
-    </section>
-  ))
+// The level's card size goes down to them as CSS variables (`--dc-card-width`, `--dc-card-height` - its
+// picture's block), for a component that shows pictures as large as the cards above it.
+const InlineComponents = ({ items, processes, scale }) => {
+  const box = useRef(null)
+  const [cardWidth, setCardWidth] = useState(null)
+  useLayoutEffect(() => {
+    if (!box.current) return undefined
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+    const measure = () => setCardWidth(dashboardCardWidth(box.current.clientWidth, rem, scale))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box.current)
+    return () => observer.disconnect()
+  }, [scale])
+  if (items.length === 0) return null
+  return (
+    <div
+      ref={box}
+      style={{
+        '--dc-card-width': cardWidth ? `${cardWidth}px` : undefined,
+        '--dc-card-height': `calc(${PREVIEW_HEIGHT_REM}rem * ${scale} + 1rem + 1px)`,
+      }}
+    >
+      {items.map((c) => {
+        const title = c.frame?.title !== false ? cardTitle(c) : undefined
+        // a component with a title row of its own draws the title there
+        const own = dashboardComponents[c.componentKey]?.ownTitle
+        return (
+          <section key={c.id} className="mt-4" aria-label={cardTitle(c)}>
+            {title && !own && <div className="fw-semibold fst-italic mb-2">{title}</div>}
+            <div style={{ width: '100%', overflowX: 'auto', overflowY: 'hidden' }}>
+              <ComponentView card={c} processes={processes} title={own ? title : undefined} />
+            </div>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
 
 const Level = ({ cards, items, layout, scale = 1, processes }) => {
   const blocks = items.filter((c) => c.type !== 'component')
@@ -485,7 +522,7 @@ const Level = ({ cards, items, layout, scale = 1, processes }) => {
   return (
     <>
       {top}
-      <InlineComponents items={inline} processes={processes} />
+      <InlineComponents items={inline} processes={processes} scale={scale} />
     </>
   )
 }

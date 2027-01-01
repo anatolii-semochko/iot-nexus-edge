@@ -38,6 +38,9 @@ const LiveEventsRedirect = () =>
   React.createElement(Navigate, { to: '/communication?tab=events', replace: true })
 const LogsList = React.lazy(() => import('./views/logs/LogsList'))
 
+// Notifications
+const Notifications = React.lazy(() => import('./views/notifications/Notifications'))
+
 // Users
 const UsersPage = React.lazy(() => import('./views/users/UsersPage'))
 
@@ -86,6 +89,7 @@ export const routes = [
   // the former Live Events page - now Communication's Events tab
   { path: '/live-events', name: t('Communication'), element: LiveEventsRedirect },
   { path: '/logs', name: t('Logs'), element: LogsList },
+  { path: '/notifications', name: t('Notifications'), element: Notifications },
   { path: '/users', name: t('Users'), element: UsersPage },
   { path: '/service', name: t('Service'), element: Service },
 ]

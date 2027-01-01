@@ -1,0 +1,5 @@
+{
+  "id": "process-remote-system",
+  "name": "Remote System",
+  "description": "Another Rasbora - on a computer, a server or a Raspberry Pi at another site - or a system that speaks the same interface: it reports its objects here over the internet and takes the settings and commands waiting for it. It always calls itself, so its site opens no port; a lost connection loses nothing - the changes wait. Its problems become this process's messages."
+}

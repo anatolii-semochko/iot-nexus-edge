@@ -10660,3 +10660,11 @@ device - `backend: virtual`, the API's cache - stays for the demo's mass of devi
 - node.yaml's `bus` of these node types - `canopen` with the heartbeat's `timeoutMs` (CiA 301's 0x700 + node-ID,
   no `canId`).
 
+
+### Notifications outside the interface (2027-01-01)
+
+`docs/NOTIFICATIONS.md` - the rules, the setup, the webhook's format. `apps/api/src/notify/`: `rules.ts` (pure - who is told
+what and when), `engine.ts` (every 15 s: the log's open messages -> problems -> the queue -> sending), `channels.ts` (email,
+Telegram, webhook), `telegram.ts` (the bot's incoming side), `message.ts` + `apps/api/locales/` (the words; `notify.test.ts`
+checks that each has its translation), `store.ts`. Rights: `service.notify` - the channels; one's own settings - any signed-in
+person; taking a problem - `processes.control`. UI: `views/notifications/`, `views/service/NotifyConfigTab.jsx`.

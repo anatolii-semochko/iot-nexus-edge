@@ -109,7 +109,7 @@ export const CATALOG: CatalogSection[] = [
           a("service.database.clear-logs", "Clear logs", "admin"),
         ],
       },
-      { key: "system", label: "System", actions: [a("service.system", "Service commands (restart, shutdown)", "admin"), a("service.dnp", "DNPs and migrations", "admin")] },
+      { key: "system", label: "System", actions: [a("service.system", "Service commands (restart, shutdown)", "admin"), a("service.dnp", "DNPs and migrations", "admin"), a("service.notify", "Notification channels: the mail server, the Telegram bot, webhooks", "admin")] },
     ],
   },
   {
