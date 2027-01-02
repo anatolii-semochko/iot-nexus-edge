@@ -19,6 +19,27 @@ running - the system's own), **Dashboard** (the processes' summaries) and
 
 ![A process expanded - its panel](screen:processes-expanded)
 
+## How often the processes work: the tick
+
+Every process gets its turn once per tick. The tick is one second unless the
+server's `.env` says otherwise:
+
+```
+ORCHESTRATOR_TICK_INTERVAL_MS=1000
+```
+
+- **500 to 5000** ms, one value for the whole system; a value outside is taken
+  as the nearest limit. After a change restart the orchestrator and the API.
+- **Shorter** (500) - alarms and commands come sooner, the computer works
+  more (the demo: about a sixth). The orchestrator writes "tick load" to its log every 60 ticks:
+  the average tick should stay well under the tick itself and `skippedTicks` near 0.
+- **Longer** (2000 - 5000) - slow processes, old equipment, very many devices, a
+  weak computer. Alarms come later too, and "ticks" in the heartbeat thresholds
+  become longer.
+- One slow process is no reason to slow the system down: a kind can have an
+  interval of its own.
+- A loop that needs milliseconds belongs in a node, a PLC or a service of its own.
+
 ## A process's settings popup
 
 The first button on a process's row opens its settings - one popup for

@@ -13,6 +13,7 @@
 // orchestrator's tick loop knows what "a tick" actually is. This module
 // only stores/serves the raw ingredients.
 
+import { config as platformConfig } from "./config.js";
 import { pool } from "./db.js";
 import { nodeLivenessOf } from "./deviceOperatingStates.js";
 import { redis } from "./redis.js";
@@ -237,15 +238,9 @@ export async function getNodeHeartbeatStopped(nodeId: number): Promise<boolean> 
 
 export type StalenessLevel = "ok" | "warning" | "error";
 
-// Mirrors apps/orchestrator/src/tickInterval.ts's own constant - kept as a
-// separate local copy rather than a cross-service import, same reasoning
-// as that file's own header comment (a fixed platform interval, not meant
-// to vary independently per service).
-const TICK_INTERVAL_MS = 1000;
-
 function skippedTicks(lastSeenAt: string | null): number | null {
   if (!lastSeenAt) return null;
-  return Math.floor((Date.now() - new Date(lastSeenAt).getTime()) / TICK_INTERVAL_MS);
+  return Math.floor((Date.now() - new Date(lastSeenAt).getTime()) / platformConfig.tickIntervalMs);
 }
 
 /** Request-time replica of apps/orchestrator/src/processes/heartbeatControl.ts's

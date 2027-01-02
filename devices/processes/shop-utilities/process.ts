@@ -63,7 +63,7 @@ const spec = <T extends object>(base: T, given?: Device & Partial<T>): T => {
   return { ...base, ...rest };
 };
 
-export default function registerShopUtilities(register: any, { apiClient, logger, stepDue }: any): void {
+export default function registerShopUtilities(register: any, { apiClient, logger, stepDue, tickIntervalMs }: any): void {
   const systemTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const states = new Map<
     number,
@@ -73,7 +73,7 @@ export default function registerShopUtilities(register: any, { apiClient, logger
   register("shop-utilities", async (process: any) => {
     const now = Date.now();
     const config: UtilConfig = process.config ?? {};
-    const intervalMs = (config.simulation?.intervalSeconds ?? DEFAULT_INTERVAL_S) * 1000;
+    const intervalMs = Math.max(tickIntervalMs, (config.simulation?.intervalSeconds ?? DEFAULT_INTERVAL_S) * 1000); // no step comes more often than the tick
     let st = states.get(process.id);
     if (st && !stepDue(process.id, intervalMs, st.lastRun, now)) return;
     const local = localParts(now, config.timeZone || systemTimeZone);

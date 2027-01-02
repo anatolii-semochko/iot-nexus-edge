@@ -346,7 +346,7 @@
   "Live Events": "Live-Ereignisse",
   "Live events": "Live-Ereignisse",
   "Location": "Standort",
-  "Log every tick (1s) for devices configured that fast": "Jeden Tick (1 s) protokollieren für so schnell konfigurierte Geräte",
+  "Log every tick for devices configured that fast": "Jeden Tick protokollieren für so schnell konfigurierte Geräte",
   "Log the conversations with their full payload": "Unterhaltungen mit vollem Inhalt protokollieren",
   "Login": "Anmeldung",
   "Logout": "Abmelden",

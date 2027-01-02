@@ -3,6 +3,10 @@
 // codebase"). Every other module imports `config`, never process.env
 // directly.
 
+import { tickBudgetOf, tickIntervalOf } from "./tickTiming.js";
+
+const tickIntervalMs = tickIntervalOf(process.env.ORCHESTRATOR_TICK_INTERVAL_MS);
+
 export const config = {
   host: process.env.ORCHESTRATOR_HOST ?? "0.0.0.0",
   port: Number(process.env.ORCHESTRATOR_PORT ?? 3000),
@@ -49,6 +53,8 @@ export const config = {
   // How often the "ai-assistant" process asks the API to start the due
   // scheduled AI runs (processes/aiAssistant.ts) - the calendar's resolution.
   aiCalendarIntervalMs: Number(process.env.AI_CALENDAR_INTERVAL_MS ?? 60000),
+  // The tick's period, 500 - 5000 ms (tickInterval.ts) - the API reads the same setting for the skipped ticks.
+  tickIntervalMs,
   // The tick's load (iot PERF_PROD_2026-11-05.md): at most this many
   // process runners at once (server.ts) - all of them together made bursts
   // a small server couldn't absorb; the same list read by several processes
@@ -57,8 +63,8 @@ export const config = {
   tickConcurrency: Math.max(1, Number(process.env.ORCHESTRATOR_TICK_CONCURRENCY ?? 8)),
   // how long a tick waits for its runners (server.ts, turns.ts): a run still going then finishes in the
   // background - the next tick skips only that process; the processes not started by then go next tick
-  // counted from the tick's start, a little under the tick's interval
-  tickBudgetMs: Number(process.env.ORCHESTRATOR_TICK_BUDGET_MS ?? 850),
+  // counted from the tick's start, 85 % of the tick unless set shorter (tickTiming.ts)
+  tickBudgetMs: tickBudgetOf(process.env.ORCHESTRATOR_TICK_BUDGET_MS, tickIntervalMs),
   referenceCacheMs: Number(process.env.ORCHESTRATOR_REFERENCE_CACHE_MS ?? 300000),
   // the device value reads of processes arriving within this window go as one POST /devices/values
   // (valueBatcher.ts - cheap and uniform per item; the state reports and the AUTO writes are not batched -

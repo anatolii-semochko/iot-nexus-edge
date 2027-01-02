@@ -346,7 +346,7 @@
   "Live Events": "Події наживо",
   "Live events": "Події наживо",
   "Location": "Розташування",
-  "Log every tick (1s) for devices configured that fast": "Записувати кожен тік (1 с) для пристроїв, налаштованих так часто",
+  "Log every tick for devices configured that fast": "Записувати кожен тік для пристроїв, налаштованих так часто",
   "Log the conversations with their full payload": "Записувати розмови з повним вмістом",
   "Login": "Вхід",
   "Logout": "Вийти",

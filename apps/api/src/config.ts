@@ -13,6 +13,13 @@ function required(name: string): string {
   return value;
 }
 
+// Unset or not a number - 1000; outside 500 - 5000 - the nearest limit (apps/orchestrator/src/tickTiming.ts).
+function tickIntervalOf(raw: string | undefined): number {
+  const value = Number(raw);
+  if (!raw?.trim() || !Number.isFinite(value)) return 1000;
+  return Math.round(Math.min(5000, Math.max(500, value)));
+}
+
 export const config = {
   // the interface's languages (the UI's flags; a person's choice - users.language), the first the default
   ui: {
@@ -23,6 +30,9 @@ export const config = {
   },
   host: process.env.API_HOST ?? "0.0.0.0",
   port: Number(process.env.API_PORT ?? 3001),
+  // The orchestrator's tick, ms - the same .env setting and limits as its own tickTiming.ts; a process's silence
+  // is counted in ticks (heartbeatControl.ts).
+  tickIntervalMs: tickIntervalOf(process.env.ORCHESTRATOR_TICK_INTERVAL_MS),
   // Fastify's own per-request auto-logging (every incoming request +
   // completed response, at "info") - real, measurable CPU/IO cost under
   // sustained internal traffic (found live 2026-08-29 on a Raspberry Pi
