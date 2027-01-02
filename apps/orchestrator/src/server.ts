@@ -41,7 +41,7 @@ function registerBuiltinProcessKinds(): void {
 // Re-entrancy guard (AGENTS_TO_DO.md, 2026-08-29) - setInterval below
 // fires every TICK_INTERVAL_MS regardless of whether the previous
 // tick()'s own async work has finished; without this flag, any tick
-// slower than 1s (plausible under real load, e.g. a busy Raspberry Pi)
+// slower than its interval (plausible under real load, e.g. a busy Raspberry Pi)
 // lets the NEXT interval firing start a second, fully overlapping tick
 // on top of the first - found live as a genuine, self-compounding
 // snowball: ~500 req/s sustained against apps/api (measured directly
@@ -190,6 +190,7 @@ export async function startOrchestrator(): Promise<FastifyInstance> {
   registerBuiltinProcessKinds();
   await loadProcessPlugins();
 
+  logger.info({ intervalMs: TICK_INTERVAL_MS, budgetMs: config.tickBudgetMs, concurrency: config.tickConcurrency }, "the tick");
   setInterval(() => {
     void tick();
   }, TICK_INTERVAL_MS);

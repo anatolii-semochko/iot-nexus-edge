@@ -1,9 +1,6 @@
-// The platform's base tick/heartbeat period (AGENTS.md's Heartbeating
-// Control section, confirmed with the user: "1 секунда... якщо буде
-// потрібний швидший період - буде вирішуватися окремим кастомним
-// сервісом"). A tiny, dependency-free module of its own (not defined in
-// index.ts, which processes/heartbeatControl.ts would otherwise have to
-// import back, cycling) - same reasoning as apps/api's
-// processStateEvents.ts breaking its own circular-import risk the same
-// way.
-export const TICK_INTERVAL_MS = 1000;
+// The platform's tick, ms: every process's turn comes once per tick (ORCHESTRATOR_TICK_INTERVAL_MS, 500 - 5000,
+// 1000 by default). One setting for the whole system; a slower pace of one process is its kind's `intervalMs`
+// (schedule.ts), a control loop faster than the tick - a node's firmware, a PLC or a service of its own.
+import { config } from "./config.js";
+
+export const TICK_INTERVAL_MS = config.tickIntervalMs;

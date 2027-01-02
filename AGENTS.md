@@ -10120,6 +10120,15 @@ the same on a Raspberry Pi. Rules since then:
   process mapping devices by node and type - energy-field). Found with the
   tick stats' `slowestTick` / per-kind `maxMs`: energy-field's 30 s
   simulation step was the rare 1.5-2 s run.
+- **The tick's period is a setting** (2027-01-02): `ORCHESTRATOR_TICK_INTERVAL_MS`, 500 - 5000, 1000 by default, clamped
+  (`tickTiming.ts`; `TICK_INTERVAL_MS` in tickInterval.ts). The API reads the same variable (config.ts `tickIntervalMs` - a silence counted in
+  ticks): restart both. The budget is 85 % of the tick, `ORCHESTRATOR_TICK_BUDGET_MS` only shortens it. **A process never assumes a
+  second between its turns** - it counts the elapsed time; the plugin context has `tickIntervalMs` and
+  `keepAlive(key, everyMs, send)` (keepAlive.ts) - a sign of life a device expects more often than a long tick comes: sent in the
+  process's turn, repeated between the turns, silent two ticks after the last one (the control node's pulse - its firmware
+  raises the alarm after 2 s; with a 5 s tick it notices a dead orchestrator up to 10 s later). A step no longer than the tick runs every turn
+  (`ctx.stepDue`). `/tick-stats` and the log line name `intervalMs` / `budgetMs`. A loop faster than the tick - a node's firmware, a PLC or a service of its own
+  that looks like a device (the site's /processes/fast-control/).
 - **Periodic steps are the platform's schedule** (`schedule.ts`): a step of
   `intervalMs` is due once per interval, at the process's own place in it -
   the slots shifted by a phase from the process id (a multiplicative hash),

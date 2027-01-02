@@ -42,7 +42,7 @@ interface ShopConfig {
 
 const r = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
 
-export default function registerMetalShop(register: any, { apiClient, stepDue }: any): void {
+export default function registerMetalShop(register: any, { apiClient, stepDue, tickIntervalMs }: any): void {
   const systemTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   // `window` - the last 15 minutes' power (the grid bills its peak as a 15-minute average)
   type Today = {
@@ -67,7 +67,7 @@ export default function registerMetalShop(register: any, { apiClient, stepDue }:
   register("metal-shop", async (process: any) => {
     const now = Date.now();
     const config: ShopConfig = process.config ?? {};
-    const intervalMs = (config.simulation?.intervalSeconds ?? DEFAULT_INTERVAL_S) * 1000;
+    const intervalMs = Math.max(tickIntervalMs, (config.simulation?.intervalSeconds ?? DEFAULT_INTERVAL_S) * 1000); // no step comes more often than the tick
     let st = states.get(process.id);
     if (st && !stepDue(process.id, intervalMs, st.lastRun, now)) return;
     const local = localParts(now, config.timeZone || systemTimeZone);

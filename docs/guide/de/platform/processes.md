@@ -20,6 +20,29 @@ und **Einstellungen**.
 
 ![Ein aufgeklappter Prozess - sein Panel](screen:processes-expanded)
 
+## Wie oft die Prozesse arbeiten: der Takt
+
+Jeder Prozess kommt einmal pro Takt an die Reihe. Der Takt dauert eine Sekunde,
+wenn in der `.env` des Servers nichts anderes steht:
+
+```
+ORCHESTRATOR_TICK_INTERVAL_MS=1000
+```
+
+- **500 bis 5000** ms, ein Wert für das ganze System; liegt er außerhalb, gilt die
+  nächste Grenze. Starten Sie danach den Orchestrator und die API neu.
+- **Kürzer** (500) - Alarme und Befehle kommen schneller, der Computer arbeitet
+  dafür mehr (in der Demo etwa ein Sechstel). Alle 60 Takte schreibt der Orchestrator die Zeile
+  "tick load" ins Protokoll: Der Mittelwert soll deutlich unter dem Takt liegen,
+  `skippedTicks` nahe null.
+- **Länger** (2000 - 5000) - langsame Prozesse, alte Geräte, sehr viele Geräte, ein
+  schwacher Computer. Auch Alarme kommen dann später, und die „Takte“ in den
+  Heartbeat-Schwellen werden länger.
+- Wegen eines langsamen Prozesses müssen Sie nicht alles verlangsamen: Eine
+  Prozessart kann ihren eigenen Schritt haben.
+- Ein Regelkreis, der Millisekunden braucht, gehört in einen Knoten, eine SPS oder
+  einen eigenen Dienst.
+
 ## Das Einstellungsfenster eines Prozesses
 
 Die erste Schaltfläche in der Zeile eines Prozesses (**Prozesseinstellungen**)

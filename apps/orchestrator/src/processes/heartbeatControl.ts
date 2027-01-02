@@ -53,6 +53,8 @@ let watchingSince: number | null = null;
 // this watcher's last full run, and how many missed ticks of its own restart the grace
 let lastRunAt: number | null = null;
 const WATCHER_GAP_TICKS = 3;
+// at least this long - with a half-second tick three ticks are an ordinary slow run, not a gap
+const WATCHER_GAP_MS = Math.max(3000, WATCHER_GAP_TICKS * TICK_INTERVAL_MS);
 
 function skippedTicks(lastSeenAt: string | null): number | null {
   if (!lastSeenAt) return null;
@@ -172,7 +174,7 @@ export async function runHeartbeatControl(process: ProcessRecord): Promise<void>
   // the watcher itself silent a while (the API unreachable - a deploy restarting it): no one's heartbeat
   // could get through either - the grace starts again (no "silent" process for the API's own gap)
   const now = Date.now();
-  if (watchingSince === null || (lastRunAt !== null && now - lastRunAt > WATCHER_GAP_TICKS * TICK_INTERVAL_MS)) watchingSince = now;
+  if (watchingSince === null || (lastRunAt !== null && now - lastRunAt > WATCHER_GAP_MS)) watchingSince = now;
   lastRunAt = now;
   const errorEntries: MessageInput[] = [];
   const warningEntries: MessageInput[] = [];

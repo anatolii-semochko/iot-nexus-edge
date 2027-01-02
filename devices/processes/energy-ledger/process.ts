@@ -102,7 +102,7 @@ const r = (x: number, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
 const roundDay = (d: LedgerDay) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, typeof v === "number" ? r(v) : v])) as LedgerDay;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a Library package is loaded at run time by the orchestrator and imports nothing from it
-export default function registerEnergyLedger(register: any, { apiClient, logger, stepDue }: any): void {
+export default function registerEnergyLedger(register: any, { apiClient, logger, stepDue, tickIntervalMs }: any): void {
   const systemTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const states = new Map<
     number,
@@ -397,7 +397,7 @@ export default function registerEnergyLedger(register: any, { apiClient, logger,
       if (s0 && due.some((r) => r.replan)) s0.plan = null;
       logger.info({ processId: process.id, reverted: due.map((r) => r.ops) }, "energy-ledger: temporary changes put back");
     }
-    const intervalMs = (config.intervalSeconds ?? DEFAULT_INTERVAL_S) * 1000;
+    const intervalMs = Math.max(tickIntervalMs, (config.intervalSeconds ?? DEFAULT_INTERVAL_S) * 1000); // no step comes more often than the tick
     let st = states.get(process.id);
     // once per interval, at this process's own place in it (the platform's schedule - ctx.stepDue)
     if (st && !stepDue(process.id, intervalMs, st.lastRun, now) && !(process.commands ?? []).length) return;

@@ -7,6 +7,8 @@
 
 import { monitorEventLoopDelay, PerformanceObserver } from "node:perf_hooks";
 
+import { config } from "./config.js";
+
 const WINDOW = 60;
 
 // The orchestrator's event loop delay over the window (iot PERF_PROD_2026-11-05.md): near zero
@@ -125,6 +127,8 @@ function summary(w: Window) {
   const sorted = [...w.durationMs].sort((a, b) => a - b);
   const totalRequests = [...w.requests.values()].reduce((a, b) => a + b, 0);
   return {
+    intervalMs: config.tickIntervalMs,
+    budgetMs: config.tickBudgetMs,
     ticks: w.ticks,
     skippedTicks: w.skipped,
     tickMs: {

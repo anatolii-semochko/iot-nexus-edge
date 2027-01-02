@@ -6,6 +6,7 @@ import { apiClient } from "./apiClient.js";
 import { determineAlarmPlan } from "./alarmPolicy.js";
 import { onEntityChange } from "./changeEvents.js";
 import { compute } from "./compute.js";
+import { repeatUntilNextTurn } from "./keepAlive.js";
 import { stepDue } from "./schedule.js";
 import { cachedRead } from "./shared.js";
 import { wem, type MessageParams } from "./messageText.js";
@@ -13,6 +14,7 @@ import { setKindPackage } from "./kindPackages.js";
 import { config } from "./config.js";
 import { logger } from "./logger.js";
 import { processRegistry, type ProcessHooks, type ProcessRunner } from "./processRegistry.js";
+import { TICK_INTERVAL_MS } from "./tickInterval.js";
 import { tickProcesses } from "./tickProcesses.js";
 import { driveSoundOutput, silenceSoundOutput } from "./soundOutput.js";
 
@@ -66,6 +68,11 @@ interface ProcessPluginContext {
   // a periodic part of a runner (a simulation's step): whether it is due -
   // once per interval, at the process's own place in it (schedule.ts)
   stepDue: typeof stepDue;
+  // the tick's period, ms (.env ORCHESTRATOR_TICK_INTERVAL_MS) - a runner never assumes a second between its turns
+  tickIntervalMs: number;
+  // a sign of life a device expects more often than a long tick comes (keepAlive.ts): sent now and repeated
+  // every `everyMs` until the process's next turn
+  keepAlive: (key: string, everyMs: number, send: () => Promise<unknown>) => Promise<void>;
   // a pure CPU-heavy computation off the main thread (compute.ts):
   // compute(new URL("./module.ts", import.meta.url).href, "export", [args])
   compute: typeof compute;
@@ -144,7 +151,11 @@ export async function loadProcessPlugins(): Promise<void> {
           silenceSoundOutput,
           onEntityChange,
           tickProcesses,
-          stepDue,
+          // a step no longer than the tick runs every turn (its slots would drift against the ticks')
+          stepDue: (processId, intervalMs, lastAt, now) => intervalMs <= TICK_INTERVAL_MS || stepDue(processId, intervalMs, lastAt, now),
+          tickIntervalMs: TICK_INTERVAL_MS,
+          keepAlive: (key, everyMs, send) =>
+            repeatUntilNextTurn(key, everyMs, send, TICK_INTERVAL_MS, (err) => logger.warn({ err, key }, "keep-alive repeat failed")),
           compute,
           cachedRead,
           // the package's i18next namespace - its folder (devices/processes/<pkg>/process.ts, plugins/<pkg>/...)

@@ -105,6 +105,11 @@ watching it still works fine.
   Dependencies come in as plain function arguments (same reasoning as
   `api.ts`'s `app` argument) - don't `import` anything from
   `@rasbora/orchestrator` inside this file, it doesn't need to.
+  The context has more than these two (the full list - `ProcessPluginContext`
+  in `apps/orchestrator/src/processPlugins.ts`). The tick is a setting
+  (0.5 - 5 s), so a runner counts the elapsed time, never "one call = one
+  second": `tickIntervalMs` is its period, `stepDue` - a step slower than
+  the tick, `keepAlive` - a sign of life a device expects more often.
 - `rasbora-smart-home/plugins/temperature-control/process.ts` is the
   worked example - moved there wholesale from Rasbora's own
   `apps/orchestrator` (AGENTS_TO_DO.md 2026-07-29), the first real DNP-plus-

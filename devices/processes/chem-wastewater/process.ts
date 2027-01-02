@@ -117,14 +117,14 @@ const freshWw = (): Wastewater => ({
   flocL: 0,
 });
 
-export default function registerChemWastewater(register: any, { apiClient, logger, stepDue }: any): void {
+export default function registerChemWastewater(register: any, { apiClient, logger, stepDue, tickIntervalMs }: any): void {
   const systemTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const states = new Map<number, State>();
 
   register("chem-wastewater", async (process: any) => {
     const now = Date.now();
     const config: ChemConfig = process.config ?? {};
-    const intervalMs = (config.simulation?.intervalSeconds ?? DEFAULT_INTERVAL_S) * 1000;
+    const intervalMs = Math.max(tickIntervalMs, (config.simulation?.intervalSeconds ?? DEFAULT_INTERVAL_S) * 1000); // no step comes more often than the tick
     let st = states.get(process.id);
     if (st && !stepDue(process.id, intervalMs, st.lastRun, now)) return;
     const local = localParts(now, config.timeZone || systemTimeZone);

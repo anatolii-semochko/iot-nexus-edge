@@ -49,7 +49,7 @@ interface Today {
 
 const r = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
 
-export default function registerQualityControl(register: any, { apiClient, logger, stepDue }: any): void {
+export default function registerQualityControl(register: any, { apiClient, logger, stepDue, tickIntervalMs }: any): void {
   const systemTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const states = new Map<
     number,
@@ -75,7 +75,7 @@ export default function registerQualityControl(register: any, { apiClient, logge
   register("quality-control", async (process: any) => {
     const now = Date.now();
     const config: QcConfig = process.config ?? {};
-    const intervalMs = (config.simulation?.intervalSeconds ?? DEFAULT_INTERVAL_S) * 1000;
+    const intervalMs = Math.max(tickIntervalMs, (config.simulation?.intervalSeconds ?? DEFAULT_INTERVAL_S) * 1000); // no step comes more often than the tick
     let st = states.get(process.id);
     if (st && !stepDue(process.id, intervalMs, st.lastRun, now)) return;
     const local = localParts(now, config.timeZone || systemTimeZone);

@@ -111,7 +111,7 @@ const DataLoggerPanel = () => {
             ariaLabel={t('Toggle tick-resolution logging')}
           />
           <span className="small text-body-secondary">
-            {t('Log every tick (1s) for devices configured that fast')}
+            {t('Log every tick for devices configured that fast')}
           </span>
         </CCol>
       </CRow>

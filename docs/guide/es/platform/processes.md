@@ -19,6 +19,29 @@ marcha: los del sistema), **Panel** (los resúmenes de los procesos) y
 
 ![Un proceso desplegado - su panel](screen:processes-expanded)
 
+## Cada cuánto trabajan los procesos: el ciclo
+
+Cada proceso recibe su turno una vez por ciclo. El ciclo dura un segundo, salvo
+que el `.env` del servidor diga otra cosa:
+
+```
+ORCHESTRATOR_TICK_INTERVAL_MS=1000
+```
+
+- **De 500 a 5000** ms, un solo valor para todo el sistema; si queda fuera, se
+  aplica el límite más cercano. Después reinicie el orquestador y la API.
+- **Más corto** (500) - las alarmas y las órdenes llegan antes, pero el ordenador
+  trabaja más (en la demo, cerca de una sexta parte). Cada 60 ciclos el orquestador escribe en su
+  registro la línea "tick load": la media debe quedar muy por debajo del ciclo y
+  `skippedTicks`, cerca de cero.
+- **Más largo** (2000 - 5000) - procesos lentos, equipos antiguos, muchísimos
+  dispositivos, un ordenador modesto. Las alarmas también llegarán más tarde, y
+  los «ciclos» de los umbrales de heartbeat durarán más.
+- Un proceso lento no es motivo para frenarlo todo: cada tipo de proceso puede
+  tener su propio paso.
+- Un lazo que necesita milisegundos debe vivir en un nodo, un PLC o un servicio
+  propio.
+
 ## La ventana de ajustes de un proceso
 
 El primer botón de la fila de un proceso (**Ajustes del proceso**) abre sus
